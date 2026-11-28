@@ -1,0 +1,69 @@
+# Every change pushed to main becomes an update for everyone who installed SYRA Creative Flow:
+# check → test → build the Windows installer with a new version (0.2.<build number>) → publish it as a release in the
+# public releases repo (electron-builder.yml → publish). Installed apps find it there, download it quietly and offer
+# "Restart to update".
+#
+# Needs one repository secret, RELEASES_TOKEN: a fine-grained GitHub token with "Contents: Read and write" on the
+# releases repo only (the code repo stays private; the releases repo is public so apps can download without a token).
+
+name: Build and publish the Windows app
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# One release at a time, in order: a newer push never publishes before an older one.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: product
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: product/package-lock.json
+
+      - name: Install
+        run: npm ci
+
+      - name: Check
+        run: npm run typecheck
+
+      - name: Test
+        run: npm test
+
+      - name: Version
+        shell: pwsh
+        env:
+          NOTES: ${{ github.event.head_commit.message }}
+        run: |
+          $v = "0.2.${{ github.run_number }}"
+          npm version $v --no-git-tag-version --workspace desktop
+          "VERSION=$v" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          # The release notes users see: the commit message (or a plain line for a manual run).
+          $notes = if ($env:NOTES) { $env:NOTES } else { "SYRA Creative Flow $v" }
+          Set-Content -Path desktop/release-notes.md -Value $notes -Encoding utf8
+
+      - name: Build the app
+        run: npm run build
+
+      - name: Build the installer and publish it
+        working-directory: product/desktop
+        env:
+          GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
+        run: |
+          node scripts/bundle.mjs
+          npx electron-builder --win --config electron-builder.yml --publish always "-c.releaseInfo.releaseNotesFile=release-notes.md"

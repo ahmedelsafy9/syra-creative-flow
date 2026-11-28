@@ -33,3 +33,10 @@ nsis:
 # The install folder (%LOCALAPPDATA%\Programs\<name>) comes from the package name: give it the product's.
 extraMetadata:
   name: SYRA Creative Flow
+# Updates: GitHub's build (.github/workflows/release.yml) publishes every new version as a release of this public repo;
+# installed apps check it (electron-updater, desktop/src/updates.ts). The code repo itself stays private.
+publish:
+  provider: github
+  owner: ahmedelsafy9
+  repo: syra-creative-flow-releases
+  releaseType: release

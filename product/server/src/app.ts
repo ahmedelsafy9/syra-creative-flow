@@ -6,15 +6,16 @@ import { existsSync, readFileSync } from "node:fs";
 import { cp, mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { z } from "zod";
-import { normalizeHex, type NewProductionRequest, type SavedTheme, type SavedVoice } from "@syra-flow/shared";
+import { normalizeHex, type AppUpdate, type CourseActivity, type NewProductionRequest, type SavedTheme } from "@syra-flow/shared";
 import type { Paths } from "./config/paths.ts";
 import { SettingsSchema, SettingsStore, type Settings } from "./config/settings.ts";
 import { studioFfmpeg } from "./config/paths.ts";
 import { joinVoice, probeSeconds } from "./courses/assemble.ts";
-import { BatchError, createBatch, fishVoiceIdFrom } from "./courses/batches.ts";
-import { CourseEngine, type EngineDeps } from "./courses/engine.ts";
+import { BatchError, createBatch } from "./courses/batches.ts";
+import { CourseEngine, WorkError, type EngineDeps } from "./courses/engine.ts";
 import { scanFolders } from "./courses/intake.ts";
 import { CourseStore } from "./courses/store.ts";
+import { WorkerManager, type WorkerDeps } from "./courses/workers.ts";
 import { download } from "./engine/tracker.ts";
 import { StudioWriter } from "./studio/writer.ts";
 import { Tracker } from "./engine/tracker.ts";
@@ -36,11 +37,6 @@ const AddSkill = z.object({
 /** Claude counts as connected when it called within this long. */
 const PRESENT_MS = 5 * 60_000;
 
-const AddVoice = z.object({
-  name: z.string().trim().min(1, "Give the voice a name.").max(60),
-  fish: z.string().trim().min(1, "Paste the voice's Fish Audio link or id.").max(300),
-  note: z.string().trim().max(200).optional(),
-});
 const HexColor = z.string().refine((v) => !!normalizeHex(v), "Use a colour code like #F0468E.").transform((v) => normalizeHex(v)!);
 const SaveTheme = z.object({ name: z.string().trim().min(1, "Give the theme a name.").max(60), primary: HexColor, secondary: HexColor });
 
@@ -49,8 +45,21 @@ export interface AppOptions {
   studio?: StudioClient;
   /** The desktop app's native folder picker; absent in a browser-only run. */
   pickFolders?: () => Promise<string[]>;
+  /** The desktop app's own updates (absent in a browser-only or development run). */
+  updates?: AppUpdates;
   /** Tests replace the engine's file work (joining voice, probing, downloading). */
   engine?: Partial<Pick<EngineDeps, "joinVoice" | "probe" | "download" | "logoFile">>;
+  /** Tests replace starting real Claude workers. */
+  workers?: Partial<Pick<WorkerDeps, "spawn" | "fishPrefix">>;
+}
+
+/** What the desktop app gives the server about its own updates. */
+export interface AppUpdates {
+  status(): AppUpdate;
+  /** Restart now into the downloaded version. */
+  install(): void;
+  /** Look for a new version now. */
+  check(): void;
 }
 
 export class App {
@@ -64,12 +73,17 @@ export class App {
   readonly courses: CourseStore;
   readonly writer: StudioWriter;
   readonly engine: CourseEngine;
+  readonly workers: WorkerManager;
   readonly pickFolders?: () => Promise<string[]>;
+  readonly updates?: AppUpdates;
+  /** The port the server listens on (set by run.ts; workers connect to it). */
+  serverPort = 0;
   private mcpToken = "";
 
   constructor(o: AppOptions) {
     this.paths = o.paths;
     this.pickFolders = o.pickFolders;
+    this.updates = o.updates;
     this.settings = new SettingsStore(o.paths.dataDir);
     this.store = new ProductionStore(() => this.settings.get().productionsFolder);
     this.courses = new CourseStore(() => this.settings.get().coursesFolder);
@@ -77,7 +91,7 @@ export class App {
     this.skills = new SkillCatalog([o.paths.skillsDir, o.paths.userSkillsDir, o.paths.claudeSkillsDir], () => ({ disabled: this.settings.get().disabledSkills, enabled: this.settings.get().enabledSkills }));
     this.skillManager = new SkillManager(this.skills);
     this.tracker = new Tracker({ store: this.store, skills: this.skills, studio: this.studio, settings: () => this.settings.get(), paths: this.paths });
-    this.writer = new StudioWriter(this.studio);
+    this.writer = new StudioWriter(this.studio, (pid) => this.courses.all().find((c) => c.studio?.projectId?.toLowerCase() === pid.toLowerCase())?.studio?.dir);
     const ffmpeg = o.paths.ffmpeg ?? studioFfmpeg(o.paths.studioExe);
     // The SYRA mark on every lesson: the app's own logo (built into web/dist; in development, web/public).
     const logo = [join(o.paths.webDist, "logo.png"), join(o.paths.webDist, "..", "public", "logo.png")].find((f) => existsSync(f)) ?? join(o.paths.webDist, "logo.png");
@@ -92,6 +106,14 @@ export class App {
       probe: o.engine?.probe ?? ((file) => probeSeconds(ffmpeg, file)),
       download: o.engine?.download ?? download,
       logoFile: o.engine?.logoFile ?? logo,
+    });
+    this.workers = new WorkerManager({
+      engine: this.engine,
+      settings: () => this.settings.get(),
+      dataDir: o.paths.dataDir,
+      port: () => this.serverPort || this.settings.get().port,
+      token: () => this.mcpToken,
+      ...o.workers,
     });
   }
 
@@ -185,7 +207,7 @@ export class App {
       }
     }
     const voices = [
-      { id: "fish", name: "Fish Audio", description: "Claude picks an Arabic voice through your Fish Audio connector" },
+      { id: "fish", name: "Fish Audio", description: "Claude picks a voice that fits the script through your Fish Audio connector" },
       { id: "ai-studio", name: "Google AI Studio", description: "Claude makes the voice in AI Studio in your browser" },
     ];
     return { looks, voices, sampleScripts: SAMPLE_SCRIPTS, skills: this.skillList() };
@@ -307,7 +329,7 @@ export class App {
   /** Creates a batch of courses from the New batch screen. */
   async createBatch(body: unknown) {
     try {
-      const batch = await createBatch({ courses: this.courses, voices: () => this.settings.get().voices }, body);
+      const batch = await createBatch({ courses: this.courses }, body);
       this.engine.kick(); // its courses start now
       return batch;
     } catch (e) {
@@ -317,31 +339,65 @@ export class App {
   }
 
   coursesView() {
-    return { batches: this.courses.allBatches(), courses: this.courses.summaries() };
+    return { batches: this.courses.allBatches(), courses: this.courses.summaries(), workers: this.workers.view(), studio: this.engine.studioMissing ? "waiting" : "ok" };
   }
 
-  /** The bulk screen's choices: the voice list and saved themes (looks come with /api/options). */
+  /** The course page's live side: who works on the course now, what happened (plain words) and the choices made. */
+  async courseActivity(id: string): Promise<CourseActivity | undefined> {
+    const c = this.courses.get(id);
+    if (!c) return undefined;
+    const tasks = new Map((c.tasks ?? []).map((t) => [t.id, t]));
+    const lessonOf = (taskId?: string) => tasks.get(String(taskId))?.lesson ?? (Number(String(taskId).match(/:L(\d\d)-/)?.[1]) || undefined);
+    const title = (taskId?: string) => tasks.get(String(taskId))?.title ?? "a step";
+    const codes = (ns: unknown) => (Array.isArray(ns) ? ns.map((n) => `L${String(n).padStart(2, "0")}`).join(", ") : "");
+    const activity: CourseActivity["activity"] = [];
+    const decisions: CourseActivity["decisions"] = [];
+    for (const e of await this.courses.events(id)) {
+      const d = e.data ?? {};
+      let text: string | undefined;
+      switch (e.type) {
+        case "course.started": text = "The course started."; break;
+        case "course.paused": text = "You paused the course."; break;
+        case "course.resumed": text = "You resumed the course."; break;
+        case "course.retried": text = "You pressed Try again."; break;
+        case "task.leased": text = `Claude (${d.worker}) started: ${title(d.task)}`; break;
+        case "task.done": text = `Done: ${title(d.task)}`; break;
+        case "task.failed_by_worker": text = `${title(d.task)} stopped: ${String(d.message ?? "").slice(0, 300)}`; break;
+        case "task.error": text = d.message === undefined ? undefined : `${title(d.task)} didn't work: ${String(d.message).slice(0, 300)}`; break;
+        case "voice.approved": text = `You approved the voice of ${codes(d.lessons)}.`; break;
+        case "voice.redo": text = `You asked for L${String(d.lesson).padStart(2, "0")}'s voice again: “${String(d.note ?? "").slice(0, 200)}”`; break;
+        case "decision":
+          decisions.push({ at: e.at, topic: String(d.topic ?? ""), choice: String(d.choice ?? ""), reason: String(d.reason ?? ""), ...(lessonOf(d.task) ? { lesson: lessonOf(d.task) } : {}) });
+          text = `Decided: ${String(d.topic ?? "")}`;
+          break;
+      }
+      if (text) activity.push({ at: e.at, text, ...(lessonOf(d.task) ? { lesson: lessonOf(d.task) } : {}) });
+    }
+    const working = (c.tasks ?? [])
+      .filter((t) => t.status === "leased" && t.lease)
+      .map((t) => ({ worker: t.lease!.worker, task: t.title, ...(t.lesson ? { lesson: t.lesson } : {}), ...(t.lease!.since ? { since: t.lease!.since } : {}) }));
+    return { working, activity: activity.reverse().slice(0, 60), decisions: decisions.reverse() };
+  }
+
+  /** Opens the course's SYRA Studio project in a window, for the team to look or edit. */
+  async openCourseInStudio(id: string): Promise<void> {
+    const pid = this.courses.get(id)?.studio?.projectId;
+    if (!pid) throw new WorkError("This course has no SYRA Studio project yet.");
+    await this.writer.ensureOpen(pid);
+  }
+
+  /** How many Claude workers may run at once (0 = none: the team starts workers by hand). */
+  async setWorkers(body: unknown) {
+    const { max } = z.object({ max: z.number().int().min(0, "At least 0.").max(12, "At most 12 workers at once.") }).parse(body);
+    await this.settings.update({ workers: { ...this.settings.get().workers, max } });
+    void this.workers.check();
+    return this.workers.view();
+  }
+
+  /** The Courses screen's extras: saved themes and the folder picker (look, voice and skills come with /api/options, as on the start screen). */
   bulkOptions() {
     const s = this.settings.get();
-    return { voices: s.voices, themes: s.themes, canPickFolders: !!this.pickFolders, coursesFolder: s.coursesFolder };
-  }
-
-  async addVoice(body: unknown): Promise<SavedVoice> {
-    const v = AddVoice.parse(body);
-    const fishVoiceId = fishVoiceIdFrom(v.fish);
-    if (!fishVoiceId) throw new z.ZodError([{ code: "custom", path: ["fish"], message: "That isn't a Fish Audio voice link or id (it has 32 letters and digits).", input: v.fish }]);
-    const voices = this.settings.get().voices;
-    if (voices.some((x) => x.fishVoiceId === fishVoiceId)) throw new z.ZodError([{ code: "custom", path: ["fish"], message: "That voice is already in the list.", input: v.fish }]);
-    const base = v.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 30) || "voice";
-    let id = base;
-    for (let i = 2; voices.some((x) => x.id === id); i++) id = `${base}-${i}`;
-    const voice: SavedVoice = { id, name: v.name, fishVoiceId, ...(v.note ? { note: v.note } : {}) };
-    await this.settings.update({ voices: [...voices, voice] });
-    return voice;
-  }
-
-  async removeVoice(id: string): Promise<void> {
-    await this.settings.update({ voices: this.settings.get().voices.filter((v) => v.id !== id) });
+    return { themes: s.themes, canPickFolders: !!this.pickFolders, coursesFolder: s.coursesFolder };
   }
 
   async saveTheme(body: unknown): Promise<SavedTheme> {

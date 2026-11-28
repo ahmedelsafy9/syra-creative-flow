@@ -1,10 +1,10 @@
 // Making a batch from the New batch screen (docs/03-bulk-production.md §3.1–3.2): every course folder is read again
 // on the server (paths from the app are never trusted as they are), the confirmed lesson order is applied, the picks
-// are checked against the voice list and the theme rules, and each course gets its folder under C:\SYRA\Courses.
+// are checked (the theme's colour codes), and each course gets its folder under C:\SYRA\Courses.
 
 import { basename } from "node:path";
 import { z } from "zod";
-import { normalizeHex, type Batch, type Course, type CourseLesson, type CoursePicks, type NewBatchRequest, type SavedVoice } from "@syra-flow/shared";
+import { normalizeHex, type Batch, type Course, type CourseLesson, type CoursePicks, type NewBatchRequest } from "@syra-flow/shared";
 import { readScript, scanCourse } from "./intake.ts";
 import type { CourseStore } from "./store.ts";
 
@@ -12,14 +12,16 @@ export class BatchError extends Error {}
 
 const Hex = z.string().refine((v) => !!normalizeHex(v), "Use a colour code like #F0468E.").transform((v) => normalizeHex(v)!);
 
+/** The start screen's choices (look, voice, format, skills, direction), plus the course theme. */
 export const PicksSchema = z.object({
-  lookId: z.string().trim().min(1, "Choose a style.").max(120),
+  lookId: z.string().trim().min(1).max(120).default("auto"),
   lookName: z.string().max(120).optional(),
-  voiceId: z.string().trim().min(1, "Choose a voice.").max(80),
-  voiceName: z.string().max(120).optional(),
+  voice: z.enum(["auto", "fish", "ai-studio"]).default("auto"),
+  aspect: z.enum(["16:9", "9:16", "1:1"]).default("16:9"),
   theme: z.object({ primary: Hex, secondary: Hex, name: z.string().max(60).optional() }),
   directionPrompt: z.string().trim().max(4000).optional(),
   skills: z.array(z.string().max(64)).max(60).optional(),
+  listenFirst: z.boolean().optional(),
 });
 
 export const NewBatchSchema = z.object({
@@ -40,7 +42,6 @@ export const NewBatchSchema = z.object({
 
 export interface BatchDeps {
   courses: CourseStore;
-  voices: () => SavedVoice[];
   now?: () => Date;
 }
 
@@ -55,9 +56,7 @@ export async function createBatch(deps: BatchDeps, body: unknown): Promise<Batch
   const planned: { course: Course; texts: { lessons: string[]; overview?: string } }[] = [];
   for (const c of req.courses) {
     const picks = c.picks ?? req.picks;
-    if (!picks) throw new BatchError(`Choose a style, a voice and a theme for "${c.title}".`);
-    const voice = deps.voices().find((v) => v.id === picks.voiceId);
-    if (!voice) throw new BatchError(`The voice for "${c.title}" isn't in the voice list any more. Choose it again.`);
+    if (!picks) throw new BatchError(`Choose the look, voice and theme for "${c.title}".`);
     const scan = await scanCourse(c.folder);
     if (scan.errors.length) throw new BatchError(`${c.title}: ${scan.errors[0]}`);
     const byFile = new Map(scan.lessons.map((l) => [l.file.toLowerCase(), l]));
@@ -74,7 +73,7 @@ export async function createBatch(deps: BatchDeps, body: unknown): Promise<Batch
     }
     const overviewText = scan.overview ? await readScript(scan.overview.file).catch(() => undefined) : undefined;
     const id = `${stamp}-${slug(c.title)}-${rand()}`;
-    const full: CoursePicks = { ...picks, voiceName: voice.name };
+    const full: CoursePicks = picks;
     planned.push({
       course: {
         id,
@@ -110,9 +109,4 @@ function rand(): string {
 
 function slug(title: string): string {
   return title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 24) || "course";
-}
-
-/** A Fish Audio voice id from a fish.audio link or the bare id (32 hex characters). */
-export function fishVoiceIdFrom(input: string): string | undefined {
-  return input.trim().match(/(?:^|[/=])([0-9a-f]{32})(?:$|[/?#&])/i)?.[1]?.toLowerCase() ?? input.trim().match(/^[0-9a-f]{32}$/i)?.[0]?.toLowerCase();
 }

@@ -17,12 +17,17 @@ export const SettingsSchema = z.object({
   port: z.number().int().default(4310),
   /** Bulk production: where courses are kept (docs/03-bulk-production.md §3.2). */
   coursesFolder: z.string().default("C:\\SYRA\\Courses"),
-  /** The voice list: narrators the team uses for courses (§3.8). */
-  voices: z
-    .array(z.object({ id: z.string(), name: z.string(), fishVoiceId: z.string(), note: z.string().optional() }))
-    .default([]),
+  /** Where Chrome saves downloads (AI Studio narrations are picked up from there). Empty: the user's Downloads. */
+  downloadsFolder: z.string().optional(),
   /** Saved primary + secondary pairs (§3.7). */
   themes: z.array(z.object({ name: z.string(), primary: z.string(), secondary: z.string() })).default([]),
+  /**
+   * Claude workers the app starts for bulk production (§3.3): at most `max` at once, and only while creative work
+   * waits. `claudePath` when the Claude CLI isn't found by itself; `model` to choose one (empty: Claude's default).
+   */
+  workers: z
+    .object({ max: z.number().int().min(0).max(12).default(4), model: z.string().max(60).optional(), claudePath: z.string().max(400).optional() })
+    .default({ max: 4 }),
 });
 export type Settings = z.infer<typeof SettingsSchema>;
 

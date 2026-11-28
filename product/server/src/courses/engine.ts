@@ -3,17 +3,18 @@
 // Courses start as soon as they are queued. Nothing here asks the team anything: a task that fails twice stops its
 // lesson ("needs you") while every other lesson goes on.
 
-import { randomUUID } from "node:crypto";
-import { copyFile, mkdir, readFile, writeFile } from "node:fs/promises";
-import { isAbsolute, join } from "node:path";
-import type { Course, CourseLesson, CourseTask, CourseTaskKind, LessonState, SavedVoice, TaskKind } from "@syra-flow/shared";
+import { createHash, randomUUID } from "node:crypto";
+import { copyFile, mkdir, open, readdir, readFile, stat, writeFile } from "node:fs/promises";
+import { extname, isAbsolute, join } from "node:path";
+import { homedir } from "node:os";
+import { AI_STUDIO_VOICES, aspectSize, type Course, type CourseLesson, type CourseTask, type CourseTaskKind, type LessonState, type TaskKind } from "@syra-flow/shared";
 import type { Paths } from "../config/paths.ts";
 import type { Settings } from "../config/settings.ts";
 import type { SkillCatalog } from "../skills/catalog.ts";
 import { StudioError, type StudioClient, type StudioResult } from "../studio/client.ts";
 import type { StudioWriter } from "../studio/writer.ts";
 import { fillFrame, lessonFields, lessonPage, lessonTimes, safeFileName } from "./assemble.ts";
-import { courseCard, FrameOutput, PlanOutput, ReviewOutput, SceneOutput, sceneId, ScenesOutput, VoiceOutput, type CardSkill } from "./cards.ts";
+import { CourseVoiceOutput, courseCard, FrameOutput, PlanOutput, ReviewOutput, SceneOutput, sceneId, ScenesOutput, VoiceOutput, type CardSkill } from "./cards.ts";
 import type { CourseStore } from "./store.ts";
 
 /** A refusal the worker should read and act on (shown to Claude as is). */
@@ -50,7 +51,7 @@ const SERVER_RETRIES = 2;
 const CLAUDE_RETRIES = 3;
 const TICK_MS = 3_000;
 
-const RANK: Partial<Record<CourseTaskKind, number>> = { course_plan: 0, course_frame: 1, lesson_voice: 2, lesson_review: 3, scene_build: 4, lesson_scenes: 5 };
+const RANK: Partial<Record<CourseTaskKind, number>> = { course_plan: 0, course_voice: 0, course_frame: 1, lesson_voice: 2, lesson_review: 3, scene_build: 4, lesson_scenes: 5 };
 const SKILL_KIND: Partial<Record<CourseTaskKind, TaskKind>> = { course_plan: "analyze_script", course_frame: "creative_direction", lesson_scenes: "plan_scenes", scene_build: "build_scene", lesson_review: "review" };
 
 const code = (n: number) => `L${String(n).padStart(2, "0")}`;
@@ -109,15 +110,20 @@ export class CourseEngine {
     });
     const tasks = [
       t("setup", "studio_setup", "server", "Set up the course in SYRA Studio", []),
-      t("plan", "course_plan", "claude", "Plan the course", []),
+      // With "Director chooses" for the look, the plan picks it from SYRA Studio's library: it waits for the setup.
+      t("plan", "course_plan", "claude", "Plan the course", c.picks.lookId === "auto" ? ["setup"] : []),
+      t("voice", "course_voice", "claude", "Choose the course's voice", []),
       t("frame", "course_frame", "claude", "Design the course frame", ["setup", "plan"]),
     ];
+    // The team listens to each narration before anything of the lesson goes into SYRA Studio (unless they turned it off).
+    const listen = c.picks.listenFirst !== false;
     for (const l of c.lessons) {
       const L = code(l.n);
       tasks.push(
-        t(`${L}-voice`, "lesson_voice", "claude", `${L}: record the narration`, [], { lesson: l.n }),
+        t(`${L}-voice`, "lesson_voice", "claude", `${L}: record the narration`, ["voice"], { lesson: l.n }),
         t(`${L}-join`, "voice_join", "server", `${L}: join the narration`, [`${L}-voice`], { lesson: l.n }),
-        t(`${L}-transcribe`, "lesson_transcribe", "server", `${L}: time every word`, [`${L}-join`, "setup"], { lesson: l.n }),
+        ...(listen ? [t(`${L}-listen`, "voice_listen", "team", `${L}: listen to the narration`, [`${L}-join`], { lesson: l.n })] : []),
+        t(`${L}-transcribe`, "lesson_transcribe", "server", `${L}: time every word`, [listen ? `${L}-listen` : `${L}-join`, "setup"], { lesson: l.n }),
         t(`${L}-scenes`, "lesson_scenes", "claude", `${L}: plan the scenes`, [`${L}-transcribe`, "frame"], { lesson: l.n }),
         t(`${L}-assemble`, "lesson_assemble", "server", `${L}: put the lesson together`, [`${L}-scenes`], { lesson: l.n }),
         t(`${L}-review`, "lesson_review", "claude", `${L}: check the lesson`, [`${L}-assemble`], { lesson: l.n }),
@@ -166,8 +172,17 @@ export class CourseEngine {
 
   // ---------------------------------------------------------------- workers (flow_work)
 
-  /** The next card for a worker, waiting up to `waitSec` for one. */
-  async work(worker: string, waitSec = 40): Promise<WorkResult> {
+  /** What each worker said it can do: a browser (AI Studio narrations), or only narrations. */
+  private readonly caps = new Map<string, { browser?: boolean; only?: "voice" }>();
+
+  /**
+   * The next card for a worker, waiting up to `waitSec` for one. A worker with a browser (a Claude session in the app,
+   * with its built-in browser or Chrome) says so: only it gets Google AI Studio narrations.
+   */
+  async work(worker: string, waitSec = 40, caps?: { browser?: boolean; only?: "voice" }): Promise<WorkResult> {
+    // Every call says what the worker can do now: a background worker that reuses a name an app session once used
+    // with only "voice" must not inherit it (live run, 2026-11-28: w2 got no work for an hour with 19 tasks waiting).
+    this.caps.set(worker, caps ?? {});
     const end = Date.now() + Math.max(0, Math.min(waitSec, 50)) * 1000;
     for (;;) {
       await this.expireLeases();
@@ -180,7 +195,7 @@ export class CourseEngine {
         await this.mutate(pick.course.id, "task.leased", (c) => {
           const t = c.tasks!.find((x) => x.id === pick.task.id)!;
           t.status = "leased";
-          t.lease = { worker, token, until };
+          t.lease = { worker, token, until, since: new Date().toISOString() };
           t.startedAt ??= new Date().toISOString();
         }, { task: pick.task.id, worker });
         const fresh = this.find(pick.task.id);
@@ -188,12 +203,12 @@ export class CourseEngine {
       }
       const running = this.d.courses.all().filter((c) => c.status === "running" || c.status === "queued").length;
       if (Date.now() >= end || !running) {
+        // An idle worker stops, so it holds no memory while the server or SYRA Studio works; the app starts a worker
+        // again as soon as there is creative work (WorkerManager).
         return {
           kind: "idle",
           running,
-          message: running
-            ? "Nothing for Claude right now (the server or SYRA Studio is working, or tasks wait on others). Call flow_work again."
-            : "No course is running. You can stop.",
+          message: running ? "Nothing for you right now: stop now. The app starts a worker again when there is work." : "No course is running: stop now.",
         };
       }
       await new Promise<void>((ok) => {
@@ -204,6 +219,92 @@ export class CourseEngine {
     }
   }
 
+  /**
+   * Creative work waiting (ready) and in hand (leased), over every running course: how many background workers are
+   * useful. AI Studio narrations are counted apart: only a worker with a browser can make them.
+   */
+  demand(): { ready: number; browserReady: number; leased: { worker: string; title: string; course: string }[] } {
+    let ready = 0;
+    let browserReady = 0;
+    const leased: { worker: string; title: string; course: string }[] = [];
+    for (const c of this.d.courses.all()) {
+      for (const t of c.tasks ?? []) {
+        if (t.by !== "claude") continue;
+        if (t.status === "ready" && c.status === "running" && t.kind === "lesson_voice" && c.voice?.provider === "ai-studio") browserReady++;
+        else if (t.status === "ready" && c.status === "running") ready++;
+        if (t.status === "leased" && t.lease) leased.push({ worker: t.lease.worker, title: t.title, course: c.title });
+      }
+    }
+    return { ready, browserReady, leased };
+  }
+
+  /** Pause: no new work starts on the course (work already in hand finishes). */
+  async pause(courseId: string): Promise<void> {
+    const c = this.course(courseId);
+    if (c.status === "running" || c.status === "queued") await this.mutate(courseId, "course.paused", (x) => void (x.status = "paused"));
+  }
+
+  async resume(courseId: string): Promise<void> {
+    if (this.course(courseId).status === "paused") await this.mutate(courseId, "course.resumed", (x) => void (x.status = "running"));
+  }
+
+  /** Try again: every failed step of the course goes back to the queue with fresh attempts. */
+  async retry(courseId: string): Promise<number> {
+    const failed = (this.course(courseId).tasks ?? []).filter((t) => t.status === "failed").length;
+    if (!failed) return 0;
+    await this.mutate(courseId, "course.retried", (x) => {
+      for (const t of x.tasks ?? []) if (t.status === "failed") Object.assign(t, { status: "ready", attempts: 0, error: undefined, lease: undefined });
+      if (x.status === "failed" || x.status === "done") x.status = "running";
+    });
+    return failed;
+  }
+
+  /**
+   * "Sounds good": the team listened, and the lesson goes on into SYRA Studio. Without `n`, every narration of the
+   * course that waits to be listened to. Returns how many were approved.
+   */
+  async approveVoice(courseId: string, n?: number): Promise<number> {
+    const waiting = (this.course(courseId).tasks ?? []).filter((t) => t.kind === "voice_listen" && t.status === "ready" && (n === undefined || t.lesson === n));
+    if (n !== undefined && !waiting.length) throw new WorkError(`Lesson ${n}'s narration isn't waiting to be listened to.`);
+    if (!waiting.length) return 0;
+    const ids = new Set(waiting.map((t) => t.id));
+    await this.mutate(courseId, "voice.approved", (c) => {
+      for (const t of c.tasks ?? []) if (ids.has(t.id)) Object.assign(t, { status: "done", doneAt: new Date().toISOString() });
+      for (const l of c.lessons) if (waiting.some((t) => t.lesson === l.n)) l.voiceRedo = undefined;
+    }, { lessons: waiting.map((t) => t.lesson) });
+    return waiting.length;
+  }
+
+  /** "Record it again": the narration is made again with the team's note, then waits to be listened to again. */
+  async redoVoice(courseId: string, n: number, note: string): Promise<void> {
+    const c = this.course(courseId);
+    const L = code(n);
+    const listen = c.tasks?.find((t) => t.id === `${courseId}:${L}-listen`);
+    if (listen?.status !== "ready") throw new WorkError(`Lesson ${n}'s narration isn't waiting to be listened to.`);
+    const text = note.trim();
+    if (!text) throw new WorkError("Say what to change, so the narration can be made better.");
+    await this.mutate(courseId, "voice.redo", (x) => {
+      for (const t of x.tasks ?? []) {
+        if (t.id === `${courseId}:${L}-voice`) {
+          Object.assign(t, {
+            status: "ready",
+            attempts: 0,
+            lease: undefined,
+            error: undefined,
+            doneAt: undefined,
+            note: `The team listened to this lesson's narration and asked for it again: "${text.slice(0, 1000)}". Record the whole narration again with that in mind, in the course's voice, and register the new parts.`,
+          });
+        }
+        if (t.id === `${courseId}:${L}-join` || t.id === `${courseId}:${L}-listen`) Object.assign(t, { status: "waiting", attempts: 0, error: undefined, doneAt: undefined });
+      }
+      const l = this.lesson(x, n);
+      l.voiceParts = undefined;
+      l.voiceFile = undefined;
+      l.voiceSec = undefined;
+      l.voiceRedo = text.slice(0, 1000);
+    }, { lesson: n, note: text });
+  }
+
   private leasedBy(worker: string): { course: Course; task: CourseTask } | undefined {
     for (const course of this.d.courses.all()) for (const task of course.tasks ?? []) if (task.status === "leased" && task.lease?.worker === worker) return { course, task };
     return undefined;
@@ -211,10 +312,19 @@ export class CourseEngine {
 
   private pick(worker: string): { course: Course; task: CourseTask } | undefined {
     const last = this.lastLesson.get(worker);
+    const caps = this.caps.get(worker) ?? {};
     const all: { course: Course; task: CourseTask }[] = [];
     for (const course of this.d.courses.all()) {
       if (course.status !== "running") continue;
       for (const task of course.tasks ?? []) if (task.by === "claude" && task.status === "ready") all.push({ course, task });
+    }
+    // AI Studio narrations are made in the team's one Chrome: one at a time, for every course.
+    const browserVoice = (x: { course: Course; task: CourseTask }) => x.task.kind === "lesson_voice" && x.course.voice?.provider === "ai-studio";
+    for (let i = all.length - 1; i >= 0; i--) {
+      const x = all[i]!;
+      // AI Studio narrations need a browser, and there is one browser: one at a time.
+      const drop = browserVoice(x) ? !caps.browser || this.aiStudioBusy() : caps.only === "voice";
+      if (drop) all.splice(i, 1);
     }
     const key = (x: { course: Course; task: CourseTask }) => [
       last && `${x.course.id}:${x.task.lesson}` === last ? 0 : 1,
@@ -270,8 +380,8 @@ export class CourseEngine {
     const overview = task.kind === "course_plan" && course.overview ? await readFile(join(this.d.courses.dir(course.id), course.overview.textFile), "utf8").catch(() => undefined) : undefined;
     const lookDesign = task.kind === "course_frame" && course.lookFile ? await readFile(join(this.d.courses.dir(course.id), course.lookFile), "utf8").catch(() => undefined) : undefined;
     const words = lesson?.wordsFile && (task.kind === "lesson_scenes" || task.kind === "scene_build") ? (JSON.parse(await readFile(join(this.d.courses.dir(course.id), lesson.wordsFile), "utf8")) as [number, number, number, string][]) : undefined;
-    const voice = task.kind === "lesson_voice" ? this.voice(course) : undefined;
-    const card = courseCard({ course, task, lesson, scripts, overview, lookDesign, voice, words, skills: this.cardSkills(course, task.kind) }, lease);
+    const looks = task.kind === "course_plan" && course.picks.lookId === "auto" ? await this.lookCards() : undefined;
+    const card = courseCard({ course, task, lesson, scripts, overview, lookDesign, words, looks, downloads: this.downloadsDir(), skills: this.cardSkills(course, task.kind) }, lease);
     const images: Image[] = [];
     if (task.kind === "lesson_review" && lesson?.page && course.studio?.projectId) {
       const img = await this.contactSheet(course, lesson).catch(() => undefined);
@@ -280,10 +390,32 @@ export class CourseEngine {
     return { kind: "card", taskId: task.id, lease, card, images };
   }
 
-  private voice(c: Course): SavedVoice {
-    const v = this.d.settings().voices.find((x) => x.id === c.picks.voiceId);
-    if (!v) throw new WorkError(`The course's voice "${c.picks.voiceName ?? c.picks.voiceId}" isn't in the voice list any more.`);
-    return v;
+  /** An AI Studio narration is being made now (in the one Chrome). */
+  private aiStudioBusy(): boolean {
+    return this.d.courses.all().some((c) => c.voice?.provider === "ai-studio" && (c.tasks ?? []).some((t) => t.kind === "lesson_voice" && t.status === "leased"));
+  }
+
+  /** Where Chrome saves downloads (AI Studio narrations are picked up there). */
+  downloadsDir(): string {
+    return this.d.settings().downloadsFolder || join(homedir(), "Downloads");
+  }
+
+  /** The style library's info cards, for a plan that chooses the look ("Director chooses"). */
+  private async lookCards(): Promise<string> {
+    const r = await this.d.studio.call("list_styles", {}, 60_000);
+    const list: any[] = Array.isArray(r.json) ? r.json : (r.json?.styles ?? r.json?.cards ?? []);
+    return list.map((s) => `- ${s.id}: ${s.name} · ${s.family ?? ""} · ${s.look ?? ""} · suits: ${s.suits ?? ""}`).join("\n");
+  }
+
+  /** Saves a look's DESIGN.md in the course (style/look.md). */
+  private async saveLook(courseId: string, lookId: string): Promise<{ name: string; file?: string }> {
+    const g = await this.d.studio.call("get_style", { id: lookId }, 60_000);
+    if (!g.json?.design && !g.json?.name) throw new WorkError(`SYRA Studio's library has no look "${lookId}". Choose one of the ids listed in the card.`);
+    if (typeof g.json?.design !== "string") return { name: String(g.json?.name ?? lookId) };
+    const dir = join(this.d.courses.dir(courseId), "style");
+    await mkdir(dir, { recursive: true });
+    await writeFile(join(dir, "look.md"), g.json.design);
+    return { name: String(g.json.name ?? lookId), file: "style/look.md" };
   }
 
   private async scripts(c: Course, n?: number) {
@@ -308,14 +440,18 @@ export class CourseEngine {
     const { course, task } = await this.hold(taskId, lease);
     const r = await this.accept(course, task, output);
     await this.mutate(course.id, "task.done", (c) => {
-      r.apply(c);
       const t = c.tasks!.find((x) => x.id === taskId)!;
       t.status = "done";
       t.doneAt = new Date().toISOString();
       t.lease = undefined;
       t.error = undefined;
+      // The answer applies after: a review that sends scenes back puts itself (and the render) back to waiting, so the
+      // lesson is checked again before it renders (live run, 2026-11-28: L06 rendered with the scenes it sent back).
+      r.apply(c);
     }, { task: taskId });
-    return { accepted: r.message, images: r.images ?? [], next: await this.work(worker, 0) };
+    // The next card usually follows within seconds (the server's own step in between is quick): wait a little for it
+    // rather than stop a worker that would have to start again.
+    return { accepted: r.message, images: r.images ?? [], next: await this.work(worker, 25, this.caps.get(worker)) };
   }
 
   /**
@@ -329,16 +465,17 @@ export class CourseEngine {
     return { checked: "Written into SYRA Studio and checked: no errors. Look at the frame; submit when it is right (submitting writes it again as it is then).", images: r.images ?? [] };
   }
 
-  async fail(taskId: string, lease: string, message: string): Promise<string> {
+  /** A worker can't do a task. `forTeam`: only the team can fix it (credits, a sign-in), so it stops at once. */
+  async fail(taskId: string, lease: string, message: string, forTeam = false): Promise<string> {
     const { course } = await this.hold(taskId, lease);
     await this.mutate(course.id, "task.failed_by_worker", (c) => {
       const t = c.tasks!.find((x) => x.id === taskId)!;
       t.attempts += 1;
       t.lease = undefined;
       t.error = message;
-      t.status = t.attempts >= CLAUDE_RETRIES ? "failed" : "ready";
-    }, { task: taskId, message });
-    return "Recorded. Call flow_work for the next task.";
+      t.status = forTeam || t.attempts >= CLAUDE_RETRIES ? "failed" : "ready";
+    }, { task: taskId, message, forTeam });
+    return forTeam ? "Recorded: the team sees it and will try again after fixing it. Call flow_work for other work." : "Recorded. Call flow_work for the next task.";
   }
 
   async decide(taskId: string, lease: string, d: { topic: string; choice: string; reason: string }): Promise<string> {
@@ -407,7 +544,40 @@ export class CourseEngine {
         const o = parse(PlanOutput, output);
         const missing = course.lessons.filter((l) => !o.lessons.some((x) => x.n === l.n)).map((l) => l.n);
         if (missing.length) throw new WorkError(`The plan has no section for lesson${missing.length > 1 ? "s" : ""} ${missing.join(", ")}.`);
-        return { message: "Course plan saved.", apply: (c) => void (c.plan = { arc: o.arc, devices: o.devices, lessons: o.lessons.filter((x) => c.lessons.some((l) => l.n === x.n)) }) };
+        let look: { id: string; name: string; file?: string } | undefined;
+        if (course.picks.lookId === "auto") {
+          if (!o.lookId) throw new WorkError("The team let you choose the look: add lookId, one of the looks listed in the card.");
+          look = { id: o.lookId, ...(await this.saveLook(course.id, o.lookId)) };
+        }
+        return {
+          message: `Course plan saved.${look ? ` Look: ${look.name}.` : ""}`,
+          apply: (c) => {
+            c.plan = { arc: o.arc, devices: o.devices, lessons: o.lessons.filter((x) => c.lessons.some((l) => l.n === x.n)) };
+            if (look) {
+              c.look = { id: look.id, name: look.name };
+              if (look.file) c.lookFile = look.file;
+            }
+          },
+        };
+      }
+
+      case "course_voice": {
+        const o = parse(CourseVoiceOutput, output);
+        const want = course.picks.voice;
+        if (want !== "auto" && o.provider !== want) throw new WorkError(`The team chose ${want === "fish" ? "Fish Audio" : "Google AI Studio"} for the voice: choose one there.`);
+        let voice = o.voice.trim();
+        if (o.provider === "fish") {
+          const id = voice.match(/[0-9a-f]{32}/i)?.[0];
+          if (!id) throw new WorkError("A Fish Audio voice is its 32-character id (from search_voices).");
+          voice = id.toLowerCase();
+        } else {
+          // An AI Studio voice is its name: the name and the voice must be the same (a live run mixed "Rami" and "Iapetus").
+          if (o.name.trim().toLowerCase() !== voice.toLowerCase()) throw new WorkError(`For Google AI Studio, voice and name are the same: the voice's name as AI Studio shows it (you gave voice "${voice}" and name "${o.name}").`);
+          // AI Studio has its standard voices and many more (2,000+): any name it shows is fine.
+          if (!/^[\p{L}][\p{L}\p{N} '._-]{1,59}$/u.test(voice)) throw new WorkError(`"${voice}" doesn't look like an AI Studio voice name (e.g. ${AI_STUDIO_VOICES.slice(0, 4).map(([n]) => n).join(", ")}, or the team's own voice as AI Studio names it).`);
+          voice = AI_STUDIO_VOICES.find(([n]) => n.toLowerCase() === voice.toLowerCase())?.[0] ?? voice;
+        }
+        return { message: `The course's voice: ${o.name} (${o.provider === "fish" ? "Fish Audio" : "Google AI Studio"}). Every lesson uses it.`, apply: (c) => void (c.voice = { provider: o.provider, voice, name: o.name, style: o.style }) };
       }
 
       case "course_frame": {
@@ -445,6 +615,7 @@ export class CourseEngine {
       case "lesson_voice": {
         const o = parse(VoiceOutput, output);
         const lesson = this.lesson(course, task.lesson);
+        if (!course.voice) throw new WorkError("The course's voice isn't chosen yet.");
         const script = await this.d.courses.lessonText(course.id, lesson.n);
         const norm = (s: string) => s.replace(/[\s\p{P}\p{S}]+/gu, "").length;
         const got = norm(o.parts.map((p) => p.text).join(" "));
@@ -454,7 +625,46 @@ export class CourseEngine {
         const ldir = join(dir, "lessons", lesson.code);
         await mkdir(ldir, { recursive: true });
         const parts: string[] = [];
+        if (course.voice.provider === "ai-studio") {
+          // Made in the team's Chrome and downloaded: the newest audio files in Downloads since this task was handed out.
+          const since = Date.parse(task.lease?.since ?? task.startedAt ?? new Date(0).toISOString()) - 2_000;
+          const dl = this.downloadsDir();
+          // A narration already used by any lesson is never taken again, even under another name: a waiting .tmp can
+          // later be saved as a .wav with a fresh time (live run, 2026-11-28).
+          const used = new Set(this.d.courses.all().flatMap((c) => c.lessons.flatMap((l) => l.voiceSources ?? [])));
+          const found: { file: string; at: number; print: string }[] = [];
+          for (const name of await readdir(dl).catch(() => [] as string[])) {
+            const audio = /\.(wav|mp3|m4a|ogg|flac|aac)$/i.test(name);
+            // The Claude app's built-in browser keeps a download as <id>.tmp until someone clicks Save: a .tmp that is a
+            // complete WAV (its RIFF size matches the file) is the narration all the same (live run, 2026-11-28).
+            if (!audio && !/\.tmp$/i.test(name)) continue;
+            const st = await stat(join(dl, name)).catch(() => null);
+            if (!st?.isFile() || st.mtimeMs < since || st.size <= 1000) continue;
+            if (!audio && !(await completeWav(join(dl, name), st.size))) continue;
+            const print = await fingerprint(join(dl, name), st.size);
+            if (used.has(print) || found.some((f) => f.print === print)) continue;
+            found.push({ file: join(dl, name), at: st.mtimeMs, print });
+          }
+          found.sort((a, b) => a.at - b.at);
+          if (found.length < o.parts.length) throw new WorkError(`Found ${found.length} narration download${found.length === 1 ? "" : "s"} in ${dl} since this task started, but you handed in ${o.parts.length} part${o.parts.length === 1 ? "" : "s"}. Download each part once (AI Studio's download button), then submit again.`);
+          const taken = found.slice(-o.parts.length);
+          for (const [i, f] of taken.entries()) {
+            const ext = /\.tmp$/i.test(f.file) ? ".wav" : extname(f.file).toLowerCase();
+            const name = `voice-${String(i + 1).padStart(2, "0")}${ext}`;
+            await copyFile(f.file, join(ldir, name));
+            parts.push(`lessons/${lesson.code}/${name}`);
+          }
+          return {
+            message: `${parts.length} narration part${parts.length === 1 ? "" : "s"} picked up from Downloads.`,
+            apply: (c) => {
+              const l = this.lesson(c, lesson.n);
+              l.voiceParts = parts;
+              l.voiceSources = taken.map((f) => f.print);
+            },
+          };
+        }
         for (const [i, p] of o.parts.entries()) {
+          if (!p.url) throw new WorkError(`Part ${i + 1} needs its audio URL (https) from Fish Audio.`);
           const stem = join(ldir, `voice-${String(i + 1).padStart(2, "0")}`);
           let ext: string;
           try {
@@ -663,26 +873,27 @@ export class CourseEngine {
           if (!list.some((p) => String(p.dir).toLowerCase() === pdir!.toLowerCase())) await this.d.studio.call("open_project", { path: pdir }, 180_000);
         } else {
           const title = safeFileName(`${course.title} · course ${course.id.slice(-4)}`);
-          const r = await this.d.studio.call("create_project", { title, format: "landscape", fps: 30 }, 180_000);
+          const r = await this.d.studio.call("create_project", { title, format: aspectSize(course.picks.aspect).studio, fps: 30 }, 180_000);
           pid = String(r.json?.projectId ?? title);
           pdir = String(r.json?.dir ?? "");
         }
         const logo = await this.d.writer.edit(pid, "SYRA logo", (s) => s.call("import_media", { paths: [this.d.logoFile] }, 180_000));
         const logoMedia = String(logo.json?.imported?.[0]?.path ?? "media/logo.png");
-        let lookFile: string | undefined;
-        try {
-          const g = await this.d.studio.call("get_style", { id: course.picks.lookId }, 60_000);
-          if (typeof g.json?.design === "string") {
-            await mkdir(join(dir, "style"), { recursive: true });
-            await writeFile(join(dir, "style", "look.md"), g.json.design);
-            lookFile = "style/look.md";
+        // The team's look (with "Director chooses", the course plan picks it).
+        let look: { id: string; name: string; file?: string } | undefined;
+        if (course.picks.lookId !== "auto") {
+          try {
+            look = { id: course.picks.lookId, ...(await this.saveLook(course.id, course.picks.lookId)) };
+          } catch {
+            look = { id: course.picks.lookId, name: course.picks.lookName ?? course.picks.lookId }; // its DESIGN.md is a help, not a must
           }
-        } catch {
-          /* the frame card says the look by name; its DESIGN.md is a help, not a must */
         }
         return (c) => {
           c.studio = { projectId: pid, dir: pdir, logoMedia };
-          if (lookFile) c.lookFile = lookFile;
+          if (look) {
+            c.look = { id: look.id, name: look.name };
+            if (look.file) c.lookFile = look.file;
+          }
         };
       }
 
@@ -732,7 +943,7 @@ export class CourseEngine {
         const intro = fillFrame(await readFile(join(dir, frame.files.intro), "utf8"), "intro", lesson.code, fields);
         const outro = fillFrame(await readFile(join(dir, frame.files.outro), "utf8"), "outro", lesson.code, fields);
         const page = `lesson-${String(lesson.n).padStart(2, "0")}.html`;
-        const html = lessonPage(lesson, frame);
+        const html = lessonPage(lesson, frame, course.picks.aspect);
         await this.d.writer.edit(pid, `${lesson.code} put together`, async (s) => {
           await writeChecked(s, `compositions/${lesson.code}-intro.html`, intro, `${lesson.code} intro`);
           await writeChecked(s, `compositions/${lesson.code}-outro.html`, outro, `${lesson.code} outro`);
@@ -749,6 +960,7 @@ export class CourseEngine {
       case "lesson_render": {
         const lesson = this.lesson(course, task.lesson);
         const pid = this.projectOf(course);
+        await this.d.writer.ensureOpen(pid);
         const s = this.d.writer.session(pid);
         const r = await s.call("render", { preset: "high", composition: lesson.page }, 120_000);
         if (r.json?.status === "refused_lint_errors") throw new WorkError(`SYRA Studio's check refused the render: ${(r.json.errors ?? []).map((e: any) => e.message).slice(0, 3).join(" | ")}`);
@@ -768,6 +980,31 @@ export class CourseEngine {
       default:
         throw new WorkError(`${task.kind} is Claude's task.`);
     }
+  }
+}
+
+/** A file's identity by content: its size and a hash of its first 64 KB (the same narration under any name). */
+async function fingerprint(file: string, size: number): Promise<string> {
+  const fh = await open(file, "r");
+  try {
+    const buf = Buffer.alloc(Math.min(size, 65_536));
+    await fh.read(buf, 0, buf.length, 0);
+    return `${size}:${createHash("sha1").update(buf).digest("hex").slice(0, 16)}`;
+  } finally {
+    await fh.close();
+  }
+}
+
+/** A complete WAV: "RIFF", and the size in its header matches the file (a download still being written doesn't). */
+async function completeWav(file: string, size: number): Promise<boolean> {
+  const fh = await open(file, "r").catch(() => null);
+  if (!fh) return false;
+  try {
+    const head = Buffer.alloc(12);
+    await fh.read(head, 0, 12, 0);
+    return head.toString("ascii", 0, 4) === "RIFF" && head.toString("ascii", 8, 12) === "WAVE" && head.readUInt32LE(4) + 8 === size;
+  } finally {
+    await fh.close();
   }
 }
 
@@ -805,6 +1042,9 @@ export function settle(c: Course): void {
     else if (st("lesson_render") === "running" || st("lesson_render") === "ready") state = "rendering";
     else if (active(["lesson_assemble", "lesson_review"])) state = "in_studio";
     else if (active(["lesson_scenes", "scene_build"])) state = "designing";
+    else if (st("voice_listen") === "ready") state = "listen";
+    // Once the team approved the voice, the lesson goes on into SYRA Studio (import, word timings): not "voice" again.
+    else if (st("voice_listen") === "done") state = "in_studio";
     else if (active(["lesson_voice", "voice_join", "lesson_transcribe"])) state = "voice";
     l.state = state;
     l.note = failed ? `${failed.title}: ${failed.error ?? "failed"}` : mine.find((t) => t.error === "Waiting for SYRA Studio") ? "Waiting for SYRA Studio" : undefined;

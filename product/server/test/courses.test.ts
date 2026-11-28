@@ -11,7 +11,6 @@ import { beforeAll, afterAll, describe, expect, it } from "vitest";
 import { themeHints, themeTokens, normalizeHex, contrast } from "@syra-flow/shared";
 import { startHttp } from "../src/api/http.ts";
 import { App } from "../src/app.ts";
-import { fishVoiceIdFrom } from "../src/courses/batches.ts";
 import { cleanTitle, decodeText, detectLanguage, docxText, scanFolders } from "../src/courses/intake.ts";
 import { StudioClient, type StudioState } from "../src/studio/client.ts";
 
@@ -116,13 +115,6 @@ describe("the theme", () => {
     expect(themeHints({ primary: "nope", secondary: "#5CC8C2" })[0]?.color).toBe("primary");
   });
 
-  it("reads a Fish voice id from a link or the bare id", () => {
-    const id = "54a5170264694bfc8e9ad98df7bd89c3";
-    expect(fishVoiceIdFrom(`https://fish.audio/m/${id}/`)).toBe(id);
-    expect(fishVoiceIdFrom(`https://fish.audio/app/m/${id}?from=x`)).toBe(id);
-    expect(fishVoiceIdFrom(id.toUpperCase())).toBe(id);
-    expect(fishVoiceIdFrom("https://fish.audio/")).toBeUndefined();
-  });
 });
 
 describe("batches over the API", () => {
@@ -146,15 +138,9 @@ describe("batches over the API", () => {
   });
   afterAll(() => server.close());
 
-  it("keeps a voice list and saved themes", async () => {
-    const v = await post("/api/voices", { name: "Fatima", fish: "https://fish.audio/m/54a5170264694bfc8e9ad98df7bd89c3/", note: "warm, calm" });
-    expect(v.status).toBe(201);
-    expect(v.body.id).toBe("fatima");
-    expect((await post("/api/voices", { name: "Again", fish: "54a5170264694bfc8e9ad98df7bd89c3" })).body.error).toMatch(/already in the list/);
-    expect((await post("/api/voices", { name: "Bad", fish: "hello" })).status).toBe(400);
+  it("keeps saved themes", async () => {
     expect((await post("/api/themes", { name: "Soft Skills", primary: "f0468e", secondary: "#5CC8C2" })).body.primary).toBe("#F0468E");
     const bulk = (await (await fetch(`${base}/api/bulk`)).json()) as any;
-    expect(bulk.voices).toHaveLength(1);
     expect(bulk.themes[0].name).toBe("Soft Skills");
     expect(bulk.canPickFolders).toBe(false);
     expect((await post("/api/pick-folders", {})).status).toBe(501);
@@ -164,12 +150,14 @@ describe("batches over the API", () => {
     const scan = await post("/api/courses/scan", { folders: [join(root, "parent")] });
     expect(scan.status).toBe(200);
     const [ps, ar] = scan.body.courses;
-    const picks = { lookId: "flat-vector", lookName: "Flat vector", voiceId: "fatima", theme: { primary: "#F0468E", secondary: "#5CC8C2" } };
+    // The start screen's choices (look, voice, format) plus the theme.
+    const picks = { lookId: "flat-vector", lookName: "Flat vector", voice: "ai-studio", aspect: "9:16", theme: { primary: "#F0468E", secondary: "#5CC8C2" } };
     const made = await post("/api/batches", {
       courses: [
         // The team moved "Closing" first and left "Projection" out.
         { folder: ps.folder, title: "Public Speaking", lessonFiles: [ps.lessons[2].file, ps.lessons[0].file] },
-        { folder: ar.folder, title: ar.title, lessonFiles: ar.lessons.map((l: any) => l.file) },
+        // Its own look, colours, direction and skills; nobody listens to its narrations first.
+        { folder: ar.folder, title: ar.title, lessonFiles: ar.lessons.map((l: any) => l.file), picks: { lookId: "swiss-grid", lookName: "Swiss Grid", voice: "fish", aspect: "16:9", theme: { primary: "#2D6CDF", secondary: "#F5B041" }, directionPrompt: "هادي ودافي", skills: ["reels-auto"], listenFirst: false } },
       ],
       picks,
     });
@@ -180,13 +168,34 @@ describe("batches over the API", () => {
     const course = (await (await fetch(`${base}/api/courses/${made.body.batch.courseIds[0]}`)).json()) as any;
     expect(course.lessons.map((l: any) => [l.code, l.title, l.state])).toEqual([
       // The batch starts at once: each lesson's first step (its narration) is up for a worker.
-      ["L01", "Closing", "voice"],
-      ["L02", "Why it matters", "voice"],
+      ["L01", "Closing", "waiting"],
+      ["L02", "Why it matters", "waiting"],
     ]);
-    expect(course.picks.voiceName).toBe("Fatima");
+    expect(course.picks).toMatchObject({ voice: "ai-studio", aspect: "9:16" });
+    // The course's voice is chosen once, before any lesson's narration.
+    expect(course.tasks.find((t: any) => t.kind === "course_voice").status).toBe("ready");
+    expect(course.tasks.find((t: any) => t.kind === "lesson_voice").deps).toContain(`${course.id}:voice`);
     expect(course.status).toBe("running");
     expect(course.tasks.find((t: any) => t.kind === "course_plan").status).toBe("ready");
     expect(course.overview.textFile).toBe("overview.txt");
+    // The team listens to every narration before anything of the lesson goes into SYRA Studio.
+    const listen = course.tasks.find((t: any) => t.id === `${course.id}:L01-listen`);
+    expect(listen).toMatchObject({ kind: "voice_listen", by: "team", deps: [`${course.id}:L01-join`] });
+    expect(course.tasks.find((t: any) => t.id === `${course.id}:L01-transcribe`).deps).toEqual([`${course.id}:L01-listen`, `${course.id}:setup`]);
+    // Once approved, a lesson waiting for SYRA Studio reads "In SYRA Studio", not "Voice" again.
+    const { settle } = await import("../src/courses/engine.ts");
+    const approved = structuredClone(app.courses.get(course.id)!);
+    for (const t of approved.tasks!) if (["course_voice", "lesson_voice", "voice_join", "voice_listen"].includes(t.kind) && t.lesson !== 2) t.status = "done";
+    settle(approved);
+    expect(approved.lessons.map((l) => l.state)).toEqual(["in_studio", "voice"]);
+    // There's nothing to listen to yet: "Sounds good" is refused plainly.
+    expect((await post(`/api/courses/${course.id}/voice/1`, { ok: true })).body.error).toMatch(/isn't waiting to be listened to/);
+    expect((await post(`/api/courses/${course.id}/voice/1`, { redo: "  " })).status).toBe(400);
+    // The second course kept its own choices.
+    const other = (await (await fetch(`${base}/api/courses/${made.body.batch.courseIds[1]}`)).json()) as any;
+    expect(other.picks).toMatchObject({ lookId: "swiss-grid", theme: { primary: "#2D6CDF", secondary: "#F5B041" }, directionPrompt: "هادي ودافي", skills: ["reels-auto"], listenFirst: false });
+    expect(other.tasks.some((t: any) => t.kind === "voice_listen")).toBe(false);
+    expect(other.tasks.find((t: any) => t.id === `${other.id}:L01-transcribe`).deps).toEqual([`${other.id}:L01-join`, `${other.id}:setup`]);
     const dir = join(root, "courses", course.id);
     expect(await readFile(join(dir, "scripts", "L02.txt"), "utf8")).toMatch(/^# Why it matters/);
     expect(await readFile(join(dir, "overview.txt"), "utf8")).toMatch(/What this course promises/);
@@ -199,12 +208,9 @@ describe("batches over the API", () => {
     const scan = await post("/api/courses/scan", { folders: [join(root, "parent", "Public Speaking")] });
     const ps = scan.body.courses[0];
     const before = app.courses.all().length;
-    const noVoice = await post("/api/batches", { courses: [{ folder: ps.folder, title: "X", lessonFiles: [ps.lessons[0].file] }], picks: { lookId: "a", voiceId: "nobody", theme: { primary: "#F0468E", secondary: "#5CC8C2" } } });
-    expect(noVoice.status).toBe(400);
-    expect(noVoice.body.error).toMatch(/isn't in the voice list/);
-    const foreign = await post("/api/batches", { courses: [{ folder: ps.folder, title: "X", lessonFiles: [join(root, "elsewhere.txt")] }], picks: { lookId: "a", voiceId: "fatima", theme: { primary: "#F0468E", secondary: "#5CC8C2" } } });
+    const foreign = await post("/api/batches", { courses: [{ folder: ps.folder, title: "X", lessonFiles: [join(root, "elsewhere.txt")] }], picks: { lookId: "a", voice: "fish", theme: { primary: "#F0468E", secondary: "#5CC8C2" } } });
     expect(foreign.body.error).toMatch(/isn't a lesson script/);
-    const badColour = await post("/api/batches", { courses: [{ folder: ps.folder, title: "X", lessonFiles: [ps.lessons[0].file] }], picks: { lookId: "a", voiceId: "fatima", theme: { primary: "pink", secondary: "#5CC8C2" } } });
+    const badColour = await post("/api/batches", { courses: [{ folder: ps.folder, title: "X", lessonFiles: [ps.lessons[0].file] }], picks: { lookId: "a", voice: "fish", theme: { primary: "pink", secondary: "#5CC8C2" } } });
     expect(badColour.body.error).toMatch(/colour code/);
     expect(app.courses.all().length).toBe(before);
   });

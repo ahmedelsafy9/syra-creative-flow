@@ -1,58 +1,60 @@
-// The three choices a course needs (docs/03-bulk-production.md §1): a style, a voice, a theme of two colours, plus an
-// optional direction. Used once for every course of a batch, or once per course.
+// A course's choices: the same as a single production on the start screen (look, voice, format, skills, direction),
+// plus the course theme of two colours (docs/03-bulk-production.md §1). Used once for every course of a batch, or
+// once per course.
 
 import { useEffect, useState } from "react";
-import { Check, ChevronDown, Plus, Trash2, Wand2, X } from "lucide-react";
-import { normalizeHex, themeHints, type CoursePicks, type SavedTheme, type SavedVoice } from "@syra-flow/shared";
-import type { LookOption } from "../data/source.ts";
+import { Check, ChevronDown, Headphones, Wand2, X } from "lucide-react";
+import { normalizeHex, themeHints, type CoursePicks, type SavedTheme } from "@syra-flow/shared";
+import type { LookOption, SkillOption, VoiceOption } from "../data/source.ts";
 import { Dialog } from "./bits.tsx";
 import { LookPicker } from "./LookPicker.tsx";
 
-export type PicksDraft = Omit<CoursePicks, "lookId" | "voiceId"> & { lookId: string; voiceId: string };
+export type PicksDraft = CoursePicks;
 
-export const EMPTY_PICKS: PicksDraft = { lookId: "", voiceId: "", theme: { primary: "#F0468E", secondary: "#5CC8C2" } };
+export const EMPTY_PICKS: PicksDraft = { lookId: "auto", voice: "auto", aspect: "16:9", theme: { primary: "#F0468E", secondary: "#5CC8C2" }, listenFirst: true };
 
 /** What still stops these picks from being used, in plain words; empty when they are complete. */
 export function picksProblems(p: PicksDraft): string[] {
-  const out: string[] = [];
-  if (!p.lookId) out.push("choose a style");
-  if (!p.voiceId) out.push("choose a voice");
-  if (!normalizeHex(p.theme.primary) || !normalizeHex(p.theme.secondary)) out.push("fix the theme's colour codes");
-  return out;
+  return !normalizeHex(p.theme.primary) || !normalizeHex(p.theme.secondary) ? ["fix the theme's colour codes"] : [];
 }
+
+const ASPECTS: CoursePicks["aspect"][] = ["16:9", "9:16", "1:1"];
 
 export function PicksEditor({
   value,
   onChange,
   looks,
   voices,
+  skills,
   themes,
-  studioOpen,
-  onAddVoice,
-  onRemoveVoice,
   onSaveTheme,
   onRemoveTheme,
 }: {
   value: PicksDraft;
   onChange: (next: PicksDraft) => void;
   looks: LookOption[];
-  voices: SavedVoice[];
+  /** The start screen's voice choices (Fish Audio, Google AI Studio). */
+  voices: VoiceOption[];
+  skills: SkillOption[];
   themes: SavedTheme[];
-  studioOpen: boolean;
-  onAddVoice: (v: { name: string; fish: string; note?: string }) => Promise<SavedVoice>;
-  onRemoveVoice: (id: string) => Promise<void>;
   onSaveTheme: (t: SavedTheme) => Promise<void>;
   onRemoveTheme: (name: string) => Promise<void>;
 }) {
   const [picking, setPicking] = useState(false);
-  const [open, setOpen] = useState<"voice" | null>(null);
-  const [addingVoice, setAddingVoice] = useState(false);
+  const [open, setOpen] = useState<"voice" | "skills" | null>(null);
   const [savingTheme, setSavingTheme] = useState(false);
   const look = looks.find((l) => l.id === value.lookId);
-  const voice = voices.find((v) => v.id === value.voiceId);
   const hints = themeHints(value.theme);
   const set = (patch: Partial<PicksDraft>) => onChange({ ...value, ...patch });
   const setColour = (key: "primary" | "secondary", c: string) => set({ theme: { primary: value.theme.primary, secondary: value.theme.secondary, [key]: c } });
+
+  // As on the start screen: the team's own skills can be ticked; the built-in ones always come as set in Skills.
+  const pickable = skills.filter((k) => !k.always && k.source !== "built-in");
+  const chosen = value.skills ?? pickable.filter((k) => k.on).map((k) => k.id);
+  const toggleSkill = (id: string) => set({ skills: chosen.includes(id) ? chosen.filter((x) => x !== id) : [...chosen, id] });
+  const chosenSkills = pickable.filter((k) => chosen.includes(k.id));
+  const voiceChoices = [{ id: "auto", name: "Director chooses", description: "A voice that suits the course" }, ...voices];
+  const voiceName = voiceChoices.find((v) => v.id === value.voice)?.name ?? "Director chooses";
 
   useEffect(() => {
     if (!open) return;
@@ -63,12 +65,12 @@ export function PicksEditor({
 
   return (
     <div className="picks">
-      <div className="choices three">
+      <div className="choices">
         <div className="choice">
-          <button type="button" aria-haspopup="dialog" onClick={() => setPicking(true)} disabled={!looks.length}>
-            <span className="k">Style</span>
+          <button type="button" aria-haspopup="dialog" onClick={() => setPicking(true)}>
+            <span className="k">Look</span>
             <span className="v">
-              {look ? look.name : looks.length ? "Choose a style" : studioOpen ? "Loading styles…" : "Open SYRA Studio to see the styles"} <ChevronDown />
+              {value.lookId === "auto" ? "Director chooses" : (look?.name ?? value.lookName ?? value.lookId)} <ChevronDown />
             </span>
           </button>
         </div>
@@ -77,31 +79,34 @@ export function PicksEditor({
           <button type="button" aria-haspopup="listbox" aria-expanded={open === "voice"} onClick={() => setOpen(open === "voice" ? null : "voice")}>
             <span className="k">Voice</span>
             <span className="v">
-              {voice ? voice.name : voices.length ? "Choose a voice" : "Add a voice first"} <ChevronDown />
+              {voiceName} <ChevronDown />
             </span>
           </button>
           {open === "voice" && (
             <div className="popover" role="listbox" aria-label="Voice">
-              {voices.map((v) => (
-                <div className="voice-row" key={v.id}>
-                  <button type="button" role="option" aria-checked={value.voiceId === v.id} onClick={() => (set({ voiceId: v.id, voiceName: v.name }), setOpen(null))}>
-                    <span>
-                      <span className="t">{v.name}</span>
-                      <span className="d" style={{ display: "block" }} dir="auto">
-                        {v.note || "Fish Audio voice"}
-                      </span>
+              {voiceChoices.map((v) => (
+                <button key={v.id} type="button" role="option" aria-checked={value.voice === v.id} onClick={() => (set({ voice: v.id as PicksDraft["voice"] }), setOpen(null))}>
+                  <span>
+                    <span className="t">{v.name}</span>
+                    <span className="d" style={{ display: "block" }}>
+                      {v.description}
                     </span>
-                  </button>
-                  <button type="button" className="icon-btn" aria-label={`Remove ${v.name} from the list`} onClick={() => void onRemoveVoice(v.id).then(() => value.voiceId === v.id && set({ voiceId: "" }))}>
-                    <Trash2 />
-                  </button>
-                </div>
+                  </span>
+                </button>
               ))}
-              <button type="button" onClick={() => (setAddingVoice(true), setOpen(null))}>
-                <Plus /> <span className="t">Add a voice</span>
-              </button>
             </div>
           )}
+        </div>
+
+        <div className="choice">
+          <div className="segmented" role="radiogroup" aria-label="Format">
+            {ASPECTS.map((a) => (
+              <button key={a} type="button" role="radio" aria-checked={value.aspect === a} onClick={() => set({ aspect: a })}>
+                <span className="shape" aria-hidden style={{ width: a === "9:16" ? 10 : a === "1:1" ? 14 : 20, height: a === "9:16" ? 17 : a === "1:1" ? 14 : 12 }} />
+                {a}
+              </button>
+            ))}
+          </div>
         </div>
 
         <div className="choice theme-choice">
@@ -114,6 +119,50 @@ export function PicksEditor({
           </div>
         </div>
       </div>
+
+      {pickable.length > 0 && (
+        <div className="choice skill-pick">
+          <button type="button" aria-haspopup="true" aria-expanded={open === "skills"} onClick={() => setOpen(open === "skills" ? null : "skills")}>
+            <span className="k">Skills</span>
+            <span className="chips">
+              {chosenSkills.length ? chosenSkills.map((k) => <span className="chip" key={k.id}>{k.title}</span>) : <span className="none">None: tick a skill for these courses</span>}
+            </span>
+            <ChevronDown />
+          </button>
+          {open === "skills" && (
+            <div className="popover" role="group" aria-label="Skills">
+              {(["claude", "added"] as const).map((src) => {
+                const list = pickable.filter((k) => k.source === src);
+                if (!list.length) return null;
+                return (
+                  <div key={src}>
+                    <h3>{src === "claude" ? "Your Claude skills" : "Added in the app"}</h3>
+                    {list.map((k) => (
+                      <button key={k.id} type="button" role="checkbox" aria-checked={chosen.includes(k.id)} onClick={() => toggleSkill(k.id)}>
+                        <span className="box" aria-hidden>
+                          {chosen.includes(k.id) && <Check />}
+                        </span>
+                        <span>
+                          <span className="t">{k.title}</span>
+                          <span className="d" style={{ display: "block" }} dir="auto">
+                            {k.description}
+                          </span>
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                );
+              })}
+              <div className="foot">
+                <a href="#/skills">Add or manage skills</a>
+                <button type="button" className="btn small" style={{ width: "auto", display: "inline-flex" }} onClick={() => setOpen(null)}>
+                  Done
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
 
       <div className="theme-extra">
         {themes.length > 0 && (
@@ -155,21 +204,19 @@ export function PicksEditor({
           maxLength={4000}
           value={value.directionPrompt ?? ""}
           onChange={(e) => set({ directionPrompt: e.target.value })}
-          placeholder={"Mood, pace, audience. مثلاً: هادي وواضح، لجمهور موظفين جداد"}
+          placeholder={"Tell the Director the feel you want: mood, pace, audience, music, references.\nمثلاً: إحساس دافي وهادي، لجمهور موظفين جداد"}
         />
       </div>
 
-      {picking && <LookPicker looks={looks} value={value.lookId} onChoose={(id) => set({ lookId: id, lookName: looks.find((l) => l.id === id)?.name })} onClose={() => setPicking(false)} />}
-      {addingVoice && (
-        <AddVoiceDialog
-          onClose={() => setAddingVoice(false)}
-          onAdd={async (v) => {
-            const saved = await onAddVoice(v);
-            set({ voiceId: saved.id, voiceName: saved.name });
-            setAddingVoice(false);
-          }}
-        />
-      )}
+      <label className="listen-first">
+        <input type="checkbox" checked={value.listenFirst !== false} onChange={(e) => set({ listenFirst: e.target.checked })} />
+        <span>
+          <Headphones aria-hidden /> Let me listen to each lesson's voice first
+          <span className="d">Nothing of a lesson goes into SYRA Studio until you say its voice sounds good.</span>
+        </span>
+      </label>
+
+      {picking && <LookPicker looks={looks} value={value.lookId} onChoose={(id) => set({ lookId: id, lookName: id === "auto" ? undefined : looks.find((l) => l.id === id)?.name })} onClose={() => setPicking(false)} />}
       {savingTheme && (
         <SaveThemeDialog
           onClose={() => setSavingTheme(false)}
@@ -240,52 +287,6 @@ function ThemePreview({ primary, secondary, lookName, thumbnailUrl }: { primary:
         </div>
       ))}
     </div>
-  );
-}
-
-function AddVoiceDialog({ onAdd, onClose }: { onAdd: (v: { name: string; fish: string; note?: string }) => Promise<void>; onClose: () => void }) {
-  const [name, setName] = useState("");
-  const [fish, setFish] = useState("");
-  const [note, setNote] = useState("");
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
-  return (
-    <Dialog title="Add a voice" onClose={onClose}>
-      <form
-        className="form"
-        onSubmit={(e) => {
-          e.preventDefault();
-          setBusy(true);
-          setError("");
-          onAdd({ name: name.trim(), fish: fish.trim(), note: note.trim() || undefined }).catch((x: Error) => (setError(x.message), setBusy(false)));
-        }}
-      >
-        <label>
-          <span>Name</span>
-          <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Fatima · warm teacher" required maxLength={60} dir="auto" />
-        </label>
-        <label>
-          <span>Fish Audio voice link or id</span>
-          <input value={fish} onChange={(e) => setFish(e.target.value)} placeholder="https://fish.audio/m/…" required spellCheck={false} />
-        </label>
-        <label>
-          <span>
-            How it should sound <span className="opt-tag">optional</span>
-          </span>
-          <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Calm, clear, a teacher's pace" maxLength={200} dir="auto" />
-        </label>
-        <p className="hint">Find voices on fish.audio and copy the page's link. Every lesson of a course uses the same voice.</p>
-        {error && <p className="form-error">{error}</p>}
-        <div className="form-actions">
-          <button type="button" className="btn quiet" onClick={onClose}>
-            Cancel
-          </button>
-          <button type="submit" className="btn primary" disabled={busy || !name.trim() || !fish.trim()}>
-            <Check /> Add voice
-          </button>
-        </div>
-      </form>
-    </Dialog>
   );
 }
 

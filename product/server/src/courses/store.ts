@@ -56,6 +56,21 @@ export class CourseStore {
     return [...this.courses.values()].map((e) => e.course).sort((a, b) => b.createdAt.localeCompare(a.createdAt) || a.title.localeCompare(b.title));
   }
 
+  /** What happened to a course, oldest first (its events.jsonl; a damaged line is skipped). */
+  async events(id: string): Promise<{ at: string; type: string; data?: any }[]> {
+    const text = await readFile(join(this.dir(id), "events.jsonl"), "utf8").catch(() => "");
+    const out: { at: string; type: string; data?: any }[] = [];
+    for (const line of text.split("\n")) {
+      if (!line.trim()) continue;
+      try {
+        out.push(JSON.parse(line));
+      } catch {
+        /* a line cut short by a crash */
+      }
+    }
+    return out;
+  }
+
   batch(id: string): Batch | undefined {
     return this.batches.find((b) => b.id === id);
   }
@@ -71,8 +86,20 @@ export class CourseStore {
       title: c.title,
       status: c.status,
       language: c.language,
-      lessons: c.lessons.map((l) => ({ n: l.n, code: l.code, title: l.title, state: l.state, ...(l.note ? { note: l.note } : {}), ...(l.videoFile ? { videoFile: l.videoFile } : {}) })),
+      lessons: c.lessons.map((l) => ({
+        n: l.n,
+        code: l.code,
+        title: l.title,
+        state: l.state,
+        ...(l.note ? { note: l.note } : {}),
+        ...(l.videoFile ? { videoFile: l.videoFile } : {}),
+        ...(l.voiceFile && l.voiceSec ? { voiceSec: l.voiceSec } : {}),
+        ...(l.voiceRedo ? { voiceRedo: l.voiceRedo } : {}),
+        ...(l.voiceFile && c.tasks?.find((t) => t.kind === "voice_join" && t.lesson === l.n)?.doneAt ? { voiceAt: c.tasks.find((t) => t.kind === "voice_join" && t.lesson === l.n)!.doneAt } : {}),
+      })),
       picks: c.picks,
+      ...(c.look ? { look: c.look } : {}),
+      ...(c.voice ? { voice: c.voice } : {}),
       ...(c.tasks ? { progress: { done: c.tasks.filter((t) => t.status === "done").length, total: c.tasks.length } } : {}),
       updatedAt: c.updatedAt,
     }));

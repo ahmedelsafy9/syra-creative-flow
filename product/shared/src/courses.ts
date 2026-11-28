@@ -9,19 +9,55 @@ export interface ThemeChoice {
   name?: string;
 }
 
-/** What the team picks for a course (or for every course of a batch). */
+/** The voice choice, as on the start screen: the Director chooses, Fish Audio, or Google AI Studio. */
+export type BulkVoiceRoute = "auto" | "fish" | "ai-studio";
+
+/**
+ * What the team picks for a course (or for every course of a batch): the same choices as a single production on the
+ * start screen (look, voice, format, skills, direction), plus the course theme.
+ */
 export interface CoursePicks {
-  /** A look from SYRA Studio's style library. */
+  /** A look from SYRA Studio's style library, or "auto" (the Director chooses). */
   lookId: string;
   lookName?: string;
-  /** A voice from the voice list (Settings → voices). */
-  voiceId: string;
-  voiceName?: string;
+  voice: BulkVoiceRoute;
+  aspect: "16:9" | "9:16" | "1:1";
   theme: ThemeChoice;
   /** Optional direction for every lesson of the course. */
   directionPrompt?: string;
   /** The team's own skills for every lesson. */
   skills?: string[];
+  /**
+   * The team listens to every lesson's narration before anything of it goes into SYRA Studio (scenes, motion
+   * graphics). On unless set to false.
+   */
+  listenFirst?: boolean;
+}
+
+/** A format's frame size and SYRA Studio's name for it. */
+export function aspectSize(aspect: CoursePicks["aspect"] | undefined): { width: number; height: number; studio: "landscape" | "vertical" | "square" } {
+  if (aspect === "9:16") return { width: 1080, height: 1920, studio: "vertical" };
+  if (aspect === "1:1") return { width: 1080, height: 1080, studio: "square" };
+  return { width: 1920, height: 1080, studio: "landscape" };
+}
+
+/** Google AI Studio's speech voices, with the character AI Studio gives each (check the page: the list may grow). */
+export const AI_STUDIO_VOICES: [string, string][] = [
+  ["Zephyr", "bright"], ["Puck", "upbeat"], ["Charon", "informative"], ["Kore", "firm"], ["Fenrir", "excitable"], ["Leda", "youthful"],
+  ["Orus", "firm"], ["Aoede", "breezy"], ["Callirrhoe", "easy-going"], ["Autonoe", "bright"], ["Enceladus", "breathy"], ["Iapetus", "clear"],
+  ["Umbriel", "easy-going"], ["Algieba", "smooth"], ["Despina", "smooth"], ["Erinome", "clear"], ["Algenib", "gravelly"], ["Rasalgethi", "informative"],
+  ["Laomedeia", "upbeat"], ["Achernar", "soft"], ["Alnilam", "firm"], ["Schedar", "even"], ["Gacrux", "mature"], ["Pulcherrima", "forward"],
+  ["Achird", "friendly"], ["Zubenelgenubi", "casual"], ["Vindemiatrix", "gentle"], ["Sadachbia", "lively"], ["Sadaltager", "knowledgeable"], ["Sulafat", "warm"],
+];
+
+/** The one narrator a course uses for all its lessons, chosen once (§3.8). */
+export interface CourseVoice {
+  provider: "fish" | "ai-studio";
+  /** Fish Audio's voice id, or AI Studio's voice name (Kore, Puck…). */
+  voice: string;
+  name: string;
+  /** The delivery line every lesson is read with (AI Studio's style instructions). */
+  style: string;
 }
 
 export type CourseLanguage = "ar" | "en" | "mixed";
@@ -55,7 +91,7 @@ export interface CourseScan {
 }
 
 /** Where a lesson is, in the team's words (the dashboard's tiles, §4). */
-export type LessonState = "waiting" | "voice" | "designing" | "in_studio" | "rendering" | "done" | "needs_you";
+export type LessonState = "waiting" | "voice" | "listen" | "designing" | "in_studio" | "rendering" | "done" | "needs_you";
 
 /** One scene of a lesson, as Claude planned it (times in seconds of the narration: the voice starts at 0). */
 export interface LessonScene {
@@ -88,9 +124,13 @@ export interface CourseLesson {
   note?: string;
   /** Voice parts downloaded from Fish, in order (course-relative paths). */
   voiceParts?: string[];
+  /** AI Studio narrations taken from Downloads, by content (size + hash): never taken twice. */
+  voiceSources?: string[];
   /** The joined narration (course-relative path) and its length. */
   voiceFile?: string;
   voiceSec?: number;
+  /** The team's note when it sent the narration back ("Record it again"), until it says "Sounds good". */
+  voiceRedo?: string;
   /** The narration's path inside the Studio project (media/L03-voice.wav). */
   voiceMedia?: string;
   /** Word timings (course-relative JSON path) and their count. */
@@ -112,9 +152,12 @@ export type CourseStatus = "queued" | "running" | "paused" | "done" | "failed";
 export type CourseTaskKind =
   | "studio_setup"
   | "course_plan"
+  | "course_voice"
   | "course_frame"
   | "lesson_voice"
   | "voice_join"
+  /** The team listens to the narration: "Sounds good", or "Record it again" with a note. */
+  | "voice_listen"
   | "lesson_transcribe"
   | "lesson_scenes"
   | "scene_build"
@@ -127,15 +170,15 @@ export type CourseTaskStatus = "waiting" | "ready" | "leased" | "running" | "don
 export interface CourseTask {
   id: string;
   kind: CourseTaskKind;
-  /** Who does it: a Claude worker (creative) or the Flow server itself (mechanical). */
-  by: "claude" | "server";
+  /** Who does it: a Claude worker (creative), the Flow server itself (mechanical), or the team in the app. */
+  by: "claude" | "server" | "team";
   title: string;
   lesson?: number;
   scene?: number;
   deps: string[];
   status: CourseTaskStatus;
   attempts: number;
-  lease?: { worker: string; token: string; until: string };
+  lease?: { worker: string; token: string; until: string; since?: string };
   error?: string;
   /** A note for the next attempt (a review's reason to redo a scene). */
   note?: string;
@@ -174,6 +217,10 @@ export interface Course {
   status: CourseStatus;
   /** The course's SYRA Studio project (one per course, §3.6). */
   studio?: { projectId?: string; dir?: string; logoMedia?: string };
+  /** The look in use: the team's pick, or the one the Director chose when the pick is "auto". */
+  look?: { id: string; name: string };
+  /** The course's narrator, chosen once for every lesson. */
+  voice?: CourseVoice;
   /** The picked look's DESIGN.md (course-relative path), saved at setup. */
   lookFile?: string;
   /** The course's fonts as @font-face rules for compositions (url("../fonts/…")), from Studio's add_font. */
@@ -200,8 +247,23 @@ export interface CourseSummary {
   title: string;
   status: CourseStatus;
   language: CourseLanguage;
-  lessons: { n: number; code: string; title: string; state: LessonState; note?: string; videoFile?: string }[];
+  lessons: {
+    n: number;
+    code: string;
+    title: string;
+    state: LessonState;
+    note?: string;
+    videoFile?: string;
+    /** The joined narration's length, once there is one to listen to. */
+    voiceSec?: number;
+    /** What the team asked for when it sent the narration back ("Record it again"), until the new one is made. */
+    voiceRedo?: string;
+    /** When the narration was last made (a new recording gets a new time, so the app plays the new one). */
+    voiceAt?: string;
+  }[];
   picks: CoursePicks;
+  look?: { id: string; name: string };
+  voice?: CourseVoice;
   /** Tasks done / all, for an honest progress count. */
   progress?: { done: number; total: number };
   updatedAt: string;
@@ -221,14 +283,29 @@ export interface NewBatchRequest {
   picks?: CoursePicks;
 }
 
-/** A voice in the voice list (Settings). */
-export interface SavedVoice {
-  id: string;
-  name: string;
-  /** Fish Audio's voice id (from search_voices, or a fish.audio link). */
-  fishVoiceId: string;
-  /** One line of delivery direction ("warm, calm, a teacher's pace"). */
-  note?: string;
+/** What the course page shows beside the course itself: who works on it now, what happened, and the choices made. */
+export interface CourseActivity {
+  /** Claude workers holding a task of this course right now. */
+  working: { worker: string; task: string; lesson?: number; since?: string }[];
+  /** Newest first, in plain words. */
+  activity: { at: string; text: string; lesson?: number }[];
+  /** The creative choices the workers recorded (flow_work_decide), newest first. */
+  decisions: { at: string; topic: string; choice: string; reason: string; lesson?: number }[];
+}
+
+/**
+ * The installed app's own updates (desktop app only): new versions are downloaded quietly from GitHub, then the team
+ * chooses when to restart. "unavailable": not the installed app (a dev run), so there is nothing to update.
+ */
+export interface AppUpdate {
+  state: "unavailable" | "idle" | "checking" | "downloading" | "ready" | "error";
+  /** The running version. */
+  current?: string;
+  /** The new version, while downloading or once ready. */
+  version?: string;
+  percent?: number;
+  message?: string;
+  checkedAt?: string;
 }
 
 /** A saved primary + secondary pair ("Soft Skills"). */

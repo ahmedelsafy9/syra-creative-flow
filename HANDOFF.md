@@ -7,6 +7,81 @@ marked *unverified* before relying on it.
 
 ---
 
+## 0. LATEST (2026-11-28, ~15:20) — bulk course production: read this first
+
+**The major update in progress** is bulk production ("Courses"): `docs/03-bulk-production.md` is the design and its
+§8–§12 the build status and live results. The owner's definition (§11): it is **bulk generation of the original
+production option** — the same choices as the start screen (look, voice generator, format, skills, direction) plus
+**course folders** (scripts for every lesson, maybe an overview) and a **primary + secondary theme**. Goal: 5 courses at
+once, efficient in time and PC resources, same quality. Runs on the company's production PCs (Claude Ultra, paid Fish):
+don't design around usage/credit/PC limits (memory note `production-pcs-no-limits`).
+
+**Code (all under `product/`):** `shared/src/courses.ts`, `theme.ts`; `server/src/courses/` (`intake.ts` folders,
+`store.ts` records in `C:\SYRA\Courses`, `batches.ts`, `engine.ts` task queue + leases + server steps, `cards.ts`,
+`assemble.ts` lesson pages, `workers.ts` starts headless `claude -p` workers); `server/src/studio/writer.ts` (one Studio
+task per project at a time); MCP tools `flow_work*`; web `screens/CoursesScreen.tsx`, `components/PicksEditor.tsx`.
+Tests: `server/test/{courses,bulk,workers,ai-studio}.test.ts` — **49 pass** (5 shared + 44 server), typecheck clean.
+
+**Git:** commits `85f5518` (save point), `02a31b9` (steps 2–3). **Everything after that is uncommitted**: step 4
+(workers, pause/resume/retry, progress view), the start-screen-choices rework, Google AI Studio voices, fixes from the
+live runs. Delete `product/server/voice-worker.tmp.ts` (experiment helper) before committing. Commit only with the
+owner's OK. **Installed 2026-11-28 17:42** at the owner's word (`npm run package` + installer): the app now has
+bulk courses, per-course choices, listening first, and the fixes below. Settings, token, productions kept; MCP 200.
+
+**Key facts learned live:** a lesson must be a top-level page (`lesson-NN.html`) to render alone; Studio allows one
+agent task per project; background `claude -p` workers can't use a browser here (Claude in Chrome isn't connected), so
+**AI Studio narrations go to a worker with a browser** (`flow_work {browser:true, only:"voice"}`) — in the experiment,
+the Claude app session using its built-in browser; the built-in browser keeps downloads as `.tmp` until Save (the app
+now takes a complete-WAV `.tmp`, and never the same narration twice); AI Studio has 2,000+ voices (Rami is one).
+
+**Live experiment RUNNING at hand-off** (owner authorized running to the end and saving downloads on the PC):
+- 2 English courses × 10 lessons (Clear Emails: look chosen = Swiss Grid; Better Meetings: Flat vector), voice AI
+  Studio "Rami", 4 workers. Isolated Flow server on **port 4399**, data in the scratchpad:
+  `C:\Users\ahmed\AppData\Local\Temp\claude\ff7527d7789117ef\68ef45cf-572d-4e5d-973c-82f4cdbf46a6\scratchpad\flowlive3`
+  (courses in `flowlive3\courses\<id>\output\`; resource log `scratchpad\experiment\resources.csv`).
+- State at 15:16: **all 20 narrations done**; Better Meetings 3/10 lessons rendered; Clear Emails 0/10 (designing);
+  ~23 creative steps queued. Expect 1–2 h more.
+- To continue: `curl http://127.0.0.1:4399/api/courses` (or open `http://localhost:4399/#/courses`). If the server
+  died with the old session, restart it: `node <scratchpad>\flowlive3\run.mjs` (from anywhere; it sets
+  `SYRA_FLOW_DATA` and port 4399) — courses and leases resume by themselves; workers restart automatically.
+- **16:50–17:00 (Cairo), next session:** the run had stalled 15:30–16:50. At 15:30 SYRA Studio stopped answering, and
+  this PC's Claude account hit its **session limit** ("resets 4:50pm") at the same time: workers retried every ~2 min
+  until the reset. Studio came back with **no project windows open**, so reviews and scenes were refused ("No project
+  is open"); I reopened both course projects with `open_project` and pressed Try again on Clear Emails L01. Worker
+  **w2 got no work for an hour** with 19 tasks waiting: its name had once been used with `only:"voice"`, which stuck to
+  the name. Cleared live with one `flow_work {worker:"w2", browser:true}` call. Both fixed in code (uncommitted,
+  tested; the running server still has the old code): `engine.work` sets a worker's abilities on every call
+  (`submit` carries them on), and `StudioWriter.ensureOpen` reopens a course's project before every Studio edit/read
+  and the render. Tests: ai-studio (sticky caps), bulk (reopen after a Studio restart). 49 pass.
+- **~17:30, owner's request, built and tested (uncommitted):** every course has its own look, colours, voice,
+  format, skills and direction; the team **listens to each lesson's voice before anything goes into Studio**
+  (`voice_listen` team task; doc 03 §11). The running experiment (old code, started before) has no listening step.
+  Parked for later at the owner's word: a per-course "course director" session like course-animate's master session
+  (approvals of frame + 3-second sample, final course check).
+- **~18:10: course page + a real bug.** Built a page per course (`#/c/<id>`, `web/src/screens/CourseScreen.tsx`,
+  `GET /api/courses/:id/activity`, `POST …/open-in-studio`), checked in the browser on a copy of the experiment's
+  courses. It showed a **review bug**: `engine.submit` applied a review's "redo these scenes" and then marked the review
+  done, so the render started at once with the old scenes. Fixed (mark done first, then apply the answer); the bulk
+  test now proves the second review and the render order (it fails on the old order). **In the experiment (old code),
+  10 of 13 finished videos are stale**: BM L01–L06, CE L02, L03, L04, L06 rendered before their redone scenes. Their
+  Studio compositions have the fixes; they need rendering again. **The installed app (17:42) still has this bug.**
+- **~18:20, owner said "fix the run":** stopped the experiment tree (server + 4 workers), set those 10 lessons' render
+  tasks back to waiting in course.json (event `render.requeued` in each events.jsonl), and restarted the server from
+  this session on the **fixed code** (`node flowlive3/run.mjs`). Workers resumed their leases under the same names;
+  the 10 re-renders queue one at a time. Each worker also loads Creative OS + 2 Google Flow MCP servers it never uses
+  (next step 2, `--strict-mcp-config`).
+- **18:10, installed again at the owner's word:** the app now has the course page and the review fix (checked in the
+  bundle: the task is marked done before the answer applies). Status, Studio, MCP 200 and the 4 productions all OK.
+- When both courses are done: check each video (length, frames), the resource log, and report to the owner: time per
+  lesson, PC resources, problems; then stop the server and the resource sampler (PowerShell `sample.ps1`).
+
+**Next steps after the experiment:** (1) report + commit with the owner's OK; (2) workers load every MCP server
+registered in Claude Code — try `--strict-mcp-config` while keeping the Fish connector; (3) a better way for AI Studio
+narrations without a person's session (or recommend Fish/Gemini API — owner's call); (4) music bed + sound effects;
+(5) desktop keep-awake + notifications, live stream instead of the 5 s refresh; (6) package and install with the owner.
+
+---
+
 ## 1. What this is
 
 **SYRA Creative Flow** turns a script into a finished video. **Claude is the Director**: it runs in the owner's own
@@ -205,7 +280,7 @@ orbit ring, dark everywhere (`color-scheme: dark`).
 - Live checks against SYRA Studio 0.5.0-beta.3 (contract "0"): import, write composition, lint, frame, draft render.
 
 **Waiting on the owner**
-- **A fixed installer is built but NOT installed** (owner said "later"): long reference-image file names made
+- *(Installed 2026-11-28 17:42, so this is fixed in the owner's app.)* Long reference-image file names made
   "Prepare for Claude" fail ("Too big: expected string to have <=80 characters"); `App.upload` now shortens names to
   40 characters (extension kept) and the request accepts ids up to 120. Workaround until installed: short file names.
 - **Leftovers for the owner to delete** (a safety check stopped me): `C:\SYRACreative Flow` (a mistyped copy of the
@@ -226,7 +301,7 @@ chat says "continue my SYRA Creative Flow production" (`flow_status` → `flow_n
 
 ## 9. Next steps (priority order)
 
-1. **Install the pending fix** when the owner says so (§8).
+1. ~~Install the pending fix~~ (installed 2026-11-28 17:42).
 2. **Questions must be seen, and Claude must not hang.** `flow_wait` waits up to 280 s, but Claude's MCP client times
    out long before ("The operation timed out"), so Claude looked stuck for ~10 min and the owner never saw the
    direction question. Lower the server cap to ~45 s (`mcp/server.ts` flow_wait schema + tracker), update the

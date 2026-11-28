@@ -3,7 +3,7 @@
 // shell, no files and no SYRA Studio tools of its own: Flow's tools write to Studio for it and show it frames.
 
 import { z } from "zod";
-import { themeTokens, type Course, type CourseLesson, type CourseTask, type LessonScene, type SavedVoice } from "@syra-flow/shared";
+import { AI_STUDIO_VOICES, aspectSize, themeTokens, type Course, type CourseLesson, type CourseTask, type LessonScene } from "@syra-flow/shared";
 import { lessonFields } from "./assemble.ts";
 
 export interface CardSkill {
@@ -21,19 +21,23 @@ export interface CardInput {
   scripts: { n: number; title: string; text: string }[];
   overview?: string;
   lookDesign?: string;
-  voice?: SavedVoice;
+  /** The style library's cards, when the team let the Director choose the look. */
+  looks?: string;
+  /** Where Chrome saves downloads (AI Studio narrations). */
+  downloads?: string;
   /** Word timings: [index, start, end, text]. */
   words?: [number, number, number, string][];
   skills: CardSkill[];
 }
 
-const RULES = `How bulk work goes: you are one of several workers making whole courses unattended. Never ask a question and never wait for a person: decide inside the course's choices (style, voice, theme, plan), record a real choice with flow_work_decide, and keep going. Hand in with flow_work_submit (taskId + lease from this card); a wrong output is refused with the reason: fix it and submit again. A scene or the course frame can be tried first with flow_work_try (same output): it is written into SYRA Studio, checked, and you get a frame back to judge. If a task really can't be done, flow_work_fail with the reason. Skills below may name tools you don't have here (syra-studio, flow_submit, flow_ask…): Flow does those steps for you; follow the skills' design guidance.`;
+const RULES = `How bulk work goes: you are one of several workers making whole courses unattended. Never ask a question and never wait for a person: decide inside the course's choices (style, voice, theme, plan), record a real choice with flow_work_decide, and keep going. Hand in with flow_work_submit (taskId + lease from this card); a wrong output is refused with the reason: fix it and submit again. A scene or the course frame can be tried first with flow_work_try (same output): it is written into SYRA Studio, checked, and you get a frame back to judge. If a task really can't be done, flow_work_fail with the reason (forTeam: true when only the team can fix it, e.g. out of credits or signed out; don't try it again yourself). Skills below may name tools you don't have here (syra-studio, flow_submit, flow_ask…): Flow does those steps for you; follow the skills' design guidance.`;
 
 /** The composition contract SYRA Studio accepted in the spike (§9). */
-export function compositionRules(id: string, duration: number): string {
+export function compositionRules(id: string, duration: number, aspect?: Course["picks"]["aspect"]): string {
+  const { width: w, height: h } = aspectSize(aspect);
   return `Write the HTML of one composition, exactly in this shape (SYRA Studio checks it and refuses anything else):
 <template id="${id}-template">
-<div data-composition-id="${id}" data-width="1920" data-height="1080" data-duration="${duration}" style="position: relative; width: 1920px; height: 1080px; overflow: hidden;">
+<div data-composition-id="${id}" data-width="${w}" data-height="${h}" data-duration="${duration}" style="position: relative; width: ${w}px; height: ${h}px; overflow: hidden;">
   <style>
     [data-composition-id="${id}"] .title { … }   /* every rule scoped like this */
   </style>
@@ -46,12 +50,13 @@ export function compositionRules(id: string, duration: number): string {
   </script>
 </div>
 </template>
-Rules: plain tl.to / tl.fromTo lines (no helper functions, no @keyframes, no CSS transitions); positions in seconds from the composition's start; animate x, y, scale, rotation, opacity, and colours (never left/top/fontSize/letterSpacing/margins); build shapes from positioned HTML elements or whole <svg> elements and animate those (transforms on SVG <g> groups render displaced); no remote URLs (pictures are files in the project's media folder, written "../media/<file>"); fonts only from the course's fonts; colours only from the course theme below; nothing off the 1920×1080 frame; keep the top-right corner (300×160 px) free for the logo.`;
+Rules: plain tl.to / tl.fromTo lines (no helper functions, no @keyframes, no CSS transitions); positions in seconds from the composition's start; animate x, y, scale, rotation, opacity, and colours (never left/top/fontSize/letterSpacing/margins); build shapes from positioned HTML elements or whole <svg> elements and animate those (transforms on SVG <g> groups render displaced); no remote URLs (pictures are files in the project's media folder, written "../media/<file>"); fonts only from the course's fonts; colours only from the course theme below; nothing off the ${w}×${h} frame; keep the top-right corner (300×160 px) free for the logo.`;
 }
 
 function themeBlock(c: Course, lookDesign?: string): string {
   const t = themeTokens(c.picks.theme);
-  return `The course's look: "${c.picks.lookName ?? c.picks.lookId}" from SYRA Studio's style library. Take its materials, drawing language, composition, motion and sound character; never its own colours or logo.
+  const look = c.look?.name ?? (c.picks.lookId === "auto" ? "chosen in the course plan" : (c.picks.lookName ?? c.picks.lookId));
+  return `The course's look: "${look}" from SYRA Studio's style library. Take its materials, drawing language, composition, motion and sound character; never its own colours or logo.
 Theme (the team's choice; it replaces the look's colours): primary ${t.accent[0]} (hero: titles, the frame's accent, the one thing a scene is about; steps ${t.accent.slice(1).join(", ")}), secondary ${t.support[0]} (support only: diagram parts, icons, highlights, secondary cards; steps ${t.support.slice(1).join(", ")}; card fill on dark ${t.supportSurface.dark}, on light ${t.supportSurface.light}). Ground, text and neutrals come from the look.${lookDesign ? `\n\nThe look's DESIGN.md:\n${lookDesign.slice(0, 14_000)}` : ""}`;
 }
 
@@ -96,7 +101,11 @@ Write the course plan, from every script at once: it keeps lessons made in paral
 - arc: what the course promises and how it builds, in 2–4 sentences, with the words the course uses for its key ideas.
 - devices: 5–8 series devices, the moves every lesson makes the same way (how a lesson opens after the intro, how a key term is set, how a do/don't or a right/wrong pair is shown, how steps build, how a number lands, how a lesson recaps 2–4 takeaways before the outro). Each a principle and an example, never a fixed layout.
 - lessons: for every lesson (n = 1…${c.lessons.length}): its one-sentence point; 3–6 big moments (the script's words that carry them); 1–3 visual ideas reserved for it, so no two lessons share a hero idea.
-Submit: { arc, devices: [{ name, principle, example }], lessons: [{ n, point, moments: [..], reserved: [..] }] }${direction}
+${i.looks ? `- lookId: the team let you choose the course's look ("Director chooses"): pick the one look from SYRA Studio's library below that suits this course, its learners and a narration of minutes (clear and calm over a long lesson beats a promo look). It is the course's look for every lesson.
+` : ""}Submit: { arc, devices: [{ name, principle, example }], lessons: [{ n, point, moments: [..], reserved: [..] }]${i.looks ? ", lookId" : ""} }${direction}${i.looks ? `
+
+SYRA Studio's style library (id: name · family · look · suits):
+${i.looks}` : ""}
 
 ${themeBlock(c)}
 ${i.overview ? `\n\nThe course overview:\n${i.overview.slice(0, 30_000)}` : ""}
@@ -120,18 +129,45 @@ Fonts: choose 1–2 Google Fonts that suit teaching (readable at 36 px; ${c.lang
 Try the whole frame with flow_work_try (same output as the submit): each piece is checked in SYRA Studio (lint errors come back with the reason) and you get a frame of lesson 1's intro. Fix and try again until it is right, then submit.
 Submit: { introSec, outroSec, background, intro, outro, overlay, styleMd, soundMap }${direction}
 
-${compositionRules("frame-intro", 5)}
+${compositionRules("frame-intro", 5, c.picks.aspect)}
 
 ${themeBlock(c, i.lookDesign)}${planBlock(c)}${skillsBlock(i.skills)}`;
     }
 
-    case "lesson_voice": {
-      const v = i.voice!;
+    case "course_voice": {
+      const route = c.picks.voice;
+      const fishHow = `Fish Audio (the "fish" connector): search_voices (language "${c.language === "en" ? "en" : "ar"}"; query words for the feel you want), prefer voices with many uses; the voice is its id.`;
+      const aiHow = `Google AI Studio's speech voices: the voice is its name exactly as AI Studio shows it, and name is that same name. AI Studio has 2,000+ voices: the standard ones (${AI_STUDIO_VOICES.map(([n, d]) => `${n}: ${d}`).join(", ")}) and newer ones such as Rami (warm and approachable, low pitch). If the team's direction names a voice, use exactly that one.`;
       return `${head(i, lease)}
 
-Record this lesson's narration with Fish Audio (the "fish" connector): the script below, exactly these words, in order, with voice_id "${v.fishVoiceId}" (${v.name}${v.note ? `: ${v.note}` : ""}) and model "s2.1-pro". Every lesson of the course uses this voice and these settings.
-Split the script into parts of about 1,500–2,000 characters, only at sentence ends, and call text_to_speech once per part, in order. A long part may answer status=running with a task_id: collect it with get_speech. If a call times out, never call it again for the same text: find it with list_speech_history.
-Submit: { parts: [{ url, text }] } — every part's audio URL (https) and the exact text it speaks, in order. The parts together must cover the whole script.
+Choose the one narrator for every lesson of this course, as a production's creative direction would: a voice that suits the topic, the learners and the course's language, and that stays pleasant over many lessons. Every lesson is read with this voice and this delivery line, so the course sounds like one series.
+${route === "fish" ? `The team chose Fish Audio. ${fishHow}` : route === "ai-studio" ? `The team chose Google AI Studio. ${aiHow}` : `The team let you choose (Director chooses): either ${fishHow} Or ${aiHow}`}
+- style: one line of delivery direction (pace, warmth, energy), used for every lesson.
+Submit: { provider: "fish" | "ai-studio", voice, name, style }${direction}
+${i.overview ? `\n### Course overview\n${i.overview.slice(0, 6000)}` : ""}
+### Lesson 1 (to hear the course's tone)
+${i.scripts[0]?.text.slice(0, 4000) ?? ""}`;
+    }
+
+    case "lesson_voice": {
+      const v = c.voice!;
+      if (v.provider === "ai-studio") {
+        return `${head(i, lease)}
+
+Record this lesson's narration in Google AI Studio, in your browser (the Claude app's built-in browser, or Chrome). Exactly the script below, with the course's voice "${v.voice}" and the style line "${v.style}": every lesson of the course uses these.
+1. Use a tab on https://aistudio.google.com/generate-speech (open one if none is open; reuse it if it is). If the page asks to sign in, or says a quota or limit is reached, don't try to fix it: flow_work_fail with forTeam true and what the page says. Never sign in for the team.
+2. Single-speaker audio: choose the voice "${v.voice}", put the style line in the style instructions, paste the script (for a long script, parts of about 1,500–2,000 characters at sentence ends, one part at a time, in order), Run, and wait until the audio is ready.
+3. Download the audio (the page's download button) once per part, in order. The app picks the files up from ${i.downloads ?? "the Downloads folder"}.
+Submit: { parts: [{ text }] }: the exact text of each part you downloaded, in order. The parts together must cover the whole script.
+
+### Script
+${i.scripts[0]?.text ?? ""}`;
+      }
+      return `${head(i, lease)}
+
+Record this lesson's narration with Fish Audio (the "fish" connector): the script below, exactly these words, in order, with voice_id "${v.voice}" (${v.name}; delivery: ${v.style}) and model "s2.1-pro". Every lesson of the course uses this voice and these settings.
+Split the script into parts of about 1,500–2,000 characters, only at sentence ends, and call text_to_speech once per part, in order. A long part may answer status=running with a task_id: collect it with get_speech. If a call times out, never call it again for the same text: find it with list_speech_history. Out of credits: flow_work_fail with forTeam true.
+Submit: { parts: [{ url, text }] }: every part's audio URL (https) and the exact text it speaks, in order. The parts together must cover the whole script.
 
 ### Script
 ${i.scripts[0]?.text ?? ""}`;
@@ -167,7 +203,7 @@ Every key word, number and element appears as it is said: put its tween at the w
 Try it with flow_work_try({ html }): SYRA Studio checks it (lint errors come back with the reason) and you get the scene's middle frame. Judge it against the course's style and the skill's self-review; fix and try again until it is right, then flow_work_submit.
 Submit: { html }${direction}
 
-${compositionRules(id, dur)}
+${compositionRules(id, dur, c.picks.aspect)}
 
 ### Words in this scene (index@seconds from the scene's start)
 ${wordsText(inScene, s.start)}${styleBlock(c)}${planBlock(c, l!.n)}${skillsBlock(i.skills)}`;
@@ -194,6 +230,7 @@ export const sceneId = (l: CourseLesson, s: Pick<LessonScene, "n">) => `${l.code
 const html = z.string().min(80, "The HTML is missing.").max(3_500_000, "The HTML is too large (keep a composition under 3.5 MB).");
 
 export const PlanOutput = z.object({
+  lookId: z.string().trim().min(1).max(120).optional(),
   arc: z.string().trim().min(20).max(3000),
   devices: z.array(z.object({ name: z.string().trim().min(2).max(80), principle: z.string().trim().min(5).max(600), example: z.string().trim().min(3).max(600) })).min(3).max(10),
   lessons: z.array(z.object({ n: z.number().int().min(1), point: z.string().trim().min(5).max(600), moments: z.array(z.string().max(300)).min(1).max(8), reserved: z.array(z.string().max(300)).min(1).max(4) })),
@@ -211,7 +248,15 @@ export const FrameOutput = z.object({
 });
 
 export const VoiceOutput = z.object({
-  parts: z.array(z.object({ url: z.string().url().startsWith("https://", "Each part needs its https audio URL."), text: z.string().min(1).max(20_000) })).min(1).max(80),
+  // Fish Audio parts carry their URL; Google AI Studio parts are downloaded in Chrome and picked up by the app.
+  parts: z.array(z.object({ url: z.string().url().startsWith("https://", "Each part's URL is https.").optional(), text: z.string().min(1).max(20_000) })).min(1).max(80),
+});
+
+export const CourseVoiceOutput = z.object({
+  provider: z.enum(["fish", "ai-studio"]),
+  voice: z.string().trim().min(2).max(80),
+  name: z.string().trim().min(2).max(80),
+  style: z.string().trim().min(3).max(400),
 });
 
 export const ScenesOutput = z.object({

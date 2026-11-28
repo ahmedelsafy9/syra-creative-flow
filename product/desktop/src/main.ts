@@ -8,6 +8,7 @@ import { app, BrowserWindow, dialog, Menu, nativeImage, shell, Tray } from "elec
 import { defaultPaths } from "../../server/src/config/paths.ts";
 import { SettingsStore } from "../../server/src/config/settings.ts";
 import { startFlowServer } from "../../server/src/run.ts";
+import { startUpdates, type Updates } from "./updates.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
 /** Packaged: the app's resources folder. From source: product/ (this file runs from desktop/dist). */
@@ -34,6 +35,9 @@ let quitting = false;
 let baseUrl = "";
 let stopServer: (() => Promise<void>) | null = null;
 let toldAboutTray = false;
+let updates: Updates | undefined;
+/** A downloaded version waiting for "Restart to update". */
+let updateReady: string | null = null;
 
 /** Everything the server prints goes to a log file: %APPDATA%\SYRA Creative Flow\logs\flow.log. */
 function openLog(dataDir: string) {
@@ -71,7 +75,23 @@ async function start() {
   const port = Number(process.env.SYRA_FLOW_PORT ?? (await settings.load()).port);
   baseUrl = `http://127.0.0.1:${port}`;
 
-  const own = () => startFlowServer({ paths, port, log, pickFolders }).then((flow) => void (stopServer = flow.stop));
+  // The installed app updates itself from GitHub (development runs don't).
+  if (app.isPackaged) {
+    updates = startUpdates({
+      version: app.getVersion(),
+      log,
+      onReady: (v) => {
+        updateReady = v;
+        tray?.setContextMenu(trayMenu());
+        tray?.displayBalloon({ iconType: "info", title: "SYRA Creative Flow update ready", content: `Version ${v} is downloaded. Restart from the app or this icon when it suits you; it also installs the next time you quit.` });
+      },
+      beforeInstall: async () => {
+        quitting = true;
+        await stopServer?.();
+      },
+    });
+  }
+  const own = () => startFlowServer({ paths, port, log, pickFolders, updates }).then((flow) => void (stopServer = flow.stop));
   if (await alreadyRunning(baseUrl)) {
     log(`Another SYRA Creative Flow is already running on ${baseUrl}; this window shows it.`);
     watchOther(own, log);
@@ -169,8 +189,14 @@ function show() {
 function makeTray() {
   tray = new Tray(nativeImage.createFromPath(join(iconDir, "tray.png")));
   tray.setToolTip("SYRA Creative Flow");
-  const menu = () =>
-    Menu.buildFromTemplate([
+  tray.setContextMenu(trayMenu());
+  tray.on("click", show);
+  tray.on("right-click", () => tray?.setContextMenu(trayMenu()));
+}
+
+function trayMenu() {
+  return Menu.buildFromTemplate([
+      ...(updateReady ? [{ label: `Restart to update (${updateReady})`, click: () => updates?.install() }, { type: "separator" as const }] : []),
       { label: "Open SYRA Creative Flow", click: show },
       { label: "Settings", click: () => (show(), win?.webContents.executeJavaScript('location.hash = "#/settings"')) },
       { type: "separator" },
@@ -187,9 +213,6 @@ function makeTray() {
         : []),
       { label: "Quit", click: quit },
     ]);
-  tray.setContextMenu(menu());
-  tray.on("click", show);
-  tray.on("right-click", () => tray?.setContextMenu(menu()));
 }
 
 async function quit() {

@@ -2,11 +2,12 @@
 // Folders of scripts in; one style, one voice and one theme per course (or for all); Start.
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, FolderOpen, FolderPlus, Layers, TriangleAlert, X } from "lucide-react";
-import type { Batch, CourseLanguage, CourseScan, CourseSummary, LessonState, NewBatchRequest, SavedTheme, SavedVoice } from "@syra-flow/shared";
+import { ArrowDown, ArrowUp, Check, ChevronDown, ChevronRight, CopyCheck, FolderOpen, FolderPlus, Headphones, Layers, RotateCcw, TriangleAlert, X } from "lucide-react";
+import type { CourseLanguage, CourseScan, CourseSummary, LessonState, NewBatchRequest, SavedTheme } from "@syra-flow/shared";
 import { useToast } from "../components/bits.tsx";
+import { ListenBox } from "../components/ListenBox.tsx";
 import { EMPTY_PICKS, PicksEditor, picksProblems, type PicksDraft } from "../components/PicksEditor.tsx";
-import { bulk, type BulkOptions } from "../data/bulk.ts";
+import { bulk, type BulkOptions, type CoursesView } from "../data/bulk.ts";
 import { timeAgo, useMeta, useSource } from "../data/hooks.ts";
 
 /** A scanned course as the team is shaping it. */
@@ -18,7 +19,7 @@ interface Draft {
   order: string[];
   /** Lessons left out. */
   skipped: Set<string>;
-  /** Own picks, used when "same for every course" is off. */
+  /** The course's own choices: look, voice, format, colours, skills, direction, listening first. */
   picks: PicksDraft;
   showLessons: boolean;
 }
@@ -27,6 +28,7 @@ const LANGUAGE: Record<CourseLanguage, string> = { ar: "Arabic", en: "English", 
 const STATE_LABEL: Record<LessonState, string> = {
   waiting: "Waiting",
   voice: "Voice",
+  listen: "Ready to listen",
   designing: "Designing",
   in_studio: "In SYRA Studio",
   rendering: "Rendering",
@@ -40,11 +42,9 @@ export function CoursesScreen() {
   const [opts, setOpts] = useState<BulkOptions | null>(null);
   const [drafts, setDrafts] = useState<Draft[]>([]);
   const [path, setPath] = useState("");
-  const [same, setSame] = useState(true);
-  const [picks, setPicks] = useState<PicksDraft>(EMPTY_PICKS);
   const [batchTitle, setBatchTitle] = useState("");
   const [busy, setBusy] = useState<"scan" | "start" | null>(null);
-  const [made, setMade] = useState<{ batches: Batch[]; courses: CourseSummary[] }>({ batches: [], courses: [] });
+  const [made, setMade] = useState<CoursesView>({ batches: [], courses: [] });
   const [toast, notify] = useToast();
   const keySeq = useRef(0);
 
@@ -76,6 +76,16 @@ export function CoursesScreen() {
     );
   }
 
+  async function act(courseId: string, what: "pause" | "resume" | "retry") {
+    try {
+      const r = await bulk.command(courseId, what);
+      if (what === "retry") notify(r.retried ? `${r.retried} step${r.retried === 1 ? "" : "s"} will be tried again.` : "Nothing to try again.");
+      await refresh();
+    } catch (e) {
+      notify((e as Error).message);
+    }
+  }
+
   async function addFolders(folders: string[]) {
     const fresh = folders.map((f) => f.trim().replace(/^"(.*)"$/, "$1")).filter(Boolean);
     if (!fresh.length) return;
@@ -83,13 +93,15 @@ export function CoursesScreen() {
     try {
       const scans = await bulk.scan(fresh);
       const known = new Set(drafts.map((d) => d.scan.folder.toLowerCase()));
+      // A new course starts with the previous course's choices; the team changes what differs.
+      const start = drafts.at(-1)?.picks ?? EMPTY_PICKS;
       const added: Draft[] = [];
       const problems: string[] = [];
       for (const s of scans) {
         if (s.errors.length && !s.lessons.length) problems.push(s.errors[0]!);
         else if (!known.has(s.folder.toLowerCase())) {
           known.add(s.folder.toLowerCase());
-          added.push({ key: `c${++keySeq.current}`, scan: s, title: s.title, order: s.lessons.map((l) => l.file), skipped: new Set(), picks: { ...picks }, showLessons: false });
+          added.push({ key: `c${++keySeq.current}`, scan: s, title: s.title, order: s.lessons.map((l) => l.file), skipped: new Set(), picks: { ...start, theme: { ...start.theme } }, showLessons: false });
         }
       }
       setDrafts((d) => [...d, ...added]);
@@ -117,7 +129,7 @@ export function CoursesScreen() {
   const words = drafts.reduce((n, d) => n + d.scan.lessons.filter((l) => !d.skipped.has(l.file)).reduce((m, l) => m + l.words, 0), 0);
   const blockers = [
     ...(drafts.length ? [] : ["add a course folder"]),
-    ...(same ? picksProblems(picks) : drafts.flatMap((d) => picksProblems(d.picks).map((p) => `${d.title}: ${p}`))),
+    ...drafts.flatMap((d) => picksProblems(d.picks).map((p) => `${d.title}: ${p}`)),
     ...drafts.filter((d) => !d.title.trim()).map(() => "give every course a title"),
     ...drafts.filter((d) => d.order.every((f) => d.skipped.has(f))).map((d) => `${d.title}: keep at least one lesson`),
   ];
@@ -128,8 +140,7 @@ export function CoursesScreen() {
     const toPicks = (p: PicksDraft) => ({ ...p, directionPrompt: p.directionPrompt?.trim() || undefined });
     const req: NewBatchRequest = {
       title: batchTitle.trim() || undefined,
-      courses: drafts.map((d) => ({ folder: d.scan.folder, title: d.title.trim(), lessonFiles: d.order.filter((f) => !d.skipped.has(f)), ...(same ? {} : { picks: toPicks(d.picks) }) })),
-      ...(same ? { picks: toPicks(picks) } : {}),
+      courses: drafts.map((d) => ({ folder: d.scan.folder, title: d.title.trim(), lessonFiles: d.order.filter((f) => !d.skipped.has(f)), picks: toPicks(d.picks) })),
     };
     try {
       const batch = await bulk.createBatch(req);
@@ -145,19 +156,11 @@ export function CoursesScreen() {
   }
 
   const pickerProps = {
+    // The start screen's own choices: looks from SYRA Studio's library, its voice options and the skills.
     looks: options.looks,
-    voices: opts?.voices ?? [],
+    voices: options.voices,
+    skills: options.skills,
     themes: opts?.themes ?? [],
-    studioOpen: status.studio === "connected",
-    onAddVoice: async (v: { name: string; fish: string; note?: string }): Promise<SavedVoice> => {
-      const saved = await bulk.addVoice(v);
-      await refresh();
-      return saved;
-    },
-    onRemoveVoice: async (id: string) => {
-      await bulk.removeVoice(id);
-      await refresh();
-    },
     onSaveTheme: async (t: SavedTheme) => {
       await bulk.saveTheme(t);
       await refresh();
@@ -172,12 +175,12 @@ export function CoursesScreen() {
     <main className="start bulk">
       <h1>Make whole courses</h1>
       <p className="lede">
-        Give each course a folder of lesson scripts (and its overview, if there is one). Choose one style, one voice and two colours. SYRA Creative Flow makes every lesson's voice and video, several courses at once.
+        Bulk production of the same video as on the start screen: give each course a folder of lesson scripts (and its overview, if there is one), make the same choices (look, voice, format, skills, direction) and pick the course's two colours. SYRA Creative Flow makes every lesson's voice and video, several courses at once.
       </p>
 
       <section className="bulk-step" aria-labelledby="step-folders">
         <h2 id="step-folders">
-          <span className="n">1</span> Course folders
+          <span className="n">1</span> Courses and their choices
         </h2>
         <div className="folder-add">
           {opts?.canPickFolders && (
@@ -198,7 +201,7 @@ export function CoursesScreen() {
             </button>
           </form>
         </div>
-        <p className="hint">A folder of scripts is one course. A folder of course folders adds them all. Scripts can be .txt, .md or .docx; your files are only read, never changed.</p>
+        <p className="hint">A folder of scripts is one course. A folder of course folders adds them all. Scripts can be .txt, .md or .docx; your files are only read, never changed. Each course then gets its own look from SYRA Studio's styles, its two colours, skills and direction.</p>
 
         {drafts.length > 0 && (
           <ul className="course-drafts">
@@ -282,11 +285,24 @@ export function CoursesScreen() {
                       })}
                     </ol>
                   )}
-                  {!same && (
-                    <div className="cd-picks">
-                      <PicksEditor value={d.picks} onChange={(p) => update(d.key, (x) => ({ ...x, picks: p }))} {...pickerProps} />
+                  <div className="cd-picks">
+                    <div className="cd-picks-head">
+                      <span>Look, voice, colours, skills and direction for <b dir="auto">{d.title || "this course"}</b></span>
+                      {drafts.length > 1 && (
+                        <button
+                          type="button"
+                          className="btn quiet small"
+                          onClick={() => {
+                            setDrafts((all) => all.map((x) => (x.key === d.key ? x : { ...x, picks: { ...d.picks, theme: { ...d.picks.theme } } })));
+                            notify(`Every course now has ${d.title || "this course"}'s choices.`);
+                          }}
+                        >
+                          <CopyCheck /> Use for every course
+                        </button>
+                      )}
                     </div>
-                  )}
+                    <PicksEditor value={d.picks} onChange={(p) => update(d.key, (x) => ({ ...x, picks: p }))} {...pickerProps} />
+                  </div>
                 </li>
               );
             })}
@@ -294,20 +310,9 @@ export function CoursesScreen() {
         )}
       </section>
 
-      <section className="bulk-step" aria-labelledby="step-picks">
-        <h2 id="step-picks">
-          <span className="n">2</span> Style, voice and theme
-        </h2>
-        <label className="same-toggle">
-          <input type="checkbox" checked={same} onChange={(e) => setSame(e.target.checked)} />
-          <span>The same for every course</span>
-        </label>
-        {same ? <PicksEditor value={picks} onChange={setPicks} {...pickerProps} /> : <p className="hint">Each course above has its own style, voice and theme.</p>}
-      </section>
-
       <section className="bulk-step" aria-labelledby="step-start">
         <h2 id="step-start">
-          <span className="n">3</span> Start
+          <span className="n">2</span> Start
         </h2>
         <div className="bulk-summary">
           <span>
@@ -325,13 +330,43 @@ export function CoursesScreen() {
           <button type="button" className="btn primary big" disabled={!!blockers.length || !!busy} onClick={() => void start()}>
             <Layers /> {busy === "start" ? "Saving…" : `Start ${drafts.length > 1 ? `${drafts.length} courses` : "the course"}`}
           </button>
-          <span className="hint">{blockers.length ? `To start: ${blockers.slice(0, 3).join(", ")}.` : "Starting approves making every lesson's voice with Fish Audio."}</span>
+          <span className="hint">{blockers.length ? `To start: ${blockers.slice(0, 3).join(", ")}.` : drafts.some((d) => d.picks.listenFirst !== false) ? "Starting makes every lesson's voice. You listen to each one here before its scenes are built in SYRA Studio." : "Starting makes every lesson's voice and video without stopping."}</span>
         </div>
       </section>
 
       {made.courses.length > 0 && (
         <section className="recent made-courses" aria-labelledby="made-h">
           <h2 id="made-h">Courses</h2>
+          {made.workers && (
+            <div className="workers-line">
+              <span>
+                <i className={made.workers.running.length ? "live" : ""} /> {made.workers.running.length ? `${made.workers.running.length} Claude worker${made.workers.running.length === 1 ? "" : "s"} working` : "No Claude worker running"}
+                {made.workers.waiting > 0 && ` · ${made.workers.waiting} step${made.workers.waiting === 1 ? "" : "s"} waiting for a worker`}
+                {made.studio === "waiting" && " · waiting for SYRA Studio: open it"}
+              </span>
+              <label className="max-workers">
+                At most
+                <select value={made.workers.max} onChange={(e) => void bulk.setWorkers(Number(e.target.value)).then(() => refresh()).catch((x: Error) => notify(x.message))}>
+                  {[0, 1, 2, 3, 4, 5, 6, 8, 10, 12].map((n) => (
+                    <option key={n} value={n}>
+                      {n}
+                    </option>
+                  ))}
+                </select>
+                at once
+              </label>
+              {made.workers.running.some((w) => w.task) && (
+                <ul className="worker-tasks">
+                  {made.workers.running.map((w) => (
+                    <li key={w.name} dir="auto">
+                      {w.task ? `${w.course}: ${w.task}` : "Starting…"}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {made.workers.problem && <p className="lesson-note bad">{made.workers.problem}</p>}
+            </div>
+          )}
           {made.batches.map((b) => {
             const courses = made.courses.filter((c) => c.batchId === b.id);
             if (!courses.length) return null;
@@ -344,24 +379,49 @@ export function CoursesScreen() {
                   {courses.map((c) => (
                     <li key={c.id} className="made-course">
                       <span className="t" dir="auto">
-                        {c.title}
+                        <a href={`#/c/${encodeURIComponent(c.id)}`}>{c.title}</a>
                       </span>
                       <span className="m">
-                        {c.lessons.length} lessons · {c.picks.lookName ?? c.picks.lookId} · {c.picks.voiceName ?? c.picks.voiceId}
+                        {c.lessons.length} lesson{c.lessons.length === 1 ? "" : "s"} · {c.picks.aspect} · {lookLabel(c)} · {voiceLabel(c)}
                         <i className="dot" style={{ background: c.picks.theme.primary }} />
                         <i className="dot" style={{ background: c.picks.theme.secondary }} />
                       </span>
-                      <span className={`course-status ${c.status}`}>{c.status === "queued" ? "Queued" : c.status === "running" ? "Running" : c.status === "paused" ? "Paused" : c.status === "done" ? "Done" : "Failed"}</span>
+                      <span className="course-side">
+                        <span className={`course-status ${c.status}`}>{c.status === "queued" ? "Queued" : c.status === "running" ? "Running" : c.status === "paused" ? "Paused" : c.status === "done" ? "Done" : "Failed"}</span>
+                        {(c.status === "running" || c.status === "queued") && (
+                          <button type="button" className="btn quiet small" onClick={() => void act(c.id, "pause")}>
+                            Pause
+                          </button>
+                        )}
+                        {c.status === "paused" && (
+                          <button type="button" className="btn quiet small" onClick={() => void act(c.id, "resume")}>
+                            Resume
+                          </button>
+                        )}
+                        {c.lessons.some((l) => l.state === "needs_you") && (
+                          <button type="button" className="btn small" onClick={() => void act(c.id, "retry")}>
+                            Try again
+                          </button>
+                        )}
+                        <a className="btn small quiet" href={`#/c/${encodeURIComponent(c.id)}`}>
+                          Open <ChevronRight />
+                        </a>
+                      </span>
                       <span className="tiles" aria-label="Lessons">
-                        {c.lessons.map((l) => (
-                          <i key={l.n} className={`tile ${l.state}`} title={`${l.code} ${l.title}: ${STATE_LABEL[l.state]}${l.note ? ` · ${l.note}` : ""}`} />
-                        ))}
+                        {c.lessons.map((l) =>
+                          l.state === "done" ? (
+                            <a key={l.n} className="tile done" href={bulk.videoUrl(c.id, l.n)} target="_blank" rel="noreferrer" title={`${l.code} ${l.title}: done, play the video`} />
+                          ) : (
+                            <i key={l.n} className={`tile ${l.state}`} title={`${l.code} ${l.title}: ${STATE_LABEL[l.state]}${l.note ? ` · ${l.note}` : ""}`} />
+                          ),
+                        )}
                         {c.progress && (
                           <span className="steps">
                             {c.lessons.filter((l) => l.state === "done").length} of {c.lessons.length} lessons done · {c.progress.done} of {c.progress.total} steps
                           </span>
                         )}
                       </span>
+                      <ListenBox course={c} onDone={refresh} notify={notify} />
                       {c.lessons
                         .filter((l) => l.state === "needs_you" || l.note)
                         .map((l) => (
@@ -375,12 +435,22 @@ export function CoursesScreen() {
               </div>
             );
           })}
-          <p className="hint">Courses start as soon as they are saved; Claude workers do the creative steps. For now workers are started by hand; the app will start them itself (next build step).</p>
+          <p className="hint">Courses start as soon as they are saved. Claude workers start by themselves while there is creative work and stop when there is none; SYRA Studio uses one window per course and renders one video at a time. A green square plays the finished lesson.</p>
         </section>
       )}
       {toast}
     </main>
   );
+}
+
+/** The look in use: the team's pick, the one the Director chose, or still to be chosen. */
+function lookLabel(c: CourseSummary): string {
+  return c.look?.name ?? (c.picks.lookId === "auto" ? "look: Director chooses" : (c.picks.lookName ?? c.picks.lookId));
+}
+
+function voiceLabel(c: CourseSummary): string {
+  if (c.voice) return `${c.voice.name} (${c.voice.provider === "fish" ? "Fish Audio" : "Google AI Studio"})`;
+  return c.picks.voice === "fish" ? "Fish Audio" : c.picks.voice === "ai-studio" ? "Google AI Studio" : "voice: Director chooses";
 }
 
 function move<T>(list: T[], i: number, by: number): T[] {

@@ -6,7 +6,7 @@ import { execFile } from "node:child_process";
 import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { promisify } from "node:util";
-import type { Course, CourseFrame, CourseLesson } from "@syra-flow/shared";
+import { aspectSize, type Course, type CourseFrame, type CourseLesson } from "@syra-flow/shared";
 
 const run = promisify(execFile);
 
@@ -78,7 +78,8 @@ export function lessonTimes(frame: Pick<CourseFrame, "introSec" | "outroSec">, v
  * the course background, the scenes, the intro and outro, the logo overlay; the narration starts when the intro ends.
  * Each lesson has its own track numbers (n×10 …), since Studio's lint counts tracks across the project.
  */
-export function lessonPage(lesson: CourseLesson, frame: Pick<CourseFrame, "introSec" | "outroSec">): string {
+export function lessonPage(lesson: CourseLesson, frame: Pick<CourseFrame, "introSec" | "outroSec">, aspect?: Course["picks"]["aspect"]): string {
+  const { width: W, height: H } = aspectSize(aspect);
   if (!lesson.voiceSec || !lesson.voiceMedia) throw new AssembleError(`${lesson.code} has no narration in SYRA Studio yet.`);
   const scenes = lesson.scenes ?? [];
   if (!scenes.length || scenes.some((s) => !s.file)) throw new AssembleError(`${lesson.code} has scenes that aren't built yet.`);
@@ -87,7 +88,7 @@ export function lessonPage(lesson: CourseLesson, frame: Pick<CourseFrame, "intro
   const T = tracksFor(lesson.n);
   const r = (x: number) => Math.round(x * 1000) / 1000;
   const comp = (cid: string, src: string, start: number, duration: number, track: number, z: number) =>
-    `  <div class="clip" id="${lesson.code}-${cid}" data-composition-src="${src}" data-composition-id="${cid}" data-start="${r(start)}" data-duration="${r(duration)}" data-playback-start="0" data-track-index="${track}" data-width="1920" data-height="1080" style="position: absolute; left: 0px; top: 0px; width: 1920px; height: 1080px; z-index: ${z}"></div>`;
+    `  <div class="clip" id="${lesson.code}-${cid}" data-composition-src="${src}" data-composition-id="${cid}" data-start="${r(start)}" data-duration="${r(duration)}" data-playback-start="0" data-track-index="${track}" data-width="${W}" data-height="${H}" style="position: absolute; left: 0px; top: 0px; width: ${W}px; height: ${H}px; z-index: ${z}"></div>`;
   const clips = [
     comp("frame-background", "compositions/frame-background.html", 0, total, T, 1),
     ...scenes.map((s) => comp(`${lesson.code}-s${String(s.n).padStart(2, "0")}`, s.file!, voiceAt + s.start, Math.max(0.5, s.end - s.start), T + 1, 2)),
@@ -103,11 +104,11 @@ export function lessonPage(lesson: CourseLesson, frame: Pick<CourseFrame, "intro
 <title>${esc(`${lesson.code} ${lesson.title}`)}</title>
 <style>
 html, body { margin: 0; background: #000; }
-#stage { position: relative; width: 1920px; height: 1080px; overflow: hidden; background: #000; }
+#stage { position: relative; width: ${W}px; height: ${H}px; overflow: hidden; background: #000; }
 </style>
 </head>
 <body>
-<div id="stage" data-composition-id="${id}" data-start="0" data-duration="${total}" data-fps="30" data-width="1920" data-height="1080">
+<div id="stage" data-composition-id="${id}" data-start="0" data-duration="${total}" data-fps="30" data-width="${W}" data-height="${H}">
 ${clips.join("\n")}
 </div>
 <script src="vendor/gsap.min.js"></script>

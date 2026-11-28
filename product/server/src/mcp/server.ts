@@ -231,11 +231,12 @@ function build(app: App): McpServer {
     "flow_work",
     {
       title: "Bulk: next task",
-      description: "Bulk production: the next task card for you as a worker (a course plan, a frame, a narration, scenes, a scene, a review), with its taskId and lease. Waits up to ~40 s for one; 'Nothing for Claude right now' means call again; 'No course is running' means stop.",
-      inputSchema: { worker },
+      description:
+        "Bulk production: the next task card for you as a worker (a course plan, a frame, a narration, scenes, a scene, a review), with its taskId and lease. Waits up to ~40 s for one. browser: true when you can use a browser (the Claude app's built-in browser, or Chrome): only then do you get Google AI Studio narrations. only \"voice\": narrations only. A card saying stop means stop.",
+      inputSchema: { worker, browser: z.boolean().optional(), only: z.enum(["voice"]).optional() },
     },
     (a) => work("flow_work", async () => {
-      const r = await app.engine.work(a.worker);
+      const r = await app.engine.work(a.worker, 40, a.browser || a.only ? { browser: a.browser, only: a.only } : undefined);
       return { text: cardText(r), images: cardImages(r) };
     }),
   );
@@ -280,8 +281,12 @@ function build(app: App): McpServer {
 
   server.registerTool(
     "flow_work_fail",
-    { title: "Bulk: a task can't be done", description: "Say why a bulk task can't be done. It goes back to the queue (another try), and after three tries the lesson waits for the team.", inputSchema: { ...taskRef, message: z.string().min(3).max(400) } },
-    (a) => work("flow_work_fail", async () => ({ text: await app.engine.fail(a.taskId, a.lease, a.message) })),
+    {
+      title: "Bulk: a task can't be done",
+      description: "Say why a bulk task can't be done. It goes back to the queue (another try), and after three tries the lesson waits for the team. forTeam: true when only the team can fix it (out of credits, signed out): the lesson waits for them at once.",
+      inputSchema: { ...taskRef, message: z.string().min(3).max(600), forTeam: z.boolean().default(false) },
+    },
+    (a) => work("flow_work_fail", async () => ({ text: await app.engine.fail(a.taskId, a.lease, a.message, a.forTeam) })),
   );
 
   server.registerPrompt(

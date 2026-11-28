@@ -696,3 +696,90 @@ body::before {
 .tiles .steps { font-size: 12px; color: var(--mute); margin-inline-start: 8px; align-self: center; }
 .lesson-note { grid-column: 1 / -1; font-size: 12.5px; color: var(--ink-2); }
 .lesson-note.bad { color: var(--wait); }
+.workers-line { display: grid; gap: 6px; padding: 10px 14px; margin-bottom: 6px; border: 1px solid var(--line); border-radius: var(--r-m); background: var(--surface); font-size: 13.5px; color: var(--ink-2); }
+.workers-line > span { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.workers-line > span i { width: 8px; height: 8px; border-radius: 50%; background: var(--mute-2); }
+.workers-line > span i.live { background: var(--violet); box-shadow: 0 0 10px var(--violet); }
+.max-workers { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--mute); justify-self: start; }
+.max-workers select { background: var(--surface-solid); border: 1px solid var(--line); border-radius: 8px; padding: 2px 6px; color: var(--ink); }
+.worker-tasks { margin: 0; padding-inline-start: 18px; font-size: 12.5px; color: var(--mute); }
+.course-side { grid-row: 1; grid-column: 2; display: inline-flex; gap: 6px; align-items: center; }
+.course-side .course-status { grid-row: auto; grid-column: auto; }
+.course-status.paused { background: var(--wait-wash); color: var(--wait); }
+a.tile.done { display: inline-block; cursor: pointer; }
+a.tile.done:hover { box-shadow: 0 0 0 2px var(--done-wash); }
+
+/* Each course's own choices, and listening to the voices before SYRA Studio (bulk, 2026-11-28). */
+.cd-picks-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; margin-bottom: 10px; font-size: 13.5px; color: var(--ink-2); }
+.cd-picks-head b { color: var(--ink); font-weight: 600; }
+.listen-first { display: flex; gap: 10px; align-items: flex-start; margin-top: 14px; font-size: 14px; cursor: pointer; }
+.listen-first input { width: 17px; height: 17px; margin-top: 2px; accent-color: var(--violet); flex: none; }
+.listen-first > span { display: grid; gap: 2px; }
+.listen-first svg { width: 16px; height: 16px; color: var(--violet); vertical-align: -3px; margin-inline-end: 4px; }
+.listen-first .d { font-size: 12.5px; color: var(--mute); }
+.tile.listen { background: var(--wait-wash); border-color: var(--wait); box-shadow: 0 0 8px var(--wait-wash); }
+.listen-box { grid-column: 1 / -1; display: grid; gap: 10px; margin-top: 6px; padding: 12px 14px; border: 1px solid var(--wait); border-radius: var(--r-m); background: var(--wait-wash); }
+.lb-head { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.lb-head > svg { width: 20px; height: 20px; color: var(--wait); flex: none; }
+.lb-head > span { display: grid; gap: 2px; flex: 1 1 260px; font-size: 14px; }
+.lb-head .d, .lb-lesson .d { font-size: 12.5px; color: var(--mute); }
+.listen-box ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.lb-lesson { display: grid; grid-template-columns: minmax(140px, 220px) minmax(0, 1fr) auto; gap: 6px 12px; align-items: center; padding: 8px 10px; border-radius: var(--r-m); background: var(--surface-solid); border: 1px solid var(--line); }
+.lb-lesson.again { grid-template-columns: minmax(140px, 220px) minmax(0, 1fr); }
+.lb-title { font-size: 14px; font-weight: 500; }
+.lb-lesson .track { padding: 6px 10px; }
+.lb-lesson .track-play { width: 34px; height: 34px; }
+.lb-actions { display: inline-flex; gap: 6px; justify-content: flex-end; }
+.lb-redo { grid-column: 1 / -1; display: grid; gap: 6px; }
+.lb-redo textarea { width: 100%; border: 1px solid var(--line); border-radius: var(--r-m); padding: 8px 12px; background: var(--surface); unicode-bidi: plaintext; resize: vertical; line-height: 1.5; }
+.lb-redo textarea:focus { outline: none; border-color: var(--violet); box-shadow: 0 0 0 3px var(--violet-wash); }
+.lb-asked { grid-column: 1 / -1; font-size: 12.5px; color: var(--ink-2); }
+@media (max-width: 760px) {
+  .lb-lesson { grid-template-columns: 1fr; }
+  .lb-actions { justify-content: flex-start; }
+}
+
+/* A course's own page (#/c/<id>): the production page's panels, for a whole course. */
+.course-page .listen-box { margin-bottom: 18px; }
+.course-page .brief .studio-line { display: grid; gap: 4px; align-items: start; }
+.course-stuck { grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; border-color: rgba(255, 107, 107, 0.38); background: rgba(255, 107, 107, 0.07); }
+.course-stuck > svg { width: 22px; height: 22px; color: var(--fail); margin-top: 2px; }
+.course-stuck p { margin: 4px 0 0; font-size: 13.5px; color: var(--ink-2); }
+.course-page .facts dd.colours { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; font-family: var(--mono, ui-monospace, monospace); font-size: 12.5px; }
+.course-page .facts dd.colours i { width: 14px; height: 14px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.3); display: inline-block; }
+.crew { position: relative; z-index: 1; list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 4px; font-size: 13.5px; }
+.crew li b { display: inline-block; min-width: 28px; color: var(--violet-2); font-weight: 600; }
+.crew .m, .course-log .m, .scene-list .m { color: #b99ab0; font-size: 12.5px; }
+.plan-card { grid-template-columns: minmax(0, 1fr); }
+.plan-card .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.plan-card .chip { font-size: 12px; padding: 2px 10px; border-radius: 999px; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.12); cursor: help; }
+.decisions .lcode { color: var(--violet-2); font-weight: 600; }
+.state-label.listen { color: var(--wait); background: var(--wait-wash); }
+.state-label.voice, .state-label.designing, .state-label.in_studio, .state-label.rendering { color: var(--violet); background: var(--violet-wash); }
+.state-label.done { color: var(--done); background: var(--done-wash); }
+.state-label.waiting { color: var(--mute); background: var(--tint); }
+.state-label.needs_you { color: var(--fail); background: var(--fail-wash); }
+.scene-list { margin: 0; padding-inline-start: 20px; display: grid; gap: 6px; font-size: 14px; }
+.scene-list b { font-weight: 500; }
+.scene-list .says { color: var(--ink-2); font-size: 13px; }
+.screen video { width: 100%; height: 100%; object-fit: contain; background: #000; }
+.now-playing { display: flex; align-items: center; gap: 6px; margin: 8px 0 0; font-size: 13.5px; color: var(--ink-2); }
+.now-playing svg { width: 16px; height: 16px; color: var(--done); }
+.lesson-strip .cell { aspect-ratio: auto; height: 30px; display: grid; place-items: center; font-size: 12px; color: var(--mute); font: inherit; font-size: 12px; }
+.lesson-strip button.cell { cursor: pointer; }
+.lesson-strip .cell.done { background: var(--done-wash); border-color: var(--done); color: var(--done); }
+.lesson-strip .cell.done.on { background: var(--done); color: #08130c; font-weight: 600; }
+.lesson-strip .cell.listen { border-color: var(--wait); color: var(--wait); }
+.lesson-strip .cell.needs_you { border-color: var(--fail); color: var(--fail); }
+.lesson-strip .cell.voice, .lesson-strip .cell.designing, .lesson-strip .cell.in_studio, .lesson-strip .cell.rendering { border-color: var(--violet); color: var(--violet-2); }
+.course-log { margin-top: 18px; }
+.course-log ul { list-style: none; margin: 0; padding: 4px 18px 16px; display: grid; gap: 5px; font-size: 13.5px; color: var(--ink-2); }
+.course-log .m { display: inline-block; min-width: 76px; }
+.made-course .t a { color: inherit; text-decoration: none; }
+.made-course .t a:hover { color: var(--violet-2); text-decoration: underline; }
+
+/* The installed app's "update ready" bar, under the top bar. */
+.update-bar { display: flex; align-items: center; gap: 12px; margin: 10px auto 0; max-width: 1180px; width: calc(100% - 40px); padding: 10px 16px; border-radius: var(--r-m); border: 1px solid var(--violet); background: var(--violet-wash); font-size: 13.5px; color: var(--ink-2); }
+.update-bar > svg { width: 18px; height: 18px; color: var(--violet-2); flex: none; }
+.update-bar > span { flex: 1; }
+.update-bar b { color: var(--ink); font-weight: 600; }

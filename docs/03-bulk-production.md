@@ -308,7 +308,8 @@ Each step ends with tests (the MCP test drives a whole course with a fake Studio
 | 1 · spike | **done** (§9): plan A works with lessons as top-level pages; headless worker locked down and working |
 | 2 · intake and records | **built, not shipped**: `server/src/courses/` (intake, store, batches), `shared/src/courses.ts` + `theme.ts`, API (`/api/bulk`, `/api/courses`, `/api/courses/scan`, `/api/batches`, `/api/voices`, `/api/themes`, `/api/pick-folders`), the desktop folder picker, the **Courses** screen (`web/src/screens/CoursesScreen.tsx`, `components/PicksEditor.tsx`). 10 tests in `server/test/courses.test.ts`. Checked in the browser on an isolated server. Not yet: reading PDF scripts (the team is told to save as .docx/.txt); a course's lessons don't run until step 3 |
 | 3 · queue and server runner | **built, not shipped**: `courses/engine.ts` (task list per course, leases, priorities with lesson affinity, the server's own steps, recovery after a restart), `courses/cards.ts` (cards + outputs), `courses/assemble.ts` (voice join with Studio's FFmpeg, frame words per lesson, the lesson page), `studio/writer.ts` (one Studio task at a time per project), MCP tools `flow_work`, `flow_work_submit`, `flow_work_try`, `flow_work_frame`, `flow_work_add_font`, `flow_work_decide`, `flow_work_fail`. Test: `server/test/bulk.test.ts` drives a whole two-lesson course over MCP with a stand-in Studio (incl. a review that sends a scene back, and no overlapping Studio tasks). **Change from §3.2:** a lesson's progress lives in its course record (tasks + lesson fields), not as a separate production: simpler, and the single-video flow stays untouched. Not yet: music bed, sound effects, pause/stop, the desktop worker manager and dashboard (step 4) |
-| 4–5 | not started |
+| 4 · workers and progress (lean, owner's ask: efficient in time and PC resources) | **built, not shipped**: `courses/workers.ts` starts Claude Code workers itself (`claude -p`, the PC's login, locked to Flow's work tools + Fish's three voice tools), **only while creative work waits**, at most `settings.workers.max` (default 4; chosen on the Courses screen); an idle worker is told to stop (no idle processes); a stopped worker is started again under its name and takes back its task; a crash loop pauses starts for 2 minutes with a plain reason. Fish's tool names are found from `claude mcp list`. Pause / resume / try again per course; the Courses screen shows the workers and what each is doing, step counts, notes, and plays finished lessons. Logs: `C:\SYRA\Creative Flow\logs\worker-wN.log`. Tests: `server/test/workers.test.ts`. Not done (later): keep-awake and Windows notifications from the desktop app, a live event stream instead of the 5-second refresh, music and sound effects |
+| 5 | not started |
 
 ## 9. Spike results (2026-11-28, SYRA Studio 0.5.0-beta.3, this laptop)
 
@@ -350,3 +351,65 @@ every frame, Arabic right-to-left, Studio's transcription word-for-word with the
 | GSAP transforms on SVG `<g>` render displaced (worker's finding) | the composition rules say so |
 | `flow_work_decide` reasons over 300 characters were refused | limit raised to 1,200 |
 | **Pace:** 38 min of one worker for a 10-second lesson (long thinking, 12 trial renders) | not changed: speed comes from more workers in parallel (step 4); choosing a faster model for scene work is a later option for the team |
+
+## 11. The Courses option = the start screen's choices, in bulk (owner, 2026-11-28)
+
+The owner's definition: the Courses option is **bulk generation of the original production option**. It differs from
+a single video only by **course folders** (scripts for every lesson, maybe an overview) and the **theme** (primary +
+secondary colour). So a course's choices are exactly the start screen's:
+
+| Choice | As on the start screen | In a course |
+|---|---|---|
+| Look | the look picker, "Director chooses" by default | the course plan picks one look from Studio's library for every lesson when it is "Director chooses" |
+| Voice | Director chooses / Fish Audio / Google AI Studio | a new step **course_voice** chooses one narrator once (in the chosen generator) and every lesson uses it; "My own recording" doesn't apply (folders hold scripts only) |
+| Format | 16:9 / 9:16 / 1:1 | the Studio project, the lesson pages and every composition use that size |
+| Skills, Direction | the same controls | applied to every lesson |
+| Check with me | guided / only if stuck | one check: **listening to each lesson's voice** (below); everything else runs unattended |
+
+**Per course, and listening first (owner, 2026-11-28 evening).** Every course in a batch carries its own choices: the
+look (a style from SYRA Studio's library), voice, format, primary and secondary colour, skills and direction. The
+Courses screen shows them in each course's card (a new course starts with the previous course's choices; "Use for every
+course" copies them). The old "same for every course" switch is gone. Then the app makes the voices, and **the team
+listens to each lesson's narration before anything of that lesson goes into SYRA Studio**: a team task
+`voice_listen` (`by: "team"`) sits between `voice_join` and `lesson_transcribe`. The course card shows a "ready to
+listen" panel: play, **Sounds good** (one lesson) or **All N sound good**, or **Record it again** with a note (the
+lesson's narration task goes back to the queue with the note on its card, then waits to be listened to again). A lesson
+that waits reads "Ready to listen" (amber tile); approved lessons go on at once while the others wait. `listenFirst:
+false` in a course's choices skips it ("Let me listen to each lesson's voice first", on by default). API:
+`GET /api/courses/:id/voice/:n` (the WAV), `POST /api/courses/:id/voice[/:n]` `{ok: true}` or `{redo: "…"}`.
+Tests: `courses.test.ts` (per-course choices, the task graph), `bulk.test.ts` (a team that listens, sends one back,
+approves). Verified in the browser on an isolated server (real narrations, play, approve one, redo with a note, approve
+all).
+
+The separate Fish-only "voice list" from step 2 is gone. **Google AI Studio** narrations are made by a worker in the
+team's Chrome (Claude in Chrome; workers get `--chrome` only while a course uses it), one at a time for the whole PC,
+and the app picks each downloaded file up from the Downloads folder (`settings.downloadsFolder`, default
+`~/Downloads`). A worker that hits a sign-in page or a quota reports it with `forTeam` and the lesson waits for the team.
+Tests: `server/test/ai-studio.test.ts`.
+
+## 12. Experiment: 2 English courses × 10 lessons, Google AI Studio voice (2026-11-28, this laptop)
+
+Setup: "Clear Emails" (look: Director chooses → it chose **Swiss Grid**) and "Better Meetings" (Flat vector), 10 lessons
+of 12–16 s each, voice Google AI Studio (direction: Rami), 16:9, 4 background workers, isolated Flow server, real SYRA
+Studio 0.5.0-beta.3.
+
+**Narration through the Claude app's built-in browser.** Background workers (`claude -p`) can't reach a browser here
+(Claude in Chrome isn't connected to the account; the built-in browser belongs to the app's own sessions). So AI Studio
+narrations go only to a worker that says it has a browser (`flow_work { browser: true, only: "voice" }`): in this run,
+the Claude session in the app. 20 narrations took **~25 minutes** (14:44–15:08), one at a time, while the 4 background
+workers designed in parallel. AI Studio now has **2,000+ voices** (Rami is one of the newer ones), a free-text style box,
+and a Download button; a generated 13 s line is ready in ~18 s.
+
+**Downloads.** The built-in browser saves to `~/Downloads` but keeps a file as `<id>.tmp` until someone clicks Save. The
+app now takes a `.tmp` that is a complete WAV (RIFF size = file size), and never takes the same narration twice (content
+fingerprint), since waiting `.tmp` files can later reappear as `.wav` copies with fresh times.
+
+**PC resources (16 GB laptop).** 4 workers ≈ 1.7 GB together (~420 MB each); SYRA Studio 1.6–3 GB; Flow server ~0.2 GB;
+free memory ~3.3 GB (low 0.8 GB at start-up); CPU ~93% while Studio renders and workers think. 4 workers is the right
+number here. Saving to do: each worker also starts every MCP server registered in Claude Code on the PC (Creative OS,
+Google Flow, Studio…) that it never uses.
+
+**Found and fixed during the run.**
+- A course voice saved as name "Rami" / voice "Iapetus": the card now says AI Studio has 2,000+ voices (incl. Rami), and
+  for AI Studio the voice and the name must be the same.
+- AI Studio's keyboard shortcut (Ctrl+Enter) doesn't always start a generation; the Run button does.

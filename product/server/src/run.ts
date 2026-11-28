@@ -3,7 +3,7 @@
 
 import type { Server } from "node:http";
 import { startHttp } from "./api/http.ts";
-import { App } from "./app.ts";
+import { App, type AppUpdates } from "./app.ts";
 import { defaultPaths, type Paths } from "./config/paths.ts";
 
 export interface RunningFlow {
@@ -14,15 +14,18 @@ export interface RunningFlow {
   stop(): Promise<void>;
 }
 
-export async function startFlowServer(o: { paths?: Paths; port?: number; log?: (line: string) => void; pickFolders?: () => Promise<string[]> } = {}): Promise<RunningFlow> {
+export async function startFlowServer(o: { paths?: Paths; port?: number; log?: (line: string) => void; pickFolders?: () => Promise<string[]>; updates?: AppUpdates } = {}): Promise<RunningFlow> {
   const log = o.log ?? ((l: string) => console.log(l));
-  const app = new App({ paths: o.paths ?? defaultPaths(), pickFolders: o.pickFolders });
+  const app = new App({ paths: o.paths ?? defaultPaths(), pickFolders: o.pickFolders, updates: o.updates });
   await app.init();
   const port = o.port ?? Number(process.env.SYRA_FLOW_PORT ?? app.settings.get().port);
   const server = await startHttp(app, port);
   const url = `http://127.0.0.1:${port}`;
-  // Bulk production: queued courses start, and work in flight when the server stopped carries on.
+  // Bulk production: queued courses start, and work in flight when the server stopped carries on; the app starts
+  // Claude workers itself while creative work waits.
+  app.serverPort = port;
   await app.engine.start();
+  app.workers.start();
 
   // Studio may take a while to answer; don't hold the start up for it.
   void app.studio.connect().then((studio) => {
@@ -40,6 +43,7 @@ export async function startFlowServer(o: { paths?: Paths; port?: number; log?: (
     port,
     url,
     stop: async () => {
+      app.workers.stop();
       app.engine.stop();
       await new Promise<void>((ok) => {
         server.closeAllConnections?.();

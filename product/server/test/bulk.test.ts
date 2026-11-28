@@ -27,8 +27,14 @@ class FakeStudio extends StudioClient {
   readonly overlaps: string[] = [];
   private readonly task = new Map<string, string>();
   private jobs = new Map<string, any>();
+  /** The projects open in a window (projectId → folder). */
+  readonly open = new Map<string, string>();
   constructor(private readonly root: string) {
     super("unused");
+  }
+  /** SYRA Studio closed and opened again: no project windows. */
+  restart(): void {
+    this.open.clear();
   }
   override async connect(): Promise<StudioState> {
     this.state = "connected";
@@ -42,10 +48,14 @@ class FakeStudio extends StudioClient {
       case "create_project": {
         const dir = join(this.root, args.title);
         await mkdir(join(dir, "renders"), { recursive: true });
+        this.open.set(args.title, dir);
         return ok({ projectId: args.title, dir });
       }
       case "list_open_projects":
-        return ok({ projects: [] });
+        return ok({ projects: [...this.open].map(([projectId, dir]) => ({ projectId, dir })) });
+      case "open_project":
+        this.open.set(basename(args.path), args.path);
+        return ok({ projectId: basename(args.path), dir: args.path });
       case "begin_task":
         if (this.task.get(pid)) this.overlaps.push(`${this.task.get(pid)} + ${args.label}`);
         this.task.set(pid, args.label);
@@ -118,7 +128,7 @@ beforeAll(async () => {
   await writeFile(join(folder, "Lesson 2 - Breathe.txt"), SCRIPT);
   await writeFile(
     join(dataDir, "settings.json"),
-    JSON.stringify({ productionsFolder: join(dir, "productions"), coursesFolder: join(dir, "courses"), port: 0, voices: [{ id: "fatima", name: "Fatima", fishVoiceId: "0123456789abcdef0123456789abcdef", note: "warm" }] }),
+    JSON.stringify({ productionsFolder: join(dir, "productions"), coursesFolder: join(dir, "courses"), port: 0 }),
   );
   studio = new FakeStudio(join(dir, "projects"));
   app = new App({
@@ -137,7 +147,7 @@ beforeAll(async () => {
   client = new Client({ name: "test-worker", version: "1" });
   await client.connect(new StreamableHTTPClientTransport(new URL(`http://127.0.0.1:${(server.address() as AddressInfo).port}/mcp`), { requestInit: { headers: { Authorization: `Bearer ${token}` } } }));
   const [scan] = await app.scanCourses({ folders: [folder] });
-  await app.createBatch({ courses: [{ folder, title: "Speaking", lessonFiles: scan!.lessons.map((l) => l.file) }], picks: { lookId: "calm-serif", lookName: "Calm Serif", voiceId: "fatima", theme: { primary: "#F0468E", secondary: "#5CC8C2" } } });
+  await app.createBatch({ courses: [{ folder, title: "Speaking", lessonFiles: scan!.lessons.map((l) => l.file) }], picks: { lookId: "calm-serif", lookName: "Calm Serif", voice: "fish", aspect: "16:9", theme: { primary: "#F0468E", secondary: "#5CC8C2" } } });
   await app.engine.start();
 });
 
@@ -150,7 +160,43 @@ afterAll(async () => {
 describe("a whole course, the way a worker makes it", () => {
   it("runs from the folder to two rendered lessons", async () => {
     const seen: string[] = [];
+    const cards = new Map<string, string[]>();
     let reviews = 0;
+    // The team in the app: listens to each narration before anything of the lesson goes into SYRA Studio. Lesson 2's
+    // first narration is sent back once with a note; everything else sounds good.
+    const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    const heard: string[] = [];
+    let answering = false;
+    const team = setInterval(async () => {
+      const c = app.courses.all()[0];
+      const ready = c?.lessons.filter((l) => l.state === "listen") ?? [];
+      if (!c || !ready.length || answering) return;
+      answering = true;
+      try {
+        for (const l of ready) {
+          // Nothing of the lesson is in SYRA Studio yet.
+          expect(studio.calls.some((x) => x.name === "import_media" && String(x.args.paths?.[0]).includes(`${l.code}-voice`))).toBe(false);
+          const audio = await fetch(`${base}/api/courses/${c.id}/voice/${l.n}`);
+          expect(audio.headers.get("content-type")).toBe("audio/wav");
+          await audio.arrayBuffer();
+          heard.push(l.code);
+        }
+        const redo = !heard.includes("L02-redo") && ready.find((l) => l.n === 2);
+        if (redo) {
+          heard.push("L02-redo");
+          const r = await fetch(`${base}/api/courses/${c.id}/voice/2`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ redo: "Slower, and warmer on the last line" }) });
+          expect(r.status).toBe(200);
+          expect(app.courses.all()[0]!.lessons[1]!.voiceRedo).toBe("Slower, and warmer on the last line");
+        }
+        const left = app.courses.all()[0]!.lessons.filter((l) => l.state === "listen").length;
+        if (left) {
+          const r = await fetch(`${base}/api/courses/${c.id}/voice`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ok: true }) });
+          expect(await r.json()).toEqual({ approved: left });
+        }
+      } finally {
+        answering = false;
+      }
+    }, 20);
     let card = (await tool("flow_work", { worker: "w1" })).text;
     for (let i = 0; i < 80 && !/No course is running/.test(card); i++) {
       const taskId = card.match(/taskId: (\S+)/)?.[1];
@@ -161,6 +207,7 @@ describe("a whole course, the way a worker makes it", () => {
       }
       const kind = taskId.split(":")[1]!;
       seen.push(kind);
+      cards.set(kind, [...(cards.get(kind) ?? []), card]);
       let output: Record<string, unknown>;
       if (kind === "plan") {
         output = { arc: "From a shaky start to a calm, clear speaker in two short lessons.", devices: [1, 2, 3].map((n) => ({ name: `Device ${n}`, principle: "Show it the same way", example: "A term lands big" })), lessons: [1, 2].map((n) => ({ n, point: `Point ${n}`, moments: ["stand still"], reserved: [`idea ${n}`] })) };
@@ -175,6 +222,12 @@ describe("a whole course, the way a worker makes it", () => {
         expect(tried.images).toBe(1);
         expect((await tool("flow_work_add_font", { taskId, lease, family: "Readex Pro" })).isError).toBe(false);
         output = frame;
+      } else if (kind === "voice") {
+        // The course's one narrator, chosen once from the team's voice choice (Fish Audio here).
+        expect(card).toMatch(/The team chose Fish Audio/);
+        const wrong = await tool("flow_work_submit", { taskId, lease, worker: "w1", output: { provider: "ai-studio", voice: "Kore", name: "Kore", style: "calm" } });
+        expect(wrong.text).toMatch(/The team chose Fish Audio/);
+        output = { provider: "fish", voice: "0123456789ABCDEF0123456789abcdef", name: "Jordan", style: "calm, measured" };
       } else if (/-voice$/.test(kind)) {
         expect(card).toMatch(/0123456789abcdef0123456789abcdef/);
         const short = await tool("flow_work_submit", { taskId, lease, worker: "w1", output: { parts: [{ url: "https://fish.example/a.mp3", text: "Welcome" }] } });
@@ -199,8 +252,15 @@ describe("a whole course, the way a worker makes it", () => {
       expect(r.isError, r.text).toBe(false);
       card = r.text.split("\n---\n")[1] ?? (await tool("flow_work", { worker: "w1" })).text;
     }
+    clearInterval(team);
 
     const course = app.courses.all()[0]!;
+    // Both narrations were listened to, lesson 2's twice: its second recording came with the team's note.
+    expect(heard.filter((h) => h === "L01")).toHaveLength(1);
+    expect(heard.filter((h) => h === "L02")).toHaveLength(2);
+    expect(cards.get("L02-voice")).toHaveLength(2);
+    expect(cards.get("L02-voice")![1]).toMatch(/asked for it again: "Slower, and warmer on the last line"/);
+    expect(course.lessons[1]!.voiceRedo).toBeUndefined();
     expect(course.status).toBe("done");
     expect(course.lessons.map((l) => l.state)).toEqual(["done", "done"]);
     for (const l of course.lessons) expect(existsSync(l.videoFile!)).toBe(true);
@@ -213,6 +273,11 @@ describe("a whole course, the way a worker makes it", () => {
     expect(seen.indexOf("L01-voice")).toBeLessThan(seen.indexOf("L01-scenes"));
     // The review sent scene 1 back once, and the lesson was checked again.
     expect(seen.filter((k) => k === "L01-s01")).toHaveLength(2);
+    // ...and lesson 1 was checked a second time, and rendered only after the redone scene was written.
+    expect(seen.filter((k) => k === "L01-review")).toHaveLength(2);
+    const lastS01 = studio.calls.findLastIndex((x) => x.name === "write_file" && x.args.path === "compositions/L01-s01.html");
+    const render1 = studio.calls.findIndex((x) => x.name === "render" && x.args.composition === "lesson-01.html");
+    expect(render1).toBeGreaterThan(lastS01);
     expect(course.lessons[0]!.reviewRounds).toBe(1);
     // One Studio project for the course, never two Studio tasks on it at once.
     expect(studio.calls.filter((c) => c.name === "create_project")).toHaveLength(1);
@@ -228,6 +293,34 @@ describe("a whole course, the way a worker makes it", () => {
     expect(studio.files.get("compositions/L02-s01.html")).toMatch(/@font-face \{ font-family: "Readex Pro"; src: url\("\.\.\/fonts\/readex\.woff2"\)/);
     expect(studio.files.get("compositions/L02-outro.html")).toMatch(/Course complete: Speaking/);
   }, 120_000);
+
+  it("tells the course page who works on it and what happened, in plain words", async () => {
+    const course = app.courses.all()[0]!;
+    const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    const r = await fetch(`${base}/api/courses/${course.id}/activity`);
+    const a = (await r.json()) as any;
+    expect(a.working).toEqual([]); // the course is done: nobody holds a task
+    const lines: string[] = a.activity.map((x: any) => x.text);
+    expect(lines.some((t) => /^You asked for L02's voice again: “Slower, and warmer on the last line”$/.test(t))).toBe(true);
+    expect(lines.some((t) => /^You approved the voice of L0[12]/.test(t))).toBe(true);
+    expect(lines.some((t) => /^Done: L02: render the video$/.test(t))).toBe(true);
+    expect(lines.some((t) => /^Claude \(w1\) started: Plan the course$/.test(t))).toBe(true);
+    // Newest first.
+    expect(Date.parse(a.activity[0].at)).toBeGreaterThanOrEqual(Date.parse(a.activity.at(-1).at));
+    expect((await fetch(`${base}/api/courses/nope/activity`)).status).toBe(404);
+  });
+
+  it("opens the course's project again when SYRA Studio restarted without it", async () => {
+    const course = app.courses.all()[0]!;
+    const pid = course.studio!.projectId!;
+    // The whole course ran with its project open: it was never opened a second time.
+    expect(studio.calls.filter((c) => c.name === "open_project")).toHaveLength(0);
+    studio.restart();
+    await app.writer.read(pid, "render_frame", { time: 1, composition: "lesson-01.html" });
+    await app.writer.edit(pid, "A change", (s) => s.call("write_file", { path: "x.html", content: "x" }));
+    expect(studio.calls.filter((c) => c.name === "open_project").map((c) => c.args.path)).toEqual([course.studio!.dir]);
+    expect(studio.open.has(pid)).toBe(true);
+  });
 
   it("refuses a lease that isn't the worker's", async () => {
     const r = await tool("flow_work_submit", { taskId: `${app.courses.all()[0]!.id}:plan`, lease: "nope1234", worker: "w1", output: {} });

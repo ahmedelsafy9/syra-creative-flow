@@ -10,6 +10,7 @@ import type { Command, FlowEvent, NewProductionRequest } from "@syra-flow/shared
 import { isInside } from "../config/paths.ts";
 import type { App } from "../app.ts";
 import { FlowError } from "../engine/tracker.ts";
+import { WorkError } from "../courses/engine.ts";
 import { SkillError, UseList } from "../skills/manage.ts";
 import { handleMcp } from "../mcp/server.ts";
 
@@ -107,6 +108,21 @@ async function handle(app: App, req: IncomingMessage, res: ServerResponse) {
 
   if (method === "GET" && a === "status") return json(res, await app.status());
   if (method === "GET" && a === "options") return json(res, await app.options());
+  // The installed app's own updates: the status, "restart to update" and "check now".
+  if (a === "update" && !b) {
+    if (method === "GET" && !id) return json(res, app.updates?.status() ?? { state: "unavailable" });
+    if (method === "POST" && (id === "install" || id === "check")) {
+      if (!app.updates) throw new HttpError(409, "Updates come with the installed app.");
+      if (id === "install") {
+        if (app.updates.status().state !== "ready") throw new HttpError(409, "No new version is ready yet.");
+        json(res, { ok: true });
+        setTimeout(() => app.updates!.install(), 300);
+        return;
+      }
+      app.updates.check();
+      return json(res, { ok: true });
+    }
+  }
   if (method === "GET" && a === "settings") return json(res, await app.settingsView());
   if (method === "POST" && a === "settings") return json(res, await app.updateSettings(await body(req)));
   if (method === "POST" && a === "uploads") return json(res, await app.upload(req.headers["x-file-name"]?.toString() ?? "file", req.headers["content-type"]?.toString() ?? "", await raw(req, UPLOAD_LIMIT)));
@@ -155,12 +171,56 @@ async function handle(app: App, req: IncomingMessage, res: ServerResponse) {
       if (!course) throw new HttpError(404, "There is no course with that id.");
       return json(res, course);
     }
+    if (id && method === "POST" && (b === "pause" || b === "resume" || b === "retry") && !sub) {
+      if (!app.courses.get(id)) throw new HttpError(404, "There is no course with that id.");
+      if (b === "pause") await app.engine.pause(id);
+      else if (b === "resume") await app.engine.resume(id);
+      else return json(res, { retried: await app.engine.retry(id) });
+      return json(res, { ok: true });
+    }
+    // The course page's live side: who works on it, what happened, the choices made.
+    if (id && method === "GET" && b === "activity" && !sub) {
+      const view = await app.courseActivity(id);
+      if (!view) throw new HttpError(404, "There is no course with that id.");
+      return json(res, view);
+    }
+    if (id && method === "POST" && b === "open-in-studio" && !sub) {
+      if (!app.courses.get(id)) throw new HttpError(404, "There is no course with that id.");
+      await app.openCourseInStudio(id);
+      return json(res, { ok: true });
+    }
+    // A lesson's narration, for the team to listen to before the lesson goes into SYRA Studio.
+    if (id && method === "GET" && b === "voice" && sub) {
+      const rel = app.courses.get(id)?.lessons.find((l) => String(l.n) === sub)?.voiceFile;
+      const file = rel ? join(app.courses.dir(id), rel) : undefined;
+      if (!file || !isInside(app.settings.get().coursesFolder, file)) throw new HttpError(404, "That lesson has no narration yet.");
+      return sendFile(file, extname(file).toLowerCase() === ".mp3" ? "audio/mpeg" : "audio/wav", req, res);
+    }
+    // The team's answer: "Sounds good" ({ok: true}; for every lesson waiting when no lesson is given) or
+    // "Record it again" ({redo: "what to change"}).
+    if (id && method === "POST" && b === "voice") {
+      if (!app.courses.get(id)) throw new HttpError(404, "There is no course with that id.");
+      const answer = z.union([z.object({ ok: z.literal(true) }), z.object({ redo: z.string().trim().min(1, "Say what to change.").max(1000) })]).parse(await body(req));
+      const n = sub ? z.coerce.number().int().min(1).parse(sub) : undefined;
+      if ("redo" in answer) {
+        if (n === undefined) throw new HttpError(400, "Choose the lesson to record again.");
+        await app.engine.redoVoice(id, n, answer.redo);
+        return json(res, { ok: true });
+      }
+      return json(res, { approved: await app.engine.approveVoice(id, n) });
+    }
+    // A finished lesson's video, played in the app (only files in the courses folder).
+    if (id && method === "GET" && b === "video" && sub) {
+      const file = app.courses.get(id)?.lessons.find((l) => String(l.n) === sub)?.videoFile;
+      if (!file || !isInside(app.settings.get().coursesFolder, file)) throw new HttpError(404, "That lesson has no video yet.");
+      return sendFile(file, "video/mp4", req, res);
+    }
+  }
+  if (a === "workers" && !id) {
+    if (method === "GET") return json(res, app.workers.view());
+    if (method === "POST") return json(res, await app.setWorkers(await body(req)));
   }
   if (method === "POST" && a === "batches" && !id) return json(res, { batch: await app.createBatch(await body(req)) }, 201);
-  if (a === "voices") {
-    if (method === "POST" && !id) return json(res, await app.addVoice(await body(req)), 201);
-    if (method === "DELETE" && id && !b) return (await app.removeVoice(id), json(res, { ok: true }));
-  }
   if (a === "themes") {
     if (method === "POST" && !id) return json(res, await app.saveTheme(await body(req)), 201);
     if (method === "DELETE" && id && !b) return (await app.removeTheme(id), json(res, { ok: true }));
@@ -333,6 +393,7 @@ function fail(res: ServerResponse, e: unknown) {
   if (e instanceof HttpError) return json(res, { error: e.message }, e.status);
   if (e instanceof FlowError) return json(res, { error: e.message }, 409);
   if (e instanceof SkillError) return json(res, { error: e.message }, 400);
+  if (e instanceof WorkError) return json(res, { error: e.message }, 409);
   console.error("[http]", e);
   json(res, { error: "Something went wrong on the Flow Server. The details are in its log." }, 500);
 }
