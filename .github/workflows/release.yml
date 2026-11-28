@@ -28,9 +28,9 @@ jobs:
       run:
         working-directory: product
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: 24
           cache: npm
@@ -60,10 +60,27 @@ jobs:
       - name: Build the app
         run: npm run build
 
-      - name: Build the installer and publish it
+      # electron-builder only builds (installer, block map, latest.yml): its own upload ran two publishers at once and
+      # they raced to create the release (2026-11-28).
+      - name: Build the installer
         working-directory: product/desktop
+        run: |
+          node scripts/bundle.mjs
+          npx electron-builder --win --config electron-builder.yml --publish never
+
+      # Upload all three files to a draft in one go, check them, then publish it: the moment installed apps see it.
+      - name: Publish the release
+        working-directory: product/desktop/release
+        shell: pwsh
         env:
           GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
         run: |
-          node scripts/bundle.mjs
-          npx electron-builder --win --config electron-builder.yml --publish always "-c.releaseInfo.releaseNotesFile=release-notes.md"
+          $repo = "ahmedelsafy9/syra-creative-flow-releases"
+          $tag = "v$env:VERSION"
+          $files = @("SYRA-Creative-Flow-Setup-$env:VERSION.exe", "SYRA-Creative-Flow-Setup-$env:VERSION.exe.blockmap", "latest.yml")
+          foreach ($f in $files) { if (-not (Test-Path $f)) { throw "The build made no $f" } }
+          if (-not (Select-String -Path latest.yml -SimpleMatch "SYRA-Creative-Flow-Setup-$env:VERSION.exe" -Quiet)) { throw "latest.yml doesn't point at the installer" }
+          gh release create $tag --repo $repo --draft --title "SYRA Creative Flow $env:VERSION" --notes-file ../release-notes.md @files
+          $assets = gh release view $tag --repo $repo --json assets --jq '.assets[].name'
+          foreach ($f in $files) { if (-not ($assets -contains $f)) { throw "The release is missing $f" } }
+          gh release edit $tag --repo $repo --draft=false --latest

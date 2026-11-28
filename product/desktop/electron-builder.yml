@@ -30,6 +30,8 @@ nsis:
   shortcutName: SYRA Creative Flow
   runAfterFinish: true
   deleteAppDataOnUninstall: false
+  # The installer's file name, the same one latest.yml points to (no spaces: the workflow uploads it as it is).
+  artifactName: SYRA-Creative-Flow-Setup-${version}.${ext}
 # The install folder (%LOCALAPPDATA%\Programs\<name>) comes from the package name: give it the product's.
 extraMetadata:
   name: SYRA Creative Flow
