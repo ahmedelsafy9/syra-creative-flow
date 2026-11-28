@@ -46,6 +46,13 @@ function openLog(dataDir: string) {
   return (line: string) => write("info", [line]);
 }
 
+/** The native folder picker for the New batch screen: one or several course folders (or a parent folder). */
+async function pickFolders(): Promise<string[]> {
+  const options = { title: "Choose course folders", buttonLabel: "Use these folders", properties: ["openDirectory", "multiSelections"] as ("openDirectory" | "multiSelections")[] };
+  const r = win && !win.isDestroyed() ? await dialog.showOpenDialog(win, options) : await dialog.showOpenDialog(options);
+  return r.canceled ? [] : r.filePaths;
+}
+
 /** A SYRA Creative Flow already answering on the port (for example `npm run dev`): use it instead of starting another. */
 async function alreadyRunning(url: string): Promise<boolean> {
   try {
@@ -64,7 +71,7 @@ async function start() {
   const port = Number(process.env.SYRA_FLOW_PORT ?? (await settings.load()).port);
   baseUrl = `http://127.0.0.1:${port}`;
 
-  const own = () => startFlowServer({ paths, port, log }).then((flow) => void (stopServer = flow.stop));
+  const own = () => startFlowServer({ paths, port, log, pickFolders }).then((flow) => void (stopServer = flow.stop));
   if (await alreadyRunning(baseUrl)) {
     log(`Another SYRA Creative Flow is already running on ${baseUrl}; this window shows it.`);
     watchOther(own, log);

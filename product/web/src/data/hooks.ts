@@ -48,13 +48,14 @@ export function useTick(active: boolean, ms = 1000): void {
   }, [active, ms]);
 }
 
-/** Hash routes: #/ · #/p/<id> · #/settings · #/skills */
-export type Route = { name: "start" } | { name: "production"; id: string } | { name: "settings" } | { name: "skills" };
+/** Hash routes: #/ · #/p/<id> · #/courses · #/settings · #/skills */
+export type Route = { name: "start" } | { name: "production"; id: string } | { name: "courses" } | { name: "settings" } | { name: "skills" };
 
 function parse(): Route {
   const h = location.hash.replace(/^#/, "");
   const m = h.match(/^\/p\/([^/]+)$/);
   if (m) return { name: "production", id: decodeURIComponent(m[1]!) };
+  if (h === "/courses") return { name: "courses" };
   if (h === "/settings") return { name: "settings" };
   if (h === "/skills") return { name: "skills" };
   return { name: "start" };

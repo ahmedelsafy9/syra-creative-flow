@@ -166,22 +166,28 @@ reminder (HANDOFF §9.3).
 | Into Studio | `import_media` into the course project, then `transcribe` (Studio's local Whisper, in its queue) and `get_transcript` → word timings stored with the lesson |
 | Lay out the lesson | creates `compositions/L03.html` as long as intro + narration + outro; places the frame pieces with the lesson's words, every scene on its time, the narration |
 | Sound | places the course's music bed (looped and cut to length, `duck_music` under the voice) and each sound cue Claude named, using the course's sound map and levels |
-| Render | `render("high", composition L03)`; follows `job_status`; re-renders once on failure |
+| Render | `render("high", composition "lesson-03.html")`; follows `job_status`; re-renders once on failure |
 | Check the file | length = timeline (±2 frames), has audio, voice in sync, loudness from `get_mix`; stills for the app |
 | Deliver | copies to `output\`, shows it on the dashboard; the lesson is done |
 
-### 3.6 The Studio side: one project per course (plan A)
+### 3.6 The Studio side: one project per course (plan A, **proven in the spike**, §9)
 
 - At the start, the server creates **one Studio project per course** (`create_project`, landscape, 30 fps) and keeps
   its window open for the whole run. It opens at most as many windows as courses running (a setting; default 5).
-- Layout inside the project:
+- Layout inside the project. **Each lesson is a top-level page of its own**, beside `index.html`: a full HTML document
+  (`<!DOCTYPE html>`, `#stage` with `data-composition-id`, `vendor/gsap.min.js`) written with `write_file`. A lesson
+  as a `compositions/…` sub-composition can't be rendered on its own (§9):
 
   ```
-  compositions\frame-*.html     the course frame, written once
-  compositions\L03.html         lesson 3's timeline (frame pieces + scenes + narration + music + sounds)
+  lesson-03.html                lesson 3's timeline (frame pieces + scenes + narration + music + sounds); rendered alone
+  compositions\frame-*.html     the course frame, written once, placed in every lesson
   compositions\L03-s04.html     lesson 3, scene 4 (one file per scene keeps each write small: 4 MB limit)
   media\L03-voice.wav, sounds\  the narration, the music bed, the sounds
   ```
+- **Track numbers are per lesson** (lesson N uses tracks N×10 … N×10+9). Studio's lint counts tracks across the
+  whole project and warns when two lessons' voices share a track.
+- `create_composition` lowercases names (`L01` → `compositions/l01.html`). The writer uses the path Studio returns,
+  never the name it asked for.
 - **The Studio writer** (server) holds a queue per project and runs each change as one labelled Studio task
   ("L03 · Scene 4"), with `end_task` in a finally. Read-only calls (frames, contact sheets, mix) run alongside.
   Studio's history stays readable, and the owner can still open any lesson in Studio and edit it.
@@ -249,17 +255,15 @@ something needs the owner.
 
 | Risk | Handling |
 |---|---|
-| A course project with ~150 compositions gets slow (open ≈40 s, writes 9–28 s on heavy projects, audit doc) | spike measures it; if too slow, split a course into two projects (L01–06, L07–12): still a handful of windows |
-| Audio inside a lesson composition doesn't render, or render(composition) ignores nested scenes | spike, first thing; plan B below |
+| A course project with ~150 compositions gets slow (open ≈40 s, writes 9–28 s on heavy projects, audit doc) | the spike's small project wrote in 0.1–0.9 s; watch it on the first real course; if too slow, split a course into two projects (L01–06, L07–12): still a handful of windows |
+| ~~Audio inside a lesson doesn't render alone~~ | settled by the spike: lessons are top-level pages (§3.6, §9) |
 | Studio restarts and loses its in-memory jobs | the server notices the missing job and queues the render again |
 | A worker crashes or is stopped mid-task | the lease expires and the task goes back to the queue; no half-applied Studio edit, since the writer applies a scene in one task |
 | Two lessons look like copies | reserved ideas in the plan, used ideas recorded per lesson, a course sheet check at the end |
 | The owner edits a lesson in Studio during the run | Studio answers `interrupted_by_user`; that lesson stops as "needs you", the others go on |
 
-### 5.3 Plan B: one project per lesson on Studio beta.4
-If plan A fails in the spike and beta.4's "windowless projects" let the server work on a project without opening a
-window, each lesson becomes its own project again with no window cost. That needs the owner to install beta.4 first
-(it is waiting in the updater), then a check of what "windowless" really allows.
+### 5.3 Plan B (not needed)
+Plan A passed the spike (§9). Studio beta.4's "windowless projects" stay a possible later improvement, not a need.
 
 ---
 
@@ -295,3 +299,54 @@ window, each lesson becomes its own project again with no window cost. That need
 5. **Quality loop:** course sheet, notes → fix tasks, re-render, the time estimate from real runs.
 
 Each step ends with tests (the MCP test drives a whole course with a fake Studio) and a check in the real window.
+
+## 8. Build status
+
+| Step | State (2026-11-28) |
+|---|---|
+| 0 · git | done: first save point `85f5518` |
+| 1 · spike | **done** (§9): plan A works with lessons as top-level pages; headless worker locked down and working |
+| 2 · intake and records | **built, not shipped**: `server/src/courses/` (intake, store, batches), `shared/src/courses.ts` + `theme.ts`, API (`/api/bulk`, `/api/courses`, `/api/courses/scan`, `/api/batches`, `/api/voices`, `/api/themes`, `/api/pick-folders`), the desktop folder picker, the **Courses** screen (`web/src/screens/CoursesScreen.tsx`, `components/PicksEditor.tsx`). 10 tests in `server/test/courses.test.ts`. Checked in the browser on an isolated server. Not yet: reading PDF scripts (the team is told to save as .docx/.txt); a course's lessons don't run until step 3 |
+| 3 · queue and server runner | **built, not shipped**: `courses/engine.ts` (task list per course, leases, priorities with lesson affinity, the server's own steps, recovery after a restart), `courses/cards.ts` (cards + outputs), `courses/assemble.ts` (voice join with Studio's FFmpeg, frame words per lesson, the lesson page), `studio/writer.ts` (one Studio task at a time per project), MCP tools `flow_work`, `flow_work_submit`, `flow_work_try`, `flow_work_frame`, `flow_work_add_font`, `flow_work_decide`, `flow_work_fail`. Test: `server/test/bulk.test.ts` drives a whole two-lesson course over MCP with a stand-in Studio (incl. a review that sends a scene back, and no overlapping Studio tasks). **Change from §3.2:** a lesson's progress lives in its course record (tasks + lesson fields), not as a separate production: simpler, and the single-video flow stays untouched. Not yet: music bed, sound effects, pause/stop, the desktop worker manager and dashboard (step 4) |
+| 4–5 | not started |
+
+## 9. Spike results (2026-11-28, SYRA Studio 0.5.0-beta.3, this laptop)
+
+Test project: `C:\SYRA\Projects\SYRA Flow spike bulk course 202611281037` (two lessons, Windows TTS narration, a
+generated music bed). Script: driven through Flow's own `StudioClient` / `StudioSession`.
+
+| What | Result |
+|---|---|
+| `create_project` (opens 1 window) | 1.2 s |
+| `import_media` ×3 | 1.8 s |
+| `create_composition`, `write_file` (scene), `add_clip` | 0.1–0.9 s each; a composition grows to hold its clips |
+| Lesson as `compositions/l01.html` (sub-composition), `render(composition)` | **refused**: Studio's pre-render check treats it as a standalone page, rejects the `<template>` wrapper and can't resolve its relative paths (`L01-s01.html`, `../media/…`) |
+| Lesson as a top-level page `lesson-01.html` + scenes from `compositions/` | **works**: lint clean, renders alone; 12 s video, both scenes and sound in the file (checked frames at 3 s and 9 s, 1920×1080, 30 fps, 12.14 s) |
+| Render times, 12 s lesson | draft 44.6 s, high 38.8 s (mostly fixed start-up: real times for 5-minute lessons come from the first real course) |
+| Loudness | Studio normalises each render to −14.1 LUFS / −1.5 dBTP |
+| `duck_music` inside a lesson page | works: −12 dB, 4 dips under the voice |
+| `contact_sheet` of a lesson page | 4 frames in 3.3 s |
+| `transcribe` + `get_transcript` of a lesson's narration | works, large-v2 on GPU: 34.8 s for 11 s (includes loading the model) |
+| Lint across lessons | warns when two lessons use the same track number → tracks per lesson (§3.6) |
+| Headless worker: `claude -p --tools "" --permission-mode dontAsk --allowedTools mcp__syra-creative-flow__flow_status --no-session-persistence --output-format json` | works in 15 s: called Flow, and its attempt to call a Studio tool was **refused** (listed in `permission_denials`) |
+| Fish in a headless worker | the connector is available there as "claude.ai fish studio" (`claude mcp list`); a real voice call wasn't made (no credits spent in the spike) |
+
+Not covered: a real Fish voice, a 5-minute lesson's render time, several course projects open at once, a lesson with
+the full frame (intro/outro/overlay).
+
+## 10. First live course (2026-11-28, step 3)
+
+One Arabic course of one lesson (25 words), look "Flat vector", theme #F0468E / #2E86AB, voice Fatima (Fish), one
+headless Claude worker (Opus, `claude -p` locked to Flow's `flow_work…` tools + Fish's three voice tools), real SYRA
+Studio 0.5.0-beta.3, isolated Flow server. Result: **all 15 steps done first time, no retries**;
+`L01 الثقة.mp4` 1920×1080, 19.52 s (planned 19.48: 5 s intro + 10.47 s narration + 4 s outro), sound, the SYRA mark on
+every frame, Arabic right-to-left, Studio's transcription word-for-word with the script; 231 Fish credits.
+
+| Finding | Fixed |
+|---|---|
+| Studio's check wants `@font-face` inside every composition (the worker worked it out from Studio's message) | the server copies the rules Studio writes into `index.html` into every scene and frame piece |
+| The frame's labels were English on an Arabic course ("Lesson 1 of 1", "Course complete") | labels follow the course language (الدرس 1 من 12 · الدرس التالي · نهاية الكورس) |
+| A recap planned after the narration was squeezed to 5 ms | such a plan is refused with the reason; scenes must last ≥ 1 s within the narration |
+| GSAP transforms on SVG `<g>` render displaced (worker's finding) | the composition rules say so |
+| `flow_work_decide` reasons over 300 characters were refused | limit raised to 1,200 |
+| **Pace:** 38 min of one worker for a 10-second lesson (long thinking, 12 trial renders) | not changed: speed comes from more workers in parallel (step 4); choosing a faster model for scene work is a later option for the team |

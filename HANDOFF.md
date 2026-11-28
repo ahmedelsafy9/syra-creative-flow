@@ -27,6 +27,9 @@ SYRA Creative Flow itself:
 2. `docs/product-vision.md`: the owner's brief. Non-negotiables: simple UI, one Director, reuse SYRA Studio, never
    rebuild its editor, timeline or renderer.
 3. `docs/02-claude-as-director.md`: **the current design** (the "no API keys" revision).
+   **`docs/03-bulk-production.md`: the major update in progress (2026-11-28)**: whole courses from folders of
+   scripts, five at a time, run by the team on production PCs (Claude Ultra, paid Fish: no usage or credit limits to
+   design around). Its §8 says what is built, §9 holds the Studio spike's results.
 4. `product/README.md`: how to run, the MCP tools, tests, layout, safety.
 5. `docs/01-architecture.md`: the original architecture. Its event contract, module rationale, UX spec and Studio
    integration still hold; its D1 (API-key Director) is replaced by doc 02.
@@ -93,8 +96,8 @@ Outside the repo:
   %APPDATA%\SYRA Studio\mcp-token Studio's MCP token (read at runtime, never copied)
 ```
 
-**Not a git repository.** Nothing is committed anywhere; the only safety net is the tar in `backups\`. Strongly
-suggest to the owner: `git init` and a first commit before the next big change (commit only with their OK).
+**Git since 2026-11-28** (first commit `85f5518`, owner's OK). `references\`, zips and `backups\` are ignored. Commit
+only when the owner asks.
 
 **Other Claude sessions work in this same folder** (e.g. one ran productions as Director and left the memory notes).
 Check file times before big edits, and don't stop dev servers you didn't start.

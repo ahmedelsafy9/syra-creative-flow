@@ -23,6 +23,13 @@ export interface Paths {
   studioTokenFile: string;
   /** The installed SYRA Studio app. */
   studioExe: string;
+  /** FFmpeg, for joining voice parts: SYRA Studio's own copy unless SYRA_FFMPEG says otherwise. */
+  ffmpeg?: string;
+}
+
+/** SYRA Studio ships FFmpeg and ffprobe beside each other in resources\runtime\ffmpeg. */
+export function studioFfmpeg(studioExe: string): string {
+  return join(dirname(studioExe), "resources", "runtime", "ffmpeg", process.platform === "win32" ? "ffmpeg.exe" : "ffmpeg");
 }
 
 /**
@@ -54,6 +61,7 @@ export function defaultPaths(): Paths {
     webDist: process.env.SYRA_FLOW_WEB ?? resolve(here, "../../../web/dist"),
     studioTokenFile: process.env.SYRA_STUDIO_TOKEN_FILE ?? join(appData, "SYRA Studio", "mcp-token"),
     studioExe: process.env.SYRA_STUDIO_EXE ?? join(localAppData, "Programs", "SYRA Studio", "SYRA Studio.exe"),
+    ffmpeg: process.env.SYRA_FFMPEG ?? studioFfmpeg(process.env.SYRA_STUDIO_EXE ?? join(localAppData, "Programs", "SYRA Studio", "SYRA Studio.exe")),
   };
 }
 

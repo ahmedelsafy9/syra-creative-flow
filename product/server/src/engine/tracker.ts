@@ -557,7 +557,7 @@ export class Tracker {
 }
 
 /** Downloads an https file (no local or private addresses, size-limited). Returns the extension it was saved with. */
-async function download(url: string, stem: string): Promise<string> {
+export async function download(url: string, stem: string): Promise<string> {
   let u: URL;
   try {
     u = new URL(url);

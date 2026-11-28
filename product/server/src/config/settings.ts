@@ -15,6 +15,14 @@ export const SettingsSchema = z.object({
   /** The person's own skills (their Claude skills, or added in the app) ticked for every new video. */
   enabledSkills: z.array(z.string()).default([]),
   port: z.number().int().default(4310),
+  /** Bulk production: where courses are kept (docs/03-bulk-production.md §3.2). */
+  coursesFolder: z.string().default("C:\\SYRA\\Courses"),
+  /** The voice list: narrators the team uses for courses (§3.8). */
+  voices: z
+    .array(z.object({ id: z.string(), name: z.string(), fishVoiceId: z.string(), note: z.string().optional() }))
+    .default([]),
+  /** Saved primary + secondary pairs (§3.7). */
+  themes: z.array(z.object({ name: z.string(), primary: z.string(), secondary: z.string() })).default([]),
 });
 export type Settings = z.infer<typeof SettingsSchema>;
 

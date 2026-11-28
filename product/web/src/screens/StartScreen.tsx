@@ -325,6 +325,11 @@ export function StartScreen() {
         <button type="button" className="btn primary big" disabled={!script.trim() || busy || !ready} onClick={() => void start()}>
           {source.kind === "live" ? "Prepare for Claude" : "Start production"}
         </button>
+        {source.kind === "live" && (
+          <a className="btn quiet" href="#/courses">
+            Making a whole course? Start from a folder of scripts
+          </a>
+        )}
         <span className="hint">
           {notReady ??
             (!script.trim()

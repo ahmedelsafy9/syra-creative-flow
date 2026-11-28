@@ -1,0 +1,118 @@
+// Making a batch from the New batch screen (docs/03-bulk-production.md §3.1–3.2): every course folder is read again
+// on the server (paths from the app are never trusted as they are), the confirmed lesson order is applied, the picks
+// are checked against the voice list and the theme rules, and each course gets its folder under C:\SYRA\Courses.
+
+import { basename } from "node:path";
+import { z } from "zod";
+import { normalizeHex, type Batch, type Course, type CourseLesson, type CoursePicks, type NewBatchRequest, type SavedVoice } from "@syra-flow/shared";
+import { readScript, scanCourse } from "./intake.ts";
+import type { CourseStore } from "./store.ts";
+
+export class BatchError extends Error {}
+
+const Hex = z.string().refine((v) => !!normalizeHex(v), "Use a colour code like #F0468E.").transform((v) => normalizeHex(v)!);
+
+export const PicksSchema = z.object({
+  lookId: z.string().trim().min(1, "Choose a style.").max(120),
+  lookName: z.string().max(120).optional(),
+  voiceId: z.string().trim().min(1, "Choose a voice.").max(80),
+  voiceName: z.string().max(120).optional(),
+  theme: z.object({ primary: Hex, secondary: Hex, name: z.string().max(60).optional() }),
+  directionPrompt: z.string().trim().max(4000).optional(),
+  skills: z.array(z.string().max(64)).max(60).optional(),
+});
+
+export const NewBatchSchema = z.object({
+  title: z.string().trim().max(100).optional(),
+  courses: z
+    .array(
+      z.object({
+        folder: z.string().trim().min(1).max(1000),
+        title: z.string().trim().min(1, "Give every course a title.").max(120),
+        lessonFiles: z.array(z.string().max(1000)).min(1, "A course needs at least one lesson.").max(80),
+        picks: PicksSchema.optional(),
+      }),
+    )
+    .min(1, "Add at least one course folder.")
+    .max(20),
+  picks: PicksSchema.optional(),
+});
+
+export interface BatchDeps {
+  courses: CourseStore;
+  voices: () => SavedVoice[];
+  now?: () => Date;
+}
+
+/** Creates the batch and its courses; returns the batch. Nothing is spent and nothing runs yet. */
+export async function createBatch(deps: BatchDeps, body: unknown): Promise<Batch> {
+  const req = NewBatchSchema.parse(body) as NewBatchRequest;
+  const now = (deps.now ?? (() => new Date()))();
+  const stamp = now.toISOString().slice(0, 10).replace(/-/g, "");
+  const batchId = `${stamp}-batch-${rand()}`;
+
+  // Check everything before writing anything, so a bad course doesn't leave half a batch.
+  const planned: { course: Course; texts: { lessons: string[]; overview?: string } }[] = [];
+  for (const c of req.courses) {
+    const picks = c.picks ?? req.picks;
+    if (!picks) throw new BatchError(`Choose a style, a voice and a theme for "${c.title}".`);
+    const voice = deps.voices().find((v) => v.id === picks.voiceId);
+    if (!voice) throw new BatchError(`The voice for "${c.title}" isn't in the voice list any more. Choose it again.`);
+    const scan = await scanCourse(c.folder);
+    if (scan.errors.length) throw new BatchError(`${c.title}: ${scan.errors[0]}`);
+    const byFile = new Map(scan.lessons.map((l) => [l.file.toLowerCase(), l]));
+    const lessons: CourseLesson[] = [];
+    const texts: string[] = [];
+    for (const file of c.lessonFiles) {
+      const l = byFile.get(file.toLowerCase());
+      if (!l) throw new BatchError(`${c.title}: ${basename(file)} isn't a lesson script in ${c.folder}.`);
+      if (lessons.some((x) => x.sourceFile.toLowerCase() === l.file.toLowerCase())) throw new BatchError(`${c.title}: ${basename(file)} is listed twice.`);
+      const n = lessons.length + 1;
+      const code = `L${String(n).padStart(2, "0")}`;
+      texts.push(await readScript(l.file));
+      lessons.push({ n, code, title: l.title, scriptFile: `scripts/${code}.txt`, sourceFile: l.file, words: l.words, language: l.language, state: "waiting" });
+    }
+    const overviewText = scan.overview ? await readScript(scan.overview.file).catch(() => undefined) : undefined;
+    const id = `${stamp}-${slug(c.title)}-${rand()}`;
+    const full: CoursePicks = { ...picks, voiceName: voice.name };
+    planned.push({
+      course: {
+        id,
+        batchId,
+        title: c.title,
+        folder: scan.folder,
+        language: scan.language,
+        ...(scan.overview && overviewText !== undefined ? { overview: { file: scan.overview.file, words: scan.overview.words, textFile: "overview.txt" } } : {}),
+        lessons,
+        picks: full,
+        status: "queued",
+        createdAt: now.toISOString(),
+        updatedAt: now.toISOString(),
+      },
+      texts: { lessons: texts, overview: overviewText },
+    });
+  }
+
+  for (const p of planned) await deps.courses.create(p.course, p.texts);
+  const batch: Batch = {
+    id: batchId,
+    title: req.title?.trim() || (planned.length === 1 ? planned[0]!.course.title : `${planned.length} courses · ${now.toISOString().slice(0, 10)}`),
+    courseIds: planned.map((p) => p.course.id),
+    createdAt: now.toISOString(),
+  };
+  await deps.courses.addBatch(batch);
+  return batch;
+}
+
+function rand(): string {
+  return Math.random().toString(36).slice(2, 6);
+}
+
+function slug(title: string): string {
+  return title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 24) || "course";
+}
+
+/** A Fish Audio voice id from a fish.audio link or the bare id (32 hex characters). */
+export function fishVoiceIdFrom(input: string): string | undefined {
+  return input.trim().match(/(?:^|[/=])([0-9a-f]{32})(?:$|[/?#&])/i)?.[1]?.toLowerCase() ?? input.trim().match(/^[0-9a-f]{32}$/i)?.[0]?.toLowerCase();
+}

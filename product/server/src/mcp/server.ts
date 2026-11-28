@@ -6,6 +6,7 @@ import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { z } from "zod";
 import type { App } from "../app.ts";
+import { WorkError, type Image, type WorkResult } from "../courses/engine.ts";
 import { FlowError } from "../engine/tracker.ts";
 
 const INSTRUCTIONS = `SYRA Creative Flow makes videos from scripts, and you are its Director. The person watches each production live in the SYRA Creative Flow app (give them the link flow_start returns) and answers your questions there or in the chat.
@@ -17,7 +18,9 @@ At the start of a chat, read the Director's charter once: flow_skill(id "directo
 - Questions: flow_ask, then tell the person in the chat too, then flow_wait. If they answer in the chat, flow_answer.
 - If flow_next says paused, stopped or waiting for the person, do exactly that; flow_wait resumes when they act in the app.
 - If a task can't be done, flow_fail with the reason. Never spend credits (Flow, Fish) beyond what the person approved.
-- No API keys are used anywhere; never ask the person for one. A new chat continues a production with flow_status and flow_next.`;
+- No API keys are used anywhere; never ask the person for one. A new chat continues a production with flow_status and flow_next.
+
+Bulk production (whole courses): when told you are a SYRA Creative Flow worker, loop flow_work → do the card → flow_work_submit (it returns your next card) until flow_work says no course is running. Workers never ask and never wait for a person.`;
 
 const ok = (value: unknown) => ({ content: [{ type: "text" as const, text: typeof value === "string" ? value : JSON.stringify(value, null, 1) }] });
 
@@ -207,6 +210,78 @@ function build(app: App): McpServer {
     "flow_answer",
     { title: "Record an answer from the chat", description: "The person answered an open question in the chat: record their choice (an option id) and any note.", inputSchema: { productionId: pid, approvalId: z.string(), choice: z.string(), note: z.string().max(4000).optional() } },
     (a) => guard(app, a.productionId, async () => (await t.answer(a.productionId, a.approvalId, a.choice, a.note), "Recorded.")),
+  );
+
+  // ---------------------------------------------------------------- bulk production workers (docs/03 §3.3)
+
+  const work = (label: string, fn: () => Promise<{ text: unknown; images?: Image[] }>) =>
+    fn().then(
+      (r) => ({ content: [{ type: "text" as const, text: typeof r.text === "string" ? r.text : JSON.stringify(r.text, null, 1) }, ...(r.images ?? []).map((i) => ({ type: "image" as const, data: i.data, mimeType: i.mimeType }))] }),
+      (e) => {
+        if (!(e instanceof WorkError) && !(e instanceof FlowError)) console.error(`[mcp] ${label}`, e);
+        return { content: [{ type: "text" as const, text: e instanceof WorkError || e instanceof FlowError ? e.message : `SYRA Creative Flow couldn't do that: ${(e as Error).message}` }], isError: true };
+      },
+    );
+  const cardText = (r: WorkResult) => (r.kind === "card" ? r.card : r.message);
+  const cardImages = (r: WorkResult) => (r.kind === "card" ? r.images : []);
+  const worker = z.string().max(60).default("worker").describe("Your worker name, the same on every call (e.g. worker-2)");
+  const taskRef = { taskId: z.string().min(3), lease: z.string().min(4) };
+
+  server.registerTool(
+    "flow_work",
+    {
+      title: "Bulk: next task",
+      description: "Bulk production: the next task card for you as a worker (a course plan, a frame, a narration, scenes, a scene, a review), with its taskId and lease. Waits up to ~40 s for one; 'Nothing for Claude right now' means call again; 'No course is running' means stop.",
+      inputSchema: { worker },
+    },
+    (a) => work("flow_work", async () => {
+      const r = await app.engine.work(a.worker);
+      return { text: cardText(r), images: cardImages(r) };
+    }),
+  );
+
+  server.registerTool(
+    "flow_work_submit",
+    { title: "Bulk: hand in a task", description: "Hand in a bulk task's output (shaped as its card's Submit). A wrong output is refused with the reason. Returns what was accepted and your next card.", inputSchema: { ...taskRef, output: z.record(z.string(), z.unknown()), worker } },
+    (a) =>
+      work("flow_work_submit", async () => {
+        const r = await app.engine.submit(a.taskId, a.lease, a.output, a.worker);
+        return { text: `${r.accepted}\n\n---\n${cardText(r.next)}`, images: [...r.images, ...cardImages(r.next)] };
+      }),
+  );
+
+  server.registerTool(
+    "flow_work_try",
+    { title: "Bulk: try a scene or the frame", description: "Write a scene (or the course frame) into SYRA Studio and get a frame back, without handing it in. Same output as the submit.", inputSchema: { ...taskRef, output: z.record(z.string(), z.unknown()) } },
+    (a) =>
+      work("flow_work_try", async () => {
+        const r = await app.engine.preview(a.taskId, a.lease, a.output);
+        return { text: r.checked, images: r.images };
+      }),
+  );
+
+  server.registerTool(
+    "flow_work_frame",
+    { title: "Bulk: see a frame", description: "A frame of your task's scene, the course intro, or the lesson, at `time` seconds.", inputSchema: { ...taskRef, time: z.number().min(0) } },
+    (a) => work("flow_work_frame", async () => ({ text: `Frame at ${a.time} s.`, images: [await app.engine.frame(a.taskId, a.lease, a.time)] })),
+  );
+
+  server.registerTool(
+    "flow_work_add_font",
+    { title: "Bulk: add a font", description: "Add a Google Font (its family name) to the course's SYRA Studio project before using it.", inputSchema: { ...taskRef, family: z.string().min(2).max(80) } },
+    (a) => work("flow_work_add_font", async () => ({ text: await app.engine.addFont(a.taskId, a.lease, a.family) })),
+  );
+
+  server.registerTool(
+    "flow_work_decide",
+    { title: "Bulk: record a decision", description: "Record a real creative choice you made alone (kept with the course).", inputSchema: { ...taskRef, topic: z.string().min(2).max(60), choice: z.string().min(2).max(300), reason: z.string().min(5).max(1200) } },
+    (a) => work("flow_work_decide", async () => ({ text: await app.engine.decide(a.taskId, a.lease, a) })),
+  );
+
+  server.registerTool(
+    "flow_work_fail",
+    { title: "Bulk: a task can't be done", description: "Say why a bulk task can't be done. It goes back to the queue (another try), and after three tries the lesson waits for the team.", inputSchema: { ...taskRef, message: z.string().min(3).max(400) } },
+    (a) => work("flow_work_fail", async () => ({ text: await app.engine.fail(a.taskId, a.lease, a.message) })),
   );
 
   server.registerPrompt(

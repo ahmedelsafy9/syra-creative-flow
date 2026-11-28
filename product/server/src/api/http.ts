@@ -141,6 +141,31 @@ async function handle(app: App, req: IncomingMessage, res: ServerResponse) {
     return sendFile(file, "image/jpeg", req, res, "max-age=86400");
   }
 
+  // Bulk production (docs/03-bulk-production.md).
+  if (method === "GET" && a === "bulk" && !id) return json(res, app.bulkOptions());
+  if (method === "POST" && a === "pick-folders" && !id) {
+    if (!app.pickFolders) throw new HttpError(501, "Choosing a folder needs the desktop app. Paste the folder's path instead.");
+    return json(res, { folders: await app.pickFolders() });
+  }
+  if (a === "courses") {
+    if (method === "GET" && !id) return json(res, app.coursesView());
+    if (method === "POST" && id === "scan" && !b) return json(res, { courses: await app.scanCourses(await body(req)) });
+    if (method === "GET" && id && !b) {
+      const course = app.courses.get(id);
+      if (!course) throw new HttpError(404, "There is no course with that id.");
+      return json(res, course);
+    }
+  }
+  if (method === "POST" && a === "batches" && !id) return json(res, { batch: await app.createBatch(await body(req)) }, 201);
+  if (a === "voices") {
+    if (method === "POST" && !id) return json(res, await app.addVoice(await body(req)), 201);
+    if (method === "DELETE" && id && !b) return (await app.removeVoice(id), json(res, { ok: true }));
+  }
+  if (a === "themes") {
+    if (method === "POST" && !id) return json(res, await app.saveTheme(await body(req)), 201);
+    if (method === "DELETE" && id && !b) return (await app.removeTheme(id), json(res, { ok: true }));
+  }
+
   if (a === "productions") {
     if (!id) {
       if (method === "GET") return json(res, app.store.summaries());

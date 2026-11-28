@@ -6,9 +6,17 @@ import { existsSync, readFileSync } from "node:fs";
 import { cp, mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { z } from "zod";
-import type { NewProductionRequest } from "@syra-flow/shared";
+import { normalizeHex, type NewProductionRequest, type SavedTheme, type SavedVoice } from "@syra-flow/shared";
 import type { Paths } from "./config/paths.ts";
 import { SettingsSchema, SettingsStore, type Settings } from "./config/settings.ts";
+import { studioFfmpeg } from "./config/paths.ts";
+import { joinVoice, probeSeconds } from "./courses/assemble.ts";
+import { BatchError, createBatch, fishVoiceIdFrom } from "./courses/batches.ts";
+import { CourseEngine, type EngineDeps } from "./courses/engine.ts";
+import { scanFolders } from "./courses/intake.ts";
+import { CourseStore } from "./courses/store.ts";
+import { download } from "./engine/tracker.ts";
+import { StudioWriter } from "./studio/writer.ts";
 import { Tracker } from "./engine/tracker.ts";
 import { SAMPLE_SCRIPTS } from "./samples.ts";
 import { SkillCatalog } from "./skills/catalog.ts";
@@ -28,9 +36,21 @@ const AddSkill = z.object({
 /** Claude counts as connected when it called within this long. */
 const PRESENT_MS = 5 * 60_000;
 
+const AddVoice = z.object({
+  name: z.string().trim().min(1, "Give the voice a name.").max(60),
+  fish: z.string().trim().min(1, "Paste the voice's Fish Audio link or id.").max(300),
+  note: z.string().trim().max(200).optional(),
+});
+const HexColor = z.string().refine((v) => !!normalizeHex(v), "Use a colour code like #F0468E.").transform((v) => normalizeHex(v)!);
+const SaveTheme = z.object({ name: z.string().trim().min(1, "Give the theme a name.").max(60), primary: HexColor, secondary: HexColor });
+
 export interface AppOptions {
   paths: Paths;
   studio?: StudioClient;
+  /** The desktop app's native folder picker; absent in a browser-only run. */
+  pickFolders?: () => Promise<string[]>;
+  /** Tests replace the engine's file work (joining voice, probing, downloading). */
+  engine?: Partial<Pick<EngineDeps, "joinVoice" | "probe" | "download" | "logoFile">>;
 }
 
 export class App {
@@ -41,16 +61,38 @@ export class App {
   readonly skills: SkillCatalog;
   readonly skillManager: SkillManager;
   readonly tracker: Tracker;
+  readonly courses: CourseStore;
+  readonly writer: StudioWriter;
+  readonly engine: CourseEngine;
+  readonly pickFolders?: () => Promise<string[]>;
   private mcpToken = "";
 
   constructor(o: AppOptions) {
     this.paths = o.paths;
+    this.pickFolders = o.pickFolders;
     this.settings = new SettingsStore(o.paths.dataDir);
     this.store = new ProductionStore(() => this.settings.get().productionsFolder);
+    this.courses = new CourseStore(() => this.settings.get().coursesFolder);
     this.studio = o.studio ?? new StudioClient(o.paths.studioTokenFile);
     this.skills = new SkillCatalog([o.paths.skillsDir, o.paths.userSkillsDir, o.paths.claudeSkillsDir], () => ({ disabled: this.settings.get().disabledSkills, enabled: this.settings.get().enabledSkills }));
     this.skillManager = new SkillManager(this.skills);
     this.tracker = new Tracker({ store: this.store, skills: this.skills, studio: this.studio, settings: () => this.settings.get(), paths: this.paths });
+    this.writer = new StudioWriter(this.studio);
+    const ffmpeg = o.paths.ffmpeg ?? studioFfmpeg(o.paths.studioExe);
+    // The SYRA mark on every lesson: the app's own logo (built into web/dist; in development, web/public).
+    const logo = [join(o.paths.webDist, "logo.png"), join(o.paths.webDist, "..", "public", "logo.png")].find((f) => existsSync(f)) ?? join(o.paths.webDist, "logo.png");
+    this.engine = new CourseEngine({
+      courses: this.courses,
+      studio: this.studio,
+      writer: this.writer,
+      skills: this.skills,
+      settings: () => this.settings.get(),
+      paths: this.paths,
+      joinVoice: o.engine?.joinVoice ?? ((parts, out) => joinVoice(ffmpeg, parts, out)),
+      probe: o.engine?.probe ?? ((file) => probeSeconds(ffmpeg, file)),
+      download: o.engine?.download ?? download,
+      logoFile: o.engine?.logoFile ?? logo,
+    });
   }
 
   async init(): Promise<void> {
@@ -59,6 +101,7 @@ export class App {
     await this.settings.load();
     await this.skills.load();
     await this.store.loadAll();
+    await this.courses.loadAll();
     const file = join(this.paths.dataDir, "mcp-token");
     try {
       this.mcpToken = (await readFile(file, "utf8")).trim();
@@ -251,5 +294,64 @@ export class App {
   /** From the app: a production prepared for Claude to claim. */
   createProduction(req: NewProductionRequest): Promise<string> {
     return this.tracker.prepare(req);
+  }
+
+  // ---------------------------------------------------------------- bulk production (docs/03-bulk-production.md)
+
+  /** Reads course folders (only reads) and says what each holds. */
+  scanCourses(body: unknown) {
+    const { folders } = z.object({ folders: z.array(z.string().trim().min(1).max(1000)).min(1, "Add a folder first.").max(40) }).parse(body);
+    return scanFolders(folders);
+  }
+
+  /** Creates a batch of courses from the New batch screen. */
+  async createBatch(body: unknown) {
+    try {
+      const batch = await createBatch({ courses: this.courses, voices: () => this.settings.get().voices }, body);
+      this.engine.kick(); // its courses start now
+      return batch;
+    } catch (e) {
+      if (e instanceof BatchError) throw new z.ZodError([{ code: "custom", path: [], message: e.message, input: undefined }]);
+      throw e;
+    }
+  }
+
+  coursesView() {
+    return { batches: this.courses.allBatches(), courses: this.courses.summaries() };
+  }
+
+  /** The bulk screen's choices: the voice list and saved themes (looks come with /api/options). */
+  bulkOptions() {
+    const s = this.settings.get();
+    return { voices: s.voices, themes: s.themes, canPickFolders: !!this.pickFolders, coursesFolder: s.coursesFolder };
+  }
+
+  async addVoice(body: unknown): Promise<SavedVoice> {
+    const v = AddVoice.parse(body);
+    const fishVoiceId = fishVoiceIdFrom(v.fish);
+    if (!fishVoiceId) throw new z.ZodError([{ code: "custom", path: ["fish"], message: "That isn't a Fish Audio voice link or id (it has 32 letters and digits).", input: v.fish }]);
+    const voices = this.settings.get().voices;
+    if (voices.some((x) => x.fishVoiceId === fishVoiceId)) throw new z.ZodError([{ code: "custom", path: ["fish"], message: "That voice is already in the list.", input: v.fish }]);
+    const base = v.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 30) || "voice";
+    let id = base;
+    for (let i = 2; voices.some((x) => x.id === id); i++) id = `${base}-${i}`;
+    const voice: SavedVoice = { id, name: v.name, fishVoiceId, ...(v.note ? { note: v.note } : {}) };
+    await this.settings.update({ voices: [...voices, voice] });
+    return voice;
+  }
+
+  async removeVoice(id: string): Promise<void> {
+    await this.settings.update({ voices: this.settings.get().voices.filter((v) => v.id !== id) });
+  }
+
+  async saveTheme(body: unknown): Promise<SavedTheme> {
+    const t = SaveTheme.parse(body);
+    const others = this.settings.get().themes.filter((x) => x.name.toLowerCase() !== t.name.toLowerCase());
+    await this.settings.update({ themes: [...others, t] });
+    return t;
+  }
+
+  async removeTheme(name: string): Promise<void> {
+    await this.settings.update({ themes: this.settings.get().themes.filter((t) => t.name !== name) });
   }
 }

@@ -1,7 +1,8 @@
-import { BookOpen, Plus, Settings as SettingsIcon } from "lucide-react";
+import { BookOpen, Layers, Plus, Settings as SettingsIcon } from "lucide-react";
 import { BrandMark } from "../components/bits.tsx";
 import { SimulationBar } from "../components/SimulationBar.tsx";
 import { useRoute, useSource } from "../data/hooks.ts";
+import { CoursesScreen } from "../screens/CoursesScreen.tsx";
 import { ProductionScreen } from "../screens/ProductionScreen.tsx";
 import { SettingsScreen } from "../screens/SettingsScreen.tsx";
 import { SkillsScreen } from "../screens/SkillsScreen.tsx";
@@ -25,6 +26,10 @@ export function App() {
             <Plus /> <span className="hide-s">New production</span>
           </a>
         )}
+        <a className="btn quiet" href="#/courses" aria-label="Courses" aria-current={route.name === "courses" ? "page" : undefined}>
+          <Layers />
+          <span className="hide-s">Courses</span>
+        </a>
         <a className="btn quiet" href="#/skills" aria-label="Skills" aria-current={route.name === "skills" ? "page" : undefined}>
           <BookOpen />
           <span className="hide-s">Skills</span>
@@ -36,6 +41,7 @@ export function App() {
       </header>
       {route.name === "start" && <StartScreen />}
       {route.name === "production" && <ProductionScreen key={route.id} id={route.id} />}
+      {route.name === "courses" && <CoursesScreen />}
       {route.name === "settings" && <SettingsScreen />}
       {route.name === "skills" && <SkillsScreen />}
       {source.simulation && <SimulationBar productionId={route.name === "production" ? route.id : undefined} />}
