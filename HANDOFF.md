@@ -80,6 +80,13 @@ now takes a complete-WAV `.tmp`, and never the same narration twice); AI Studio 
   ahmedelsafy9/syra-creative-flow`. App side: `desktop/src/updates.ts` (electron-updater), `/api/update`,
   `web/src/components/UpdateBar.tsx`; owner installs the first published release by hand once. The experiment
   server was stopped from outside (lessons 7–10 unfinished); restart with `node flowlive3/run.mjs`.
+- **~20:15, publishing works end to end.** Every push to `main` → GitHub Actions (private repo) checks, tests, builds
+  `SYRA-Creative-Flow-Setup-0.2.<run>.exe` with `--publish never`, then uploads the installer, its block map and
+  `latest.yml` to a draft in the public releases repo, checks all three, and publishes it (electron-builder's own
+  upload raced and broke v0.2.2, which is missing latest.yml; leave it or delete it). Secret `RELEASES_TOKEN` =
+  fine-grained PAT, Contents R/W on the releases repo only, **expires in about a year**. The owner's PC runs the
+  published 0.2.3 (installed from the release page; its update check reached GitHub). The app icon is the logo
+  (small sizes use a closer crop, `desktop/build/icon.ico`, `tray.png`).
 - When both courses are done: check each video (length, frames), the resource log, and report to the owner: time per
   lesson, PC resources, problems; then stop the server and the resource sampler (PowerShell `sample.ps1`).
 
