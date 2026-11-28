@@ -143,7 +143,8 @@ function show() {
     minHeight: 600,
     title: "SYRA Creative Flow",
     backgroundColor: "#07030b",
-    icon: join(iconDir, "icon.png"),
+    // The .ico has a sharp image for every size Windows shows (title bar, taskbar, Alt+Tab).
+    icon: join(iconDir, process.platform === "win32" ? "icon.ico" : "icon.png"),
     autoHideMenuBar: true,
     show: false,
     webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: true },

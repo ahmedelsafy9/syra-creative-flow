@@ -72,6 +72,14 @@ now takes a complete-WAV `.tmp`, and never the same narration twice); AI Studio 
   (next step 2, `--strict-mcp-config`).
 - **18:10, installed again at the owner's word:** the app now has the course page and the review fix (checked in the
   bundle: the task is marked done before the answer applies). Status, Studio, MCP 200 and the 4 productions all OK.
+- **~18:30, GitHub + auto-update:** code pushed to **private** `ahmedelsafy9/syra-creative-flow` (commit 939e47b);
+  installers go to **public** `ahmedelsafy9/syra-creative-flow-releases` (README = install page).
+  `.github/workflows/release.yml` builds 0.2.<run> on every push to main and publishes with secret `RELEASES_TOKEN`
+  (fine-grained PAT, Contents R/W on the releases repo). **At hand-off the secret was NOT found** (API: 0 secrets), so
+  the first run (46165484036) will fail at "publish": owner re-adds the secret, then `gh run rerun 46165484036 -R
+  ahmedelsafy9/syra-creative-flow`. App side: `desktop/src/updates.ts` (electron-updater), `/api/update`,
+  `web/src/components/UpdateBar.tsx`; owner installs the first published release by hand once. The experiment
+  server was stopped from outside (lessons 7–10 unfinished); restart with `node flowlive3/run.mjs`.
 - When both courses are done: check each video (length, frames), the resource log, and report to the owner: time per
   lesson, PC resources, problems; then stop the server and the resource sampler (PowerShell `sample.ps1`).
 

@@ -283,7 +283,8 @@ describe("a whole course, the way a worker makes it", () => {
     expect(studio.calls.filter((c) => c.name === "create_project")).toHaveLength(1);
     expect(studio.overlaps).toEqual([]);
     // Each lesson rendered alone as its own page, with the narration after the intro.
-    expect(studio.calls.filter((c) => c.name === "render").map((c) => c.args.composition)).toEqual(["lesson-01.html", "lesson-02.html"]);
+    // (Either may render first: lesson 1 is checked twice, so lesson 2 can be ready before it.)
+    expect(studio.calls.filter((c) => c.name === "render").map((c) => c.args.composition).sort()).toEqual(["lesson-01.html", "lesson-02.html"]);
     const page = studio.files.get("lesson-02.html")!;
     expect(page).toMatch(/id="L02-voice" src="media\/L02-voice\.wav" data-start="4"/);
     expect(page).toMatch(/data-composition-src="compositions\/L02-s02\.html"/);
