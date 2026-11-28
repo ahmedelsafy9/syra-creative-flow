@@ -1,0 +1,35 @@
+# The Windows installer: npm run package (in product/desktop). Output in desktop/release.
+appId: com.syra.creativeflow
+productName: SYRA Creative Flow
+executableName: SYRA Creative Flow
+directories:
+  output: release
+  buildResources: build
+# Everything the app runs is bundled into dist/main.mjs; no node_modules ship.
+files:
+  - dist/**
+  - package.json
+  - "!dist/**/*.map"
+npmRebuild: false
+extraResources:
+  - from: ../skills
+    to: skills
+  - from: ../web/dist
+    to: web
+  - from: build
+    to: icons
+    filter: ["icon.png", "tray.png"]
+win:
+  target: nsis
+  icon: build/icon.ico
+nsis:
+  oneClick: true
+  perMachine: false
+  createDesktopShortcut: always
+  createStartMenuShortcut: true
+  shortcutName: SYRA Creative Flow
+  runAfterFinish: true
+  deleteAppDataOnUninstall: false
+# The install folder (%LOCALAPPDATA%\Programs\<name>) comes from the package name: give it the product's.
+extraMetadata:
+  name: SYRA Creative Flow

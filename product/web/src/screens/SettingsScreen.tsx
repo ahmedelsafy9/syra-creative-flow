@@ -1,0 +1,162 @@
+import { useEffect, useState } from "react";
+import { Copy } from "lucide-react";
+import { useToast } from "../components/bits.tsx";
+import { timeAgo, useMeta, useSource } from "../data/hooks.ts";
+
+interface SettingsView {
+  settings: { productionsFolder: string; approvals: "guided" | "autopilot"; voiceRoute: "fish" | "ai-studio" | "own"; disabledSkills: string[] };
+  connectCommand: string;
+  directorSeenAt: string | null;
+  skills: { id: string; title: string; description: string; category: string; version: string; on: boolean }[];
+  skillProblems: { folder: string; problem: string }[];
+}
+
+/** In the prototype (simulation) Settings shows the same page with sample data and saves nothing. */
+const SAMPLE: SettingsView = {
+  settings: { productionsFolder: "C:\\SYRA\\Productions", approvals: "guided", voiceRoute: "fish", disabledSkills: [] },
+  connectCommand: 'claude mcp add --scope user --transport http syra-creative-flow http://127.0.0.1:4310/mcp --header "Authorization: Bearer …"',
+  directorSeenAt: null,
+  skills: [],
+  skillProblems: [],
+};
+
+const HELPERS = [
+  { name: "SYRA Studio", what: "Builds, previews and renders the video. Its own MCP server; open SYRA Studio first." },
+  { name: "Fish Audio connector", what: "Narration voices, on your Fish Audio plan. Add it in Claude's connectors." },
+  { name: "Google Flow (google-flow MCP)", what: "Stills and clips when a scene needs them, on your Flow credits, in its own Chrome window." },
+  { name: "Claude in Chrome", what: "Anything that has no MCP, such as Google AI Studio's speech generator." },
+];
+
+export function SettingsScreen() {
+  const source = useSource();
+  const { status } = useMeta();
+  const live = source.kind === "live";
+  const [view, setView] = useState<SettingsView | null>(live ? null : SAMPLE);
+  const [error, setError] = useState<string | null>(null);
+  const [toast, notify] = useToast();
+
+  useEffect(() => {
+    if (!live) return;
+    fetch("/api/settings")
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error("The Flow Server isn't running."))))
+      .then(setView)
+      .catch((e: Error) => setError(e.message));
+  }, [live]);
+
+  async function save(patch: Partial<SettingsView["settings"]>) {
+    if (!view) return;
+    setView({ ...view, settings: { ...view.settings, ...patch } });
+    if (!live) return;
+    const r = await fetch("/api/settings", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(patch) });
+    notify(r.ok ? "Saved." : (((await r.json().catch(() => ({}))) as { error?: string }).error ?? "That wasn't saved."));
+  }
+
+  const copy = (text: string) => navigator.clipboard.writeText(text).then(() => notify("Copied."), () => notify("Couldn't copy: select the text and copy it."));
+
+  if (error) {
+    return (
+      <main className="settings">
+        <h1>Settings</h1>
+        <p className="lede">{error} Start it with npm run dev in the product folder.</p>
+      </main>
+    );
+  }
+  if (!view) return <main className="settings"><p className="lede">Loading…</p></main>;
+  const s = view.settings;
+
+  return (
+    <main className="settings">
+      <h1>Settings</h1>
+      <p className="lede">Claude is the Director. SYRA Creative Flow keeps the production, shows it to you, and hands Claude one task at a time. No API keys anywhere.</p>
+      {!live && <div className="notice">This is the prototype (simulation): changes here aren't saved.</div>}
+
+      <section>
+        <div>
+          <h2>Connect Claude</h2>
+          <p className="sub">Once per PC. Works for Claude Code and the Claude desktop app's Code tab.</p>
+        </div>
+        <div>
+          <div className="status-row">
+            <span className="k">Claude</span>
+            <span>{view.directorSeenAt ? `Connected · last call ${timeAgo(view.directorSeenAt)}` : "Not connected yet"}</span>
+          </div>
+          <div className="field" style={{ marginTop: 14 }}>
+            <label>Run this once in PowerShell</label>
+            <span style={{ display: "flex", gap: 6, alignItems: "flex-start" }}>
+              <code dir="ltr" style={{ background: "rgba(255, 255, 255, 0.07)", padding: "8px 10px", borderRadius: 8, fontSize: 12, overflowWrap: "anywhere", flex: 1 }}>{view.connectCommand}</code>
+              <button type="button" className="btn quiet small" aria-label="Copy command" onClick={() => void copy(view.connectCommand)}>
+                <Copy />
+              </button>
+            </span>
+            <span className="help">It adds SYRA Creative Flow to Claude as an MCP server on this PC (127.0.0.1 only). The token in it is a local password between Claude and this app, not an API key. Then open a new Claude chat, paste your script and say "make this video with SYRA Creative Flow".</span>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <div>
+          <h2>What Claude works with</h2>
+          <p className="sub">Your own accounts and apps, through their MCP servers or your browser.</p>
+        </div>
+        <div>
+          {HELPERS.map((h) => (
+            <div className="status-row" key={h.name}>
+              <span className="k">
+                <b style={{ fontWeight: 500 }}>{h.name}</b>
+                <span className="help" style={{ display: "block", fontSize: 12.5, color: "var(--mute)" }}>{h.what}</span>
+              </span>
+              {h.name === "SYRA Studio" && <span>{status.studio === "connected" ? `Open · ${status.studioVersion}` : "Not open"}</span>}
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section>
+        <div>
+          <h2>Productions</h2>
+        </div>
+        <div>
+          <div className="field">
+            <label htmlFor="voice">Narration</label>
+            <select id="voice" value={s.voiceRoute} onChange={(e) => void save({ voiceRoute: e.target.value as SettingsView["settings"]["voiceRoute"] })}>
+              <option value="fish">Fish Audio (connector)</option>
+              <option value="ai-studio">Google AI Studio (in the browser)</option>
+              <option value="own">My own recording</option>
+            </select>
+            <span className="help">The default; you can choose per production.</span>
+          </div>
+          <div className="field">
+            <label htmlFor="checks">Check with me</label>
+            <select id="checks" value={s.approvals} onChange={(e) => void save({ approvals: e.target.value as "guided" | "autopilot" })}>
+              <option value="guided">At the key moments</option>
+              <option value="autopilot">Only if stuck</option>
+            </select>
+            <span className="help">Either way, Claude asks before spending credits and before the final render.</span>
+          </div>
+          <div className="field">
+            <label>Productions folder</label>
+            <div style={{ fontSize: 14 }} dir="ltr">{s.productionsFolder}</div>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <div>
+          <h2>Skills</h2>
+          <p className="sub">The know-how Claude follows.</p>
+        </div>
+        <div>
+          <p style={{ margin: 0 }}>
+            {view.skills.length} skills installed. <a href="#/skills">Add, remove or choose skills</a>
+          </p>
+          {view.skillProblems.map((p) => (
+            <p key={p.folder} className="help" style={{ color: "var(--fail)" }}>
+              {p.folder}: {p.problem}
+            </p>
+          ))}
+        </div>
+      </section>
+      {toast}
+    </main>
+  );
+}

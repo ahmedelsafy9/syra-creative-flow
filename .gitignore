@@ -1,0 +1,16 @@
+# Read-only extracts and source archives (large, not ours to version)
+references/
+*.zip
+backups/
+
+# Build output and dependencies
+node_modules/
+dist/
+release/
+*.log
+
+# Secrets and machine-local settings
+.env
+.env.*
+.claude/settings.local.json
+mcp-token

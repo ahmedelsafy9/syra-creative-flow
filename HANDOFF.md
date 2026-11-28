@@ -1,0 +1,307 @@
+# SYRA Creative Flow — development handoff
+
+Last updated **2026-11-28** after three build sessions (27th: the product; 27th evening: desktop app and skills;
+28th: visual identity, look search, own-skills picker, direction prompt, voice review, data-folder fix). Give this file
+to a new session first: it is the shortest complete picture. Everything here was checked when written; verify anything
+marked *unverified* before relying on it.
+
+---
+
+## 1. What this is
+
+**SYRA Creative Flow** turns a script into a finished video. **Claude is the Director**: it runs in the owner's own
+Claude app, on their Claude plan, with **no API keys anywhere**. Claude connects to SYRA Creative Flow's **MCP server**
+and builds the video in **SYRA Studio** (the team's HyperFrames-based Electron editor) through Studio's own MCP server
+(`syra-studio`). Media comes from the owner's own services: the **Fish Audio connector** (voice), **google-flow MCP**
+(stills and clips), and **Claude in Chrome** (e.g. Google AI Studio voices).
+
+SYRA Creative Flow itself:
+- keeps each production as an event-sourced folder on disk;
+- hands Claude one **task card** at a time and checks every output;
+- shows everything live in its **desktop app** (Windows, "Orbit Glass" look), where the owner prepares videos,
+  picks the look, skills and direction, answers questions, listens to the voice, previews and approves.
+
+## 2. Read in this order
+
+1. This file.
+2. `docs/product-vision.md`: the owner's brief. Non-negotiables: simple UI, one Director, reuse SYRA Studio, never
+   rebuild its editor, timeline or renderer.
+3. `docs/02-claude-as-director.md`: **the current design** (the "no API keys" revision).
+4. `product/README.md`: how to run, the MCP tools, tests, layout, safety.
+5. `docs/01-architecture.md`: the original architecture. Its event contract, module rationale, UX spec and Studio
+   integration still hold; its D1 (API-key Director) is replaced by doc 02.
+6. `docs/00-audit.md`: SYRA Studio's 91 MCP tools (verified live) and answer shapes; lessons from Creative OS and
+   OpenMontage.
+7. The memory notes in `~/.claude/projects/E--Syra-Creative-Flow/memory/` (owner feedback from real productions).
+
+## 3. Where things are
+
+```
+E:\Syra Creative Flow\
+  HANDOFF.md                      this file
+  docs\                           vision, 00-audit, 01-architecture, 02-claude-as-director (+ HTML render of 00/01)
+    visual-directions.html        the six visual directions shown to the owner (self-contained; owner chose 4)
+    visual-directions-src\        its builder + template, and orbit-theme.mjs (the script that rethemed app.css once)
+  backups\                        product-before-desktop-and-skills-2026-11-27.tar (plain backup; no git)
+  references\                     read-only extracts: SYRA-Studio, SYRA-Styles, OpenMontage. NEVER modify.
+  .claude\launch.json             preview configs: flow-dev (server+app), flow-web (app only, Vite :5317), docs (:5420)
+  product\                        the app (npm workspaces, Node 24, TypeScript)
+    shared\src\                   contract shared by server and app: model.ts, events.ts, commands.ts, reducer.ts, derive.ts
+    server\src\
+      main.ts, run.ts, app.ts     startup (run.ts = startFlowServer, used by npm run dev AND the desktop app); App wires
+                                  settings, store, Studio client, skills, tracker, MCP token, uploads, data migration
+      config\paths.ts, settings.ts  data folder (C:\SYRA\Creative Flow), skill folders, settings schema
+      mcp\server.ts               the MCP server Claude connects to: 15 tools + prompt "produce" + instructions
+      engine\tracker.ts           the core: task cards, output checks, plan updates, assets, questions/waits, commands
+      engine\plan.ts              task kinds → stages, plan validation, expandScenes, withVoiceReview
+      director\cards.ts           the card text per task kind (HOW, which tools) + the production brief
+      director\outputs.ts         zod schemas: what flow_submit must contain per task kind
+      api\http.ts                 app API (REST + SSE), /mcp (token), local-only guards, file + thumbnail serving
+      store\                      productionStore.ts (events.jsonl = truth, production.json snapshot), atomic.ts
+      skills\catalog.ts           Skill Center: three sources (built-in, Claude, added), on/off defaults, cards' skills
+      skills\manage.ts            add (upload .md/.zip/.skill, or write in the app), change use, remove
+      studio\                     SYRA Studio MCP client (port scan, token, contract check), session lock, launcher
+      parked\api-key-director\    the earlier API-key Director: NOT built, reference only
+    server\test\                  units, api, skills, migrate, mcp (a whole production via a real MCP client), live\
+    web\src\                      React 19 + Vite 8
+      data\liveSource.ts          snapshot + SSE + commands (data\source.ts = the boundary; mock\ = /?simulation)
+      screens\                    Start, Production, Skills, Settings
+      components\                 DirectorPanel, StageList, VideoPanel, NeedsYou (the one "needs you" band),
+                                  BriefPanel, DetailsPanel, LookPicker (search + grid), bits.tsx (BrandMark,
+                                  TrackPlayer, AudioClip, Dialog, toast…)
+      styles\app.css              all styling; the "ORBIT GLASS" block at the end is the current look
+    web\public\                   logo.png (top bar), favicon.png
+    brand\                        logo-source.webp (the owner's original logo), logo-square.png (margin trimmed)
+    skills\                       the built-in skills (9)
+    desktop\                      the Windows app (Electron 45)
+      src\main.ts                 window, tray, single instance, log, show-another-server-then-take-over
+      scripts\bundle.mjs          esbuild: main + the whole server → dist\main.mjs (no node_modules ship)
+      electron-builder.yml        NSIS one-click per-user installer; extraResources: skills, web, icons
+      build\                      icon.ico/png, tray.png (cut from the logo). scripts\make-icon.py = OLD star icon, unused
+      release\                    build output: "SYRA Creative Flow Setup 0.1.0.exe" + win-unpacked\
+    scripts\dev.mjs               runs server + app together
+
+Outside the repo:
+  C:\SYRA\Creative Flow\          SYRA's data: settings.json, mcp-token (Claude's local password), skills\ (added in
+                                  the app; has reels-auto), uploads\, logs\flow.log. NOT in AppData: see §11.
+  C:\SYRA\Productions\<id>\       each production: events.jsonl, production.json, assets\, inbox\ (Claude's drop folder)
+  C:\SYRA\Projects\               SYRA Studio's projects (Studio decides this folder)
+  ~\.claude\skills\               the owner's Claude skills: read in place as SYRA skills (never written to)
+  ~\.claude.json                  Claude config: `syra-creative-flow` MCP registered at USER scope (token 0826…)
+  %LOCALAPPDATA%\Programs\SYRA Creative Flow\   the installed app
+  %APPDATA%\SYRA Creative Flow\   OLD data folder (migrated once) + electron\ (the app's browser cache)
+  %APPDATA%\SYRA Studio\mcp-token Studio's MCP token (read at runtime, never copied)
+```
+
+**Not a git repository.** Nothing is committed anywhere; the only safety net is the tar in `backups\`. Strongly
+suggest to the owner: `git init` and a first commit before the next big change (commit only with their OK).
+
+**Other Claude sessions work in this same folder** (e.g. one ran productions as Director and left the memory notes).
+Check file times before big edits, and don't stop dev servers you didn't start.
+
+## 4. Run, develop, ship
+
+```powershell
+cd "E:\Syra Creative Flow\product"
+npm install
+npm run dev          # Flow Server + MCP on http://127.0.0.1:4310 (/mcp), app (Vite) on http://127.0.0.1:5317
+npm test             # 30 tests (5 shared + 25 server)
+npm run typecheck    # all four workspaces
+npm run build        # the app into web/dist (served on :4310 and packaged into the desktop app)
+npm run test:live    # SYRA Studio must be open: connection, contract "0", tools, style library
+npm run app          # the desktop app from source (builds the app, bundles, starts Electron)
+npm run package      # builds the app AND the installer: desktop\release\SYRA Creative Flow Setup 0.1.0.exe
+```
+
+- **Shipping a change to the owner:** `npm run package`, then quit the installed app and run the installer from
+  `desktop\release`. It upgrades in place (settings, token, skills, productions stay) and reopens the app. Always ask
+  the owner first: it closes their window (unsaved text on the start screen is lost).
+- **The desktop app** runs the Flow Server inside Electron on port 4310 with the data in `C:\SYRA\Creative Flow`.
+  Closing the window hides it to the tray (the server keeps running for Claude); tray → Quit stops it; tray → Start
+  with Windows (packaged only). If something already answers `/api/status` on the port (e.g. `npm run dev`), the window
+  shows that one, and starts its own server ~10 s after the other stops.
+- **Testing without touching the owner's data:** set `SYRA_FLOW_DATA` to a temp folder (with a settings.json whose
+  `productionsFolder` is temp too) and `SYRA_FLOW_PORT=4399`. For Electron add `--user-data-dir=<temp>` (a second
+  instance) and `--remote-debugging-port=9333` to screenshot the window over CDP (`Page.captureScreenshot`).
+- **Browser pane:** `flow-web` runs Vite on :5317, proxying `/api` to whatever serves :4310 (usually the installed app,
+  i.e. the owner's real data: look, don't create productions there).
+- `tsx watch` restarts the server on changes and **holds files open**: stop it before renaming server files.
+
+## 5. How a production runs (the contract)
+
+1. The owner prepares a video in the app (**Prepare for Claude** → a `draft`) and tells Claude the sentence the app
+   shows, or gives Claude a script ("make this video with SYRA Creative Flow").
+2. Claude: `flow_skill("director")` once, then `flow_start(script, … skills, direction)` or `flow_status` +
+   `flow_claim(id)`.
+3. Loop: `flow_next` → a **task card** (goal, how, tools, the chosen skills inline, the `submit` schema, and the
+   production brief) → Claude works with the named tools → `flow_submit`, checked against `director/outputs.ts`
+   (a bad output is refused with the reason) → the next card. `flow_add_asset` registers files/URLs/text,
+   `flow_capture_frame` shows a Studio frame in the app, `flow_report` / `flow_decide` show activity and decisions.
+4. Questions: `flow_ask` → the app's "needs you" band; Claude waits with `flow_wait` (see §9.2: keep waits short);
+   a chat answer is recorded with `flow_answer`.
+5. The app's Pause, Stop, Try again and "Looks good, render it" are tracker commands Claude sees on its next call.
+6. Task kinds, planned by Claude in `analyze_script` and checked by `plan.ts`:
+   `analyze_script → creative_direction → voice → voice_review → studio_setup → transcribe_voice → plan_scenes →
+   build_scene×N → assemble → review → preview_gate → render` (+ optional `image`).
+   - `voice_review` is **added by the server** after every `voice` task; its submit is refused until the owner chose
+     "Sounds good, continue" (approval kind `voice`). "Record it again" needs a note; the card tells Claude to
+     re-record, register a new "Narration" and ask again. The app plays it with `TrackPlayer`.
+   - `plan_scenes` re-plans to exactly one `build_scene` per scene.
+   - `preview_gate` is mandatory; its submit is refused until the owner chose "render".
+   - Guided mode: `creative_direction` is refused until a `direction` question was answered.
+7. The brief carries the owner's **direction prompt** (`input.directionPrompt`, from the start screen's "Direction for
+   this video") with a rule that it outranks Claude's taste and skill defaults; the analyze_script and
+   creative_direction cards point at it. `instructions` (notes) still exists for "Change instructions" mid-production.
+8. Retries: a retryable `flow_fail` hands the task back once; then `waiting_for_user` until the owner presses Try again.
+
+## 6. Skills
+
+Three sources, read by `skills/catalog.ts` in this order (the first with a name wins):
+1. **built-in** — `product/skills` (packaged into the app). Always used as set on the Skills screen: on unless listed
+   in `settings.disabledSkills`. Not shown on the start screen.
+2. **claude** — the owner's Claude skills in `~/.claude/skills`, **read in place** (never copied or changed). Linked
+   folders and loose frontmatter accepted (an unquoted ": " in a description, descriptions over 1,024 characters are
+   shortened); the folder name is the id. A skill installed in Claude shows up by itself.
+3. **added** — uploaded (`SKILL.md`, `.zip`, `.skill`; zip-slip guarded, 300 MB / 5,000 files) or written in the app,
+   stored in `C:\SYRA\Creative Flow\skills`. Removable. Has `reels-auto` (copied from `Downloads\agent-skills`).
+
+- The **start screen's Skills row lists only the owner's own skills** (claude + added). They are ticked by default only
+  if in `settings.enabledSkills` (the "Every video" switch, `POST /api/skills/:id/default {on}`).
+- A production stores its choice in `input.skills` (built-ins that are on + the ticked own skills + always `director`).
+- Cards get the chosen skills whose `applies_to` names the task kind (`forKind(kind, chosen)`). Skills with no
+  `applies_to` ("whole video", which is every Claude skill) **come only with the first card** (`analyze_script`) and
+  are listed in the brief with a rule to follow them; a skill with extra files gets its folder path in the card.
+  See §9.3: this is too weak in practice.
+- Use choices for added skills (`manage.ts` `SKILL_USES`): whole video / writing and planning / look and voice /
+  building scenes / checking quality → `applies_to` task kinds.
+
+Built-in skills: `director` (always; the charter), `script-analysis` (v1.2.0: analysis, planning, the task-kind
+table incl. voice_review), `creative-direction`, `voice-direction`, `egyptian-arabic-explainer`, `explainer-video`,
+`media-without-keys`, `hyperframes-motion-design`, `quality-control`.
+
+## 7. Visual identity: "Orbit Glass"
+
+Chosen by the owner from six directions (`docs/visual-directions.html`; references: Linear, Raycast, Runway, Spline,
+Krea, Egyptian geometry). Deep-space background with a fixed star field and nebula glows (`body::before`), glass panels
+(translucent surface, pink rim, blur), pink gradient primary buttons with glow, the Director as a glass panel with an
+orbit ring, dark everywhere (`color-scheme: dark`).
+- Tokens keep their old names: `--violet` is pink `#f0468e`, `--violet-2` `#ff9cc8`, `--surface` is glass,
+  `--surface-solid` for popovers/dialogs/toasts, `--grad` the pink gradient, `--glow`, `--rim`. Green = done,
+  amber = waiting for you, red = failed.
+- New UI should use the tokens; the "ORBIT GLASS" block at the end of `app.css` holds the glass, buttons and Director.
+- Logo files: see §3 (`brand\`, `web\public\`, `desktop\build\`). Windows may show an old shortcut icon until its
+  icon cache refreshes.
+
+## 8. Status
+
+**Verified working**
+- 30 automated tests pass; typecheck clean. The MCP test drives a whole production (script to completed video),
+  including the voice review with a redo.
+- The installed app (2026-11-28 07:4x build): Orbit Glass, look search (68 looks), 12 Claude skills + reels-auto in
+  the picker, direction box, voice review, Claude's MCP connection 200.
+- Live checks against SYRA Studio 0.5.0-beta.3 (contract "0"): import, write composition, lint, frame, draft render.
+
+**Waiting on the owner**
+- **A fixed installer is built but NOT installed** (owner said "later"): long reference-image file names made
+  "Prepare for Claude" fail ("Too big: expected string to have <=80 characters"); `App.upload` now shortens names to
+  40 characters (extension kept) and the request accepts ids up to 120. Workaround until installed: short file names.
+- **Leftovers for the owner to delete** (a safety check stopped me): `C:\SYRACreative Flow` (a mistyped copy of the
+  token, settings and reels-auto); old Electron cache folders in `%APPDATA%\SYRA Creative Flow`; the test project
+  "SYRA Flow integration test 2026-11-27-14-40" in `C:\SYRA\Projects`.
+
+**Productions on disk (all paused at "your preview", none rendered yet)**
+
+| id | title | notes |
+|---|---|---|
+| `20261127-production-9rw7` | مية جنيه والتضخّم | first real run: Flat vector, voice Fatima (Fish), 6 scenes, mix −15.5 LUFS |
+| `20261127-imagine-you-re-standing--4i24` | The Version of You Ahead | Shadow Play look, 16 scenes, skill `animate` |
+| `20261128-imagine-you-re-standing--eacx` | The Version of You Ahead | "Cold Present, Golden Future", 6 scenes + Google Flow clips (54 of 200 approved credits spent), voice review used |
+
+To finish one: the owner watches it in SYRA Studio, presses "Looks good, render it" in the app, then in a new Claude
+chat says "continue my SYRA Creative Flow production" (`flow_status` → `flow_next` → submit `preview_gate` → render).
+**Render → final video in the app → `production.completed` has not been verified with a live Claude yet.**
+
+## 9. Next steps (priority order)
+
+1. **Install the pending fix** when the owner says so (§8).
+2. **Questions must be seen, and Claude must not hang.** `flow_wait` waits up to 280 s, but Claude's MCP client times
+   out long before ("The operation timed out"), so Claude looked stuck for ~10 min and the owner never saw the
+   direction question. Lower the server cap to ~45 s (`mcp/server.ts` flow_wait schema + tracker), update the
+   instructions/cards to loop short waits, and make sure an open question is unmissable in the app (also an OS
+   notification from the desktop app when a question opens while the window is hidden).
+3. **Chosen skills and look must visibly lead** (owner feedback, memory note `chosen-skills-and-look-visible`):
+   - Whole-video skills only ride on the first card: also put a short reminder of each chosen skill (title + what to
+     apply) on every card, or include them in `creative_direction` and `build_scene` cards too.
+   - At the direction check, Claude must say for each chosen skill how it will be used, or why not (add to the
+     creative_direction card and the `creative-direction` skill).
+   - Attach the chosen look to the Studio project (`create_project` with style picks / `show_styles`) in the
+     studio_setup card.
+   - Owner's rule: Google Flow footage is an **add-on** inside the chosen design, never the whole look.
+4. **Activity goes stale during long work:** emit an automatic activity line on `task.started` ("Building scene 3") and
+   ask for a `flow_report` at the start and end of each task in the cards.
+5. **Finish one production end to end** (render → final video panel with a real MP4 → completed).
+6. **Narration longer than a Fish call allows** (free plan: 500 bytes/call): a small server tool to join WAV parts into
+   one asset, so Claude needs no Bash.
+7. **Music:** Studio's sound library has no music beds; decide a source (licensed local folder, or generation with
+   approval).
+8. **"Waiting for Claude"** on the production screen when a production is running but Claude hasn't called for minutes
+   (`directorSeenAt` is per production in the tracker).
+9. **Desktop:** links Claude gives (`http://127.0.0.1:4310/#/p/<id>`) open in the browser, not the app (a
+   `syra-flow://` protocol could route them); code signing; auto-update once builds are published somewhere.
+10. **Skills:** edit an added skill's text in the app; a per-skill "use" choice for Claude skills (stored in settings,
+    since their files are never written); changing a production's skills after it started.
+11. **Later ideas:** more video types and skills, a production library, approval settings per production, replacing an
+    asset from the app (tells Claude).
+
+## 10. Rules for whoever continues
+
+- **Never modify** SYRA Studio, its MCP server, `references\`, OpenMontage, Creative OS (`E:\CREATIVE-OS`) or the
+  owner's `~/.claude/skills`. All Studio work goes through Studio's MCP tools, inside `begin_task` / `end_task`.
+- **No API keys, ever.** No provider REST calls from the server. The only secrets are the two local MCP tokens.
+- **Credits** (Fish, Google Flow) only with the owner's approval: quote first, then ask. Never sign in for the owner,
+  never solve a challenge. Google Flow automation drives Google's site from the owner's account (may break, may be
+  against Google's terms); mention once, it runs by the owner's choice.
+- **Shared data stays out of AppData** (§11). Anything both Claude-launched and normally launched processes read goes
+  under `C:\SYRA\…`.
+- **Ask before restarting or reinstalling the owner's app.**
+- **The owner:** non-technical Egyptian creative team lead. Calm, premium, plain-English UI; no jargon, no fake
+  progress, no node graphs. Short messages, Arabic and English. Wants questions asked in the app (and said plainly in
+  the chat), and wants their choices (skills, look, direction) visibly honoured.
+- **Process:** inspect before coding, keep modules few, test every integration, verify UI changes in the real window
+  (CDP screenshots or the browser pane), never claim something works until tested. Commit only when asked.
+
+## 11. Gotchas learned the hard way
+
+- **Windows AppData redirection (the 401 mystery).** The Claude desktop app is a packaged (MSIX) app. Files that any
+  process started from it (Claude Code's tools, a dev server it launched) writes under `%APPDATA%` go to a private copy
+  in `%LOCALAPPDATA%\Packages\Claude_pzs8sxrjxfjjc\LocalCache\Roaming\…`; normally started processes (the installed
+  app, via Explorer) see the real folder. Same path, different files: two tokens, two settings. Hence
+  `C:\SYRA\Creative Flow` (migration: `App.moveLegacyData`; the token check also re-reads the token file on mismatch).
+  `~/.claude.json` isn't redirected.
+- **Backslashes in tool commands get halved** before reaching bash/python/node (`\\n` arrives as `\n`): edits with
+  backslashes produced real newlines, control characters and broken Windows paths (`C:SYRACreative Flow`). Use the
+  Edit/Write tools for text with backslashes, forward slashes for Windows paths in scripts, then scan for control
+  characters.
+- **Line endings are mixed (LF and CRLF) per file.** Python text mode on Windows writes CRLF: read/write with
+  `newline=""`, or use the Edit tool.
+- **Studio answer shapes:** `import_media` → `{ imported: [{ path }] }` (that path is the `mediaId` for `transcribe`);
+  `render` → `{ status: "started", job, output }` then `job_status(id)` (`file.path` relative to the project);
+  `create_project` → `{ projectId, dir }` (refuses an existing folder name; root composition starts at 10 s);
+  `get_style` → `samplePath`/`sourcePath`, `thumbnail.jpg` beside `sample.mp4`; `lint.errors` is a count (details in
+  `findings`, `blocksRender`).
+- **Studio limits:** jobs live in memory (no cancel over MCP, lost on restart); its MCP refuses requests with an
+  `Origin` header (server-side only); 4 MB body limit (one composition per scene); the task lock never auto-releases
+  (always `end_task` in a `finally`).
+- **Electron 45** downloads its runtime on first use (`node node_modules/electron/install.js` to fetch it now). npm 11
+  holds back unapproved install scripts (`npm install-scripts ls`). **electron-builder 26** rejects unknown config
+  keys; keep the desktop package's runtime `dependencies` empty. The install folder name comes from
+  `extraMetadata.name`.
+- **Electron's `userData`** defaults to `%APPDATA%\<productName>`: set to `…\electron` in `main.ts` so Chromium's cache
+  stays apart from data.
+- **CSS:** a grid inside a fixed-height scroller shrinks rows when cards clip (`overflow: hidden`) → use
+  `grid-auto-rows: max-content`; `content-visibility: auto` squashed cards; multi-layer `background` gradients on
+  `body` tile and seam → put the sky in one fixed `body::before`.
+- **A background Electron window pauses CSS animations:** a CDP screenshot can catch a dialog mid fade-in. Not a bug.
+- **Arabic:** RTL text inside LTR buttons needs `dir="rtl"`; with `direction: rtl`, SVG `text-anchor="start"` is the
+  right edge; Arabic project titles show reordered next to Latin path parts (render paths with `dir="ltr"`).
+- **MCP SDK:** `@modelcontextprotocol/sdk` 1.32 (client and server), zod 4.

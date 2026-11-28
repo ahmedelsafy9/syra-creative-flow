@@ -1,0 +1,28 @@
+{
+  "name": "@syra-flow/server",
+  "private": true,
+  "version": "0.1.0",
+  "description": "The Flow Server: productions on disk, the engine, the AI Director, the Skill and Tool Centers, and the SYRA Studio client.",
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/main.ts",
+    "start": "tsx src/main.ts",
+    "test": "vitest run",
+    "test:live": "vitest run --config vitest.live.config.ts",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "1.14.0",
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "@syra-flow/shared": "0.1.0",
+    "fflate": "^0.8.3",
+    "yaml": "2.9.1",
+    "zod": "4.6.6"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.2",
+    "tsx": "4.23.15",
+    "typescript": "5.9.3",
+    "vitest": "4.1.9"
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "flow-dev",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "dev",
+        "--prefix",
+        "product"
+      ],
+      "port": 5317
+    },
+    {
+      "name": "flow-web",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "dev",
+        "--prefix",
+        "product/web"
+      ],
+      "port": 5317
+    },
+    {
+      "name": "docs",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "5420", "--bind", "127.0.0.1", "--directory", "docs"],
+      "port": 5420
+    }
+  ]
+}

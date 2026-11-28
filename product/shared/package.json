@@ -1,0 +1,18 @@
+{
+  "name": "@syra-flow/shared",
+  "private": true,
+  "version": "0.1.0",
+  "description": "The contract between the Flow Server and the web UI: production model, events, commands and the reducer both sides use.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3",
+    "vitest": "4.1.9"
+  }
+}

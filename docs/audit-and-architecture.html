@@ -1,0 +1,1310 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SYRA Creative Flow audit</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a formal engineering memo for owners who must decide.
+   IDEA: a well-set design review document: verdict first, then evidence.
+   PICTURE: the system map as a drawn diagram near the top.
+   COLOUR and TYPE: white and black, one indigo accent (the product's), Inter.
+   LAYOUT: one reading column, wide tables scroll, sticky section links on wide screens. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#111217);--ink:light-dark(#15161c,#e9eaf0);--mute:light-dark(#5b5f6e,#a2a6b5);--line:light-dark(#e3e4ea,#2a2c36);--soft:light-dark(#f5f5f9,#1a1b22);--acc:light-dark(#4f46e5,#9d97ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1040px;margin:0 auto}
+header.band{border-bottom:1px solid var(--line)}
+h1{font-size:clamp(32px,4.4vw,46px);line-height:1.08;margin:0 0 14px;text-wrap:balance;letter-spacing:-.01em}
+.lede{font-size:18px;color:var(--mute);max-width:66ch;margin:0}
+.meta{margin-top:18px;font-size:14px;color:var(--mute)}
+.verdict{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;margin-top:34px}
+.verdict h3{font-size:15px;margin:0 0 6px;color:var(--acc)}
+.verdict p{margin:0;font-size:15px}
+@media(max-width:760px){.verdict{grid-template-columns:minmax(0,1fr)}}
+nav.toc{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--line);display:flex;gap:4px;overflow-x:auto;padding:8px max(5vw,16px)}
+nav.toc a{flex:none;font-size:13px;color:var(--mute);text-decoration:none;padding:6px 10px;border-radius:6px}
+nav.toc a:hover,nav.toc a:focus-visible{color:var(--ink);background:var(--soft);outline:none}
+@media(max-width:900px){nav.toc{position:static}}
+.part{font-size:13px;color:var(--mute);margin:48px 0 0;padding-top:20px;border-top:3px solid var(--ink);font-weight:600}
+h2{font-size:28px;line-height:1.15;margin:44px 0 14px;text-wrap:balance}
+h3{font-size:19px;margin:30px 0 10px}
+h4{font-size:16px;margin:22px 0 8px}
+p,li{max-width:72ch}
+a{color:var(--acc)}
+code{font:0.88em/1.4 "JetBrains Mono",ui-monospace,monospace;background:var(--soft);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+pre{background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:14px 16px;overflow-x:auto;font-size:13px;line-height:1.5}
+pre code{background:none;padding:0;overflow-wrap:normal}
+.scroll{overflow-x:auto;margin:14px 0 18px;border:1px solid var(--line);border-radius:8px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;vertical-align:top;padding:9px 12px;border-bottom:1px solid var(--line)}
+th{background:var(--soft);font-weight:600;white-space:nowrap}
+tr:last-child td{border-bottom:0}
+blockquote{margin:16px 0;padding:4px 18px;border-left:3px solid var(--acc);color:var(--mute)}
+hr{border:0;border-top:1px solid var(--line);margin:36px 0}
+.fig{margin:30px 0 6px}
+.fig svg{width:100%;height:auto;display:block}
+.fig figcaption{font-size:13px;color:var(--mute);margin-top:8px}
+html{scroll-padding-top:64px;scroll-behavior:smooth}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style></head><body>
+<header class="band"><div class="wrap">
+<h1>SYRA Creative Flow: audit and proposed architecture</h1>
+<p class="lede">SYRA Studio already does almost everything a short explainer needs. The new product should be a thin, durable backend with one Claude Director and a calm interface, driving Studio through its existing MCP server.</p>
+<p class="meta">Phase 0 audit and Phase 1 proposal · 27 November 2026 · Nothing implemented yet; the decisions in section 13 await approval.</p>
+<div class="verdict">
+<div><h3>What exists</h3><p>91 Studio tools (verified live) cover project, scenes, timeline, assets, transcription, mixing, QA, preview and render. The only missing piece for the first milestone is voice generation.</p></div>
+<div><h3>What to build</h3><p>One local server (store, engine, Director, Skill Center, Tool Center, Studio client) plus a React interface fed by real events over SSE. No gateway, no DSL, no second editor.</p></div>
+<div><h3>What we need from you</h3><p>Nine decisions, chiefly how the Director is paid for (API key), the Egyptian Arabic voice provider, and whether images are in the first milestone.</p></div>
+</div>
+<figure class="fig" aria-label="System map">
+<svg viewBox="0 0 1040 250" role="img">
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs>
+<g font-family="Inter,system-ui,sans-serif" font-size="14" fill="currentColor" style="color:var(--mute)">
+<rect x="10" y="80" width="190" height="90" rx="10" fill="var(--soft)" stroke="var(--line)"/>
+<text x="105" y="118" text-anchor="middle" font-weight="600" fill="var(--ink)">Web interface</text>
+<text x="105" y="140" text-anchor="middle">Script, Director, stages, video</text>
+<rect x="300" y="40" width="330" height="170" rx="12" fill="none" stroke="var(--acc)" stroke-width="2"/>
+<text x="465" y="72" text-anchor="middle" font-weight="700" fill="var(--ink)">Flow Server (new)</text>
+<text x="465" y="100" text-anchor="middle">api · store · engine</text>
+<text x="465" y="124" text-anchor="middle">Director · Skill Center · Tool Center</text>
+<text x="465" y="148" text-anchor="middle">Studio client</text>
+<text x="465" y="182" text-anchor="middle" font-size="12">productions on disk: snapshot + events.jsonl</text>
+<rect x="740" y="10" width="290" height="62" rx="10" fill="var(--soft)" stroke="var(--line)"/>
+<text x="885" y="37" text-anchor="middle" font-weight="600" fill="var(--ink)">Claude (Messages API)</text>
+<text x="885" y="57" text-anchor="middle" font-size="12">the Director's thinking</text>
+<rect x="740" y="94" width="290" height="62" rx="10" fill="var(--soft)" stroke="var(--line)"/>
+<text x="885" y="121" text-anchor="middle" font-weight="600" fill="var(--ink)">Voice and image providers</text>
+<text x="885" y="141" text-anchor="middle" font-size="12">Fish Audio, Gemini</text>
+<rect x="740" y="178" width="290" height="62" rx="10" fill="var(--soft)" stroke="var(--ink)" stroke-width="1.5"/>
+<text x="885" y="205" text-anchor="middle" font-weight="600" fill="var(--ink)">SYRA Studio (unchanged)</text>
+<text x="885" y="225" text-anchor="middle" font-size="12">91 MCP tools, preview, render</text>
+<path d="M200 125 H296" stroke="currentColor" fill="none" marker-end="url(#ar)" marker-start="url(#ar)"/>
+<text x="248" y="114" text-anchor="middle" font-size="12">API + SSE</text>
+<path d="M630 90 L736 45" stroke="currentColor" fill="none" marker-end="url(#ar)"/>
+<path d="M630 125 H736" stroke="currentColor" fill="none" marker-end="url(#ar)"/>
+<path d="M630 160 L736 205" stroke="currentColor" fill="none" marker-end="url(#ar)"/>
+</g></svg>
+<figcaption>One new process between the interface and the systems that already exist. Studio keeps every edit, undo, lint and render.</figcaption>
+</figure>
+</div></header>
+<nav class="toc" aria-label="Sections"><a href="#a-1-repository-audit-concise">Repository audit (concise)</a><a href="#a-2-verified-syra-studio-mcp-tool-inventory">Verified SYRA Studio MCP tool inventory</a><a href="#a-3-studio-production-lifecycle-as-it-exists-today">Studio production lifecycle (as it exists today)</a><a href="#a-4-openmontage-concepts-worth-adopting-concepts-to-avoid">OpenMontage — concepts worth adopting, concepts to avoid</a><a href="#a-5-creative-os-assessment">Creative OS assessment</a><a href="#a-6-capability-map-what-already-exists">Capability map — what already exists</a><a href="#b-1-the-product-in-one-paragraph">The product in one paragraph</a><a href="#b-2-architecture-at-a-glance">Architecture at a glance</a><a href="#b-3-modules-and-why-each-exists">Modules (and why each exists)</a><a href="#b-4-the-director-contract">The Director contract</a><a href="#b-5-skill-center-contract">Skill Center contract</a><a href="#b-6-tool-center-capabilities-contract">Tool Center (capabilities) contract</a><a href="#b-7-production-job-task-and-event-model">Production Job, Task and Event model</a><a href="#b-8-syra-studio-integration-contract">SYRA Studio integration contract</a><a href="#b-9-application-api-stable-ui-facing">Application API (stable, UI-facing)</a><a href="#b-10-frontend-experience-specification">Frontend experience specification</a><a href="#b-11-security-amp-reliability">Security &amp; reliability</a><a href="#b-12-staged-implementation-plan">Staged implementation plan</a><a href="#b-13-decisions-requiring-the-owner-39-s-approval">Decisions requiring the owner&#39;s approval</a><a href="#b-14-proposed-folder-structure">Proposed folder structure</a></nav>
+<main class="band"><div class="wrap">
+<p class="part">Part 1 · Phase 0 audit</p>
+<p>Date: 2026-11-27. Read-only: no source in any repository was modified. The three zip archives in the workspace root
+were extracted to <code>references\</code> (<code>SYRA-Studio</code>, <code>OpenMontage</code>, <code>SYRA-Styles</code>) so they can be read; Creative OS was read
+in place at <code>E:\CREATIVE-OS\creative-os</code>. The architecture that follows from this audit is <code>docs/01-architecture.md</code>.</p>
+<p>What was verified, and how:</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Claim</th>
+<th>How it was checked</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>SYRA Studio exposes <strong>91</strong> MCP tools</td>
+<td>Counted in source (84 core in <code>TOOL_NAMES</code> + 4 style + 3 rough-cut), in the installed <code>app.asar</code>, <strong>and live</strong>: the running app&#39;s <code>get_app_info</code> lists exactly 91 (SYRA Studio 0.5.0-beta.3, HyperFrames 0.8.150, contract version <code>&quot;0&quot;</code>)</td>
+</tr>
+<tr>
+<td>The repo snapshot matches what is installed</td>
+<td>Installed <code>app.asar</code> (16 Nov) has the same tool names as the source zip (16 Nov); a 0.5.0-beta.4 update is downloaded and waiting (adds windowless projects)</td>
+</tr>
+<tr>
+<td>Creative OS never completed a real production</td>
+<td>Its own <code>IMPLEMENTATION_STATUS.md</code>, phase reports and live database (4 runs, 1 job, 3 assets; the one app-driven run is stuck before render)</td>
+</tr>
+<tr>
+<td>Everything else</td>
+<td>Read from code with file references (kept in the subagent notes; key ones cited below)</td>
+</tr>
+</tbody></table>
+</div><hr>
+<h2 id="a-1-repository-audit-concise">1. Repository audit (concise)</h2><div class="scroll"><table>
+<thead>
+<tr>
+<th>Repository</th>
+<th>What it is</th>
+<th>State</th>
+<th>Role in the new product</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>SYRA Studio</strong> (<code>references\SYRA-Studio</code>)</td>
+<td>Windows Electron video editor on vendored HyperFrames Studio; pnpm monorepo: <code>apps/desktop</code>, <code>packages/{gateway, jobs, mcp-server, rough-cut, runtime, theme}</code>, <code>python/syra_media</code>, <code>library/</code> (11 bundled styles)</td>
+<td>Mature, installed, in daily use; contract version still <code>&quot;0&quot;</code> (may change)</td>
+<td><strong>The production environment.</strong> Reused as-is through its MCP server</td>
+</tr>
+<tr>
+<td><strong>SYRA-Styles</strong> (<code>references\SYRA-Styles</code>)</td>
+<td>The style feed Studio syncs from GitHub: <code>index.json</code> (sha256 per file) + <strong>68 styles</strong>, each <code>DESIGN.md</code> (info card frontmatter: id, kind, family, tags, Arabic search words, look, suits) + <code>preview.mp4</code>, <code>sample.mp4</code>, <code>thumbnail.jpg</code>, <code>source/index.html</code></td>
+<td>Active; 7 styles held for licence checks</td>
+<td><strong>Look references</strong> for the Director via Studio&#39;s <code>list_styles</code>/<code>get_style</code> (never read directly)</td>
+</tr>
+<tr>
+<td><strong>Creative OS</strong> (<code>E:\CREATIVE-OS\creative-os</code>; <code>creative-os-studio</code> is a git worktree of the same commit)</td>
+<td>Node 24, zero-dependency &quot;agentic production platform&quot; beside Studio: MCP gateway proxying Studio + 24 <code>cos_*</code> tools, 15-stage Director state machine, workflow engine, policy tiers, SQLite (36 tables), Control Center Electron app</td>
+<td>~15.8k lines src + 7.1k app + 81 docs + 17 ADRs; phases &quot;accepted&quot;; <strong>no real production ever rendered</strong></td>
+<td><strong>Knowledge and a few small modules</strong> to lift; architecture not continued</td>
+</tr>
+<tr>
+<td><strong>OpenMontage</strong> (<code>references\OpenMontage</code>)</td>
+<td>Open-source, agent-first video framework: Python tools + YAML pipelines + markdown skills, driven by an outside coding agent; renders with Remotion/HyperFrames/FFmpeg</td>
+<td>Large (2.6k files, 13 pipelines, ~60 provider tools)</td>
+<td><strong>Ideas only</strong> (§4)</td>
+</tr>
+</tbody></table>
+</div><h3 id="a-duplicate-functionality-found">Duplicate functionality found</h3><ul>
+<li>Creative OS&#39;s gateway re-exposes all 91 Studio tools under a second MCP server (<code>creative-os</code>), both registered in the
+owner&#39;s Claude Code. Two doors into the same Studio; the new product uses Studio directly.</li>
+<li>Creative OS (workflow engine, QA ladder, policy, Director machine, Control Center) and OpenMontage (pipelines,
+checkpoints, Backlot board) each reimplement orchestration and observability; SYRA Studio already owns history,
+undo, snapshots, lint, jobs and preview.</li>
+<li>Style knowledge exists three times: Studio <code>library/styles</code> (11), SYRA-Styles (68), Creative OS reference index (68,
+from Studio&#39;s cache). The single source for the product is Studio&#39;s style tools.</li>
+</ul>
+<h3 id="a-technical-limitations-and-integration-risks-headline">Technical limitations and integration risks (headline)</h3><ol>
+<li>Studio must be running (MCP server lives in the Electron main process; it stops when the last window closes).</li>
+<li>Studio&#39;s agent lock never auto-releases; a client that forgets <code>end_task</code> locks the person out until &quot;Take over&quot;.</li>
+<li>Studio jobs (render, transcription) are in-memory: no MCP cancel, no survival across a Studio restart, poll-only.</li>
+<li>No generation tools in Studio by design (PLAN.md D9/D17: the app never calls AI APIs) — voice/image must come from us.</li>
+<li><code>create_project</code> cannot take a style or folder; it silently consumes any stale style &quot;tray&quot; picks.</li>
+<li>Contract version <code>&quot;0&quot;</code>: tool shapes may change; we must check names at connect time.</li>
+<li>Heavy projects: first open ≈40 s, first write ≈9–28 s; 4K renders can run out of memory on 16 GB machines.</li>
+<li>Arabic: fonts must be added with <code>add_font</code> (no CDN fonts); transcription uses local faster-whisper (large-v2 by default).</li>
+</ol>
+<hr>
+<h2 id="a-2-verified-syra-studio-mcp-tool-inventory">2. Verified SYRA Studio MCP tool inventory</h2><p><strong>Transport:</strong> Streamable HTTP only, <code>http://127.0.0.1:3820/mcp</code> (moves to 3821–3830 if busy and records it in
+settings), stateless server per request, <code>Authorization: Bearer &lt;token&gt;</code> from <code>%APPDATA%\SYRA Studio\mcp-token</code>,
+Host must be <code>127.0.0.1</code>/<code>localhost</code>, any <code>Origin</code> header → 403, 4 MB body limit. No stdio, no MCP resources, no prompts,
+no progress notifications; server <code>instructions</code> are sent on connect.</p>
+<p><strong>Execution model:</strong> tool → Electron main (<code>agent.ts</code>) → the project&#39;s Studio-server utility process → gateway
+command → upstream Studio file/GSAP routes inside an &quot;agent window&quot; → journal entry in <code>.syra/history/journal.jsonl</code>
+(per-file before/after hashes) → live reload in the window. Edits are serialized per project, reads run in parallel.
+<code>begin_task</code> locks the person out of editing (they can still watch/play/select) and groups everything into one history
+block; &quot;Take over&quot; makes later edits answer <code>{&quot;status&quot;:&quot;interrupted_by_user&quot;}</code> (a normal result, not an error).</p>
+<p><strong>Errors:</strong> <code>isError: true</code> + text (refusals pass through; others prefixed &quot;SYRA Studio could not do that:&quot;); no error
+codes. Machine-readable statuses only in successful results: <code>interrupted_by_user</code>, <code>refused_lint_errors</code>, <code>running</code>,
+<code>ready</code>. No project open → &quot;No project is open in SYRA Studio…&quot;.</p>
+<p>Legend: <strong>S</strong> synchronous · <strong>J</strong> starts a job (poll <code>job_status</code>) · <strong>U</strong> one undoable step · <code>*</code> required.
+Every project tool also takes optional <code>projectId</code> (folder name or path); without it, the last-focused window is used.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Group</th>
+<th>Tools</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Session / project (7)</td>
+<td><code>get_app_info</code>, <code>list_open_projects</code>, <code>get_project</code>, <code>create_project</code>(title*, format* vertical/landscape/square, fps 24/25/30), <code>open_project</code>(path*), <code>list_compositions</code>, <code>create_composition</code>(name*) U</td>
+<td><code>create_project</code> always uses the Settings projects folder, refuses existing names, ignores <code>designSystemId</code>, root starts at 10 s</td>
+</tr>
+<tr>
+<td>Timeline (25)</td>
+<td><code>apply_command</code>, <code>add_clip</code>(src*, start*), <code>move_clip</code>, <code>trim_clip</code>, <code>split</code>, <code>delete</code>, <code>add_marker</code>, <code>move_marker</code>, <code>delete_marker</code>, <code>ripple_trim</code>, <code>ripple_delete</code>, <code>roll_edit</code>, <code>slip_clip</code>, <code>slide_clip</code>, <code>rate_stretch</code>, <code>set_clip_speed</code>, <code>extend_edit</code>, <code>nudge</code>, <code>layer_order</code>, <code>set_track</code>, <code>insert_clip</code>, <code>overwrite_clip</code>, <code>lift</code>, <code>extract</code>, <code>edit_bin</code> — all S·U</td>
+<td>Frame-snapped; clips carry their GSAP tweens</td>
+</tr>
+<tr>
+<td>Files / code (5)</td>
+<td><code>write_file</code>(path*, content*, label*), <code>delete_file</code>, <code>rename_file</code>, <code>add_font</code>, <code>set_control</code> — S·U</td>
+<td><code>write_file</code> adds ids, lints, checks control rules; refuses media, fonts, <code>project.json</code>, <code>.syra</code>, <code>renders/</code>, absolute or <code>..</code> paths</td>
+</tr>
+<tr>
+<td>Task / history (6)</td>
+<td><code>begin_task</code>, <code>end_task</code>, <code>begin_group</code>, <code>end_group</code> (returns lint), <code>undo_group</code>, <code>snapshot</code></td>
+<td>Snapshot before risky edits; 10 newest automatic versions kept, named ones never pruned</td>
+</tr>
+<tr>
+<td>Seeing / QA (5)</td>
+<td><code>get_selection</code>, <code>seek</code>, <code>render_frame</code>(time*) → JPEG ≤1536 px, <code>contact_sheet</code>(1–10 times) → one image, <code>lint</code> (strict; <code>blocksRender</code>)</td>
+<td>Stills only; motion check = draft <code>render</code> with <code>range</code></td>
+</tr>
+<tr>
+<td>Studio element tools, bridged (12)</td>
+<td><code>studio_look</code>, <code>studio_inspect</code>, <code>studio_select</code>, <code>studio_seek</code>, <code>studio_frame</code> (read); <code>studio_set_style</code>, <code>studio_set_text</code>, <code>studio_transform</code>, <code>studio_add_animation</code>, <code>studio_update_animation</code>, <code>studio_add_keyframe</code>, <code>studio_delete_animation</code> (S·U)</td>
+<td>Run in the window via WebMCP; can&#39;t edit tweens written through helper functions</td>
+</tr>
+<tr>
+<td>Media (2)</td>
+<td><code>import_media</code>(paths* 1–50 absolute) U + background proxy/thumbnail/waveform jobs, <code>list_media</code></td>
+<td>The only way to bring generated audio/images in</td>
+</tr>
+<tr>
+<td>Render / jobs (3)</td>
+<td><code>render</code>(preset* draft/standard/high, exportAs project/vertical/landscape/landscape-4k/square/transparent-mov/audio-wav, range, clip) <strong>J</strong>, <code>export_premiere</code> <strong>J</strong>, <code>job_status</code>(id*)</td>
+<td>Render lints strictly first (<code>refused_lint_errors</code>); output in <code>&lt;project&gt;\renders\</code>; renders serialized across projects; job ids in memory</td>
+</tr>
+<tr>
+<td>Speech / captions (6)</td>
+<td><code>transcribe</code>(mediaId*) <strong>J</strong> (Arabic/English, local), <code>get_transcript</code> (word ids), <code>cut_words</code> U, <code>add_captions</code> U, <code>import_captions</code> U, <code>export_captions</code></td>
+<td>Word ids are the anchor for timing scenes to narration</td>
+</tr>
+<tr>
+<td>Audio (7)</td>
+<td><code>get_mix</code> (LUFS/true-peak with <code>measure</code>), <code>set_clip_audio</code> U, <code>set_track_audio</code> U, <code>duck_music</code> U, <code>clean_audio</code> (J if &gt;25 s) U, <code>list_sounds</code>, <code>add_sound</code> U</td>
+<td>Loudness normalized on export</td>
+</tr>
+<tr>
+<td>Effects (6)</td>
+<td><code>list_effects</code>, <code>apply_effect</code>, <code>set_effect</code>, <code>remove_effect</code> (11 types, keyframes), <code>apply_transition</code>, <code>remove_transition</code> (7 types) — U</td>
+<td></td>
+</tr>
+<tr>
+<td>Styles (4, no project needed)</td>
+<td><code>list_styles</code>(query, kind, family), <code>get_style</code>(id*) → DESIGN.md + local sample/source paths, <code>show_styles</code>(1–6 with why), <code>get_style_picks</code></td>
+<td>&quot;A reference, not a template&quot;; precedence: person &gt; skill brand rules &gt; style</td>
+</tr>
+<tr>
+<td>Rough cut (3, setting, on by default)</td>
+<td><code>get_rough_cut_analysis</code> <strong>J</strong>, <code>propose_rough_cut</code>, <code>get_rough_cut_status</code></td>
+<td>The person applies proposals in the Rough cut panel</td>
+</tr>
+</tbody></table>
+</div><p><strong>Total: 91</strong> (88 with rough cut off). Docs drift found: <code>docs/commands.md</code> omits the 4 style tools;
+<code>docs/agent-contract.md</code> covers only the 84 core tools; <code>studio_set_style</code>&#39;s description contradicts itself on undo steps.</p>
+<p><strong>Other ways in:</strong> <code>SYRA Studio.exe &quot;&lt;folder&gt;&quot;</code> opens a project (single-instance hand-over to a running app); no
+<code>syra://</code> protocol handler; external edits to project files are picked up as &quot;external change&quot; journal entries
+(works, but not grouped as an agent task — avoid).</p>
+<hr>
+<h2 id="a-3-studio-production-lifecycle-as-it-exists-today">3. Studio production lifecycle (as it exists today)</h2><pre><code>create_project ──► import_media ──► write_file / create_composition ──► add_clip / timeline tools ──► (transcribe → captions / word-timed cuts)
+   C:\SYRA\Projects\&lt;title&gt;   media\ + proxies   compositions\*.html (HTML+GSAP)     frame-snapped, undoable
+        │
+        ├─► see:   render_frame / contact_sheet (headless Chrome stills) · person previews live in the Studio window
+        ├─► check: lint (worker thread, strict mode gates render) · get_mix loudness
+        ├─► mix:   get_mix · set_*_audio · duck_music · clean_audio · add_sound
+        └─► render(preset) ─► job queue (one render at a time, utility process, bundled Chrome + FFmpeg,
+                              resumable segments, loudness normalization) ─► &lt;project&gt;\renders\&lt;file&gt;.mp4
+</code></pre>
+<p>Project on disk: <code>index.html</code> (root <code>#stage</code> with <code>data-width/height/fps/duration</code>, GSAP timeline), <code>project.json</code>
+(schema, HyperFrames version, format, markers, bins), <code>compositions\</code>, <code>media\</code>, <code>derived\</code>, <code>renders\</code>, <code>vendor\gsap</code>,
+and <code>.syra\</code> (open lock, history journal + object store, snapshots, activity feed, <code>look\</code> styles taken at creation,
+ffprobe cache). Formats are 1080p vertical/landscape/square at 24/25/30 fps. All runtime binaries (FFmpeg, headless
+Chrome, Python media worker with faster-whisper) are bundled.</p>
+<hr>
+<h2 id="a-4-openmontage-concepts-worth-adopting-concepts-to-avoid">4. OpenMontage — concepts worth adopting, concepts to avoid</h2><div class="scroll"><table>
+<thead>
+<tr>
+<th>Adopt (in a light form)</th>
+<th>How we use it</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Capability ≠ provider</strong> in tool contracts (<code>tools/base_tool.py</code>: capability, provider, input/output schema, <code>ToolResult{success, data, artifacts, error, cost_usd, duration, seed, model}</code>)</td>
+<td>Our Tool Center result shape (§6 of the architecture)</td>
+</tr>
+<tr>
+<td><strong>Selectors</strong> that rank providers per capability with a dry &quot;rank/explain&quot; mode</td>
+<td>A short ordered preference list filtered by availability; the choice is recorded as a decision</td>
+</tr>
+<tr>
+<td><strong>Cost discipline</strong>: log real cost on every result, approval threshold per action, &quot;first use of a paid tool asks&quot;</td>
+<td>Per-production spend limit + cost events</td>
+</tr>
+<tr>
+<td><strong>Skills referenced by the stage/tool that needs them</strong>, never loaded globally</td>
+<td>Skill ids attached to plan tasks; Director sees only the index</td>
+</tr>
+<tr>
+<td><strong>Craft knowledge split</strong>: craft notes vs per-model prompting notes vs style tokens</td>
+<td>Skill categories; styles stay in Studio</td>
+</tr>
+<tr>
+<td><strong>Per-stage <code>review_focus</code> and <code>success_criteria</code></strong></td>
+<td>Acceptance checks on each task card; critic prompts</td>
+</tr>
+<tr>
+<td><strong>Checkpoint status <code>awaiting_human</code> + append-only history</strong></td>
+<td>Task status <code>waiting_for_approval</code>; <code>events.jsonl</code></td>
+</tr>
+<tr>
+<td><strong>Asset manifest</strong> (id, type, path, source tool, scene, prompt, seed, model, provider, cost, licence) + <strong>input-hash idempotency key</strong></td>
+<td>Our Asset record; no needless regeneration</td>
+</tr>
+<tr>
+<td><strong>Critique rule</strong> (every finding accurate, complete, constructive, with a concrete fix; ≤ 2 revise rounds) and a <strong>final-review checklist</strong> (technical probe, visual spot-check, audio, promise kept, subtitles)</td>
+<td><code>quality-control</code> skill + review task using Studio&#39;s lint, frames, mix</td>
+</tr>
+<tr>
+<td><strong>&quot;Delivery promise&quot;</strong> guard (a motion-led promise can&#39;t quietly degrade to stills)</td>
+<td>A direction field the review checks against</td>
+</tr>
+<tr>
+<td><strong><code>events.jsonl</code> written by a wrapper around every tool call, never blocking</strong></td>
+<td>Our event log</td>
+</tr>
+<tr>
+<td><strong>&quot;Announce before a paid call; ask before a major change&quot;</strong></td>
+<td><code>director.activity</code> + approvals</td>
+</tr>
+</tbody></table>
+</div><p>Avoid: 13 fixed pipelines with ~10 director skills each and 700-line always-read guides; weighted 7-factor provider
+scoring across ~60 providers; reserve/reconcile budget accounting; its own render-runtime selection and composition
+stack (Studio renders); the Backlot observability app; ~20 artifact schemas and strict schema-gated checkpoints; the
+three-layer skill indirection duplicated across <code>.agents/</code> and <code>.claude/</code>; 3D/Blender/ComfyUI families.</p>
+<p>Provider landscape it documents (useful later): TTS — ElevenLabs, Google Cloud TTS (explicit Arabic), Gemini TTS, Azure
+(multilingual), Fish Audio (80+ languages), OpenAI, Cartesia, Piper; images — Imagen/Gemini, Flux, Ideogram, Recraft,
+OpenAI, stock (Pexels/Pixabay); video — Veo, Kling, Runway, Seedance, Wan, LTX…; music — Suno, Lyria.</p>
+<hr>
+<h2 id="a-5-creative-os-assessment">5. Creative OS assessment</h2><p><strong>What it is:</strong> an MCP gateway in front of Studio plus orchestration machinery: policy tiers 0–4 with tickets and a
+browser approval page, a workflow engine with YAML-subset DSL and graph editor, a deterministic 15-stage Director
+(brief → narrative → audience → concepts → selection → look → metaphors → composition → storyboard → motion →
+continuity → sync → handoff → review → revision) whose creative reasoning is done by an <em>outside</em> Claude Code session or
+a spawned <code>claude -p</code>, a QA ladder, SQLite (36 tables), and a 16-page Control Center.</p>
+<p><strong>Reality:</strong> 167 tests pass against fake Studio/Flow/voice/claude. Three &quot;e2e&quot; renders used scripted creative steps
+and Windows System.Speech voice. The one real app-driven production waits forever before render. Gemini TTS never
+called for real; Google Flow paid generation never run; one skill ever registered.</p>
+<p><strong>Reuse (lift nearly as-is, rewritten into TypeScript where small):</strong></p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Asset</th>
+<th>Path (in <code>E:\CREATIVE-OS\creative-os</code>)</th>
+<th>Use</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Dependency-free MCP HTTP client + Studio adapter (port scan 3820–3830, token, contract check, tool cache, no blind edit retries, reconnect epoch)</td>
+<td><code>src/lib/mcp-http-client.mjs</code>, <code>src/gateway/adapters/studio.mjs</code></td>
+<td>Reference for <code>server/studio</code> (we&#39;ll use the official MCP SDK client)</td>
+</tr>
+<tr>
+<td>Effect classification of all 91 Studio tools</td>
+<td><code>src/data/studio-overlay.json</code></td>
+<td>Seeds the curated tool list (read/edit/job)</td>
+</tr>
+<tr>
+<td>Studio answer-shape gotchas (<code>lint.errors</code> is a count → <code>findings</code>; loudness at <code>loudness.mix.{lufs,truePeak}</code>; partial render <code>range:{start,end}</code>; final file at <code>render.job.file.path</code>)</td>
+<td><code>HANDOFF.md</code> §5</td>
+<td>Studio module tests</td>
+</tr>
+<tr>
+<td>Fish Audio + Gemini TTS adapters (tag validation, cost estimate, official/own-voices-only rule, WAV handling)</td>
+<td><code>src/voice/{fish,gemini,http,wav,service}.mjs</code></td>
+<td>Tool Center voice providers</td>
+</tr>
+<tr>
+<td>Secrets via <code>env:</code> / <code>credman:</code> refs (Windows Credential Manager), redactor, allowed-roots check, atomic writes</td>
+<td><code>src/providers/secrets.mjs</code>, <code>src/lib/redact.mjs</code>, <code>src/policy/engine.mjs#insideRoots</code>, <code>src/lib/atomic.mjs</code></td>
+<td><code>server/config</code>, <code>server/store</code></td>
+</tr>
+<tr>
+<td>Scene contract v2 (scenes anchored to word ids, keyframes, acceptance checks, build ticket)</td>
+<td><code>schemas/scene-contract.v2.json</code></td>
+<td>Output schema of <code>plan_scenes</code> (simplified)</td>
+</tr>
+<tr>
+<td>Director stage questions, rubric, artifact shapes</td>
+<td><code>director/protocols/stages.v1.yaml</code>, <code>rubric.v1.yaml</code>, <code>director/schemas/artifacts.v1.json</code></td>
+<td>Distilled into the Director charter and skills — as prompt content, not a state machine</td>
+</tr>
+<tr>
+<td>Temporal + audio QA checks (word-anchor overlaps, LUFS / true peak)</td>
+<td><code>src/qa/ladder.mjs</code>, <code>metrics.mjs</code></td>
+<td><code>review</code> task checks</td>
+</tr>
+</tbody></table>
+</div><p><strong>Do not carry forward:</strong> the gateway middle layer and <code>cos_discover</code>/<code>cos_invoke</code> indirection (it existed to save
+Claude Code context); policy tiers, tickets, budget grants and the browser approval page; the 15-stage machine with
+gates/oracle/governor/modes/depths; the workflow DSL, graph compiler and visual editor; the skills lifecycle (V1–V8,
+quarantine, pins); owner ops pages (backup wizard, doctor, PIN mode, 45-service management core); the 36-table schema;
+ADR-per-choice process (17 ADRs and 81 docs before one real render).</p>
+<p><strong>Assumptions that conflict with the new vision:</strong> Claude Code is an external agent and Creative OS a tool server
+(the new product owns its Director); a gateway sits between Claude and Studio; reuse of personal Claude subscriptions
+(never confirmed — ADR-015 open); approvals and questions out-of-band in a browser page and chat (the new product keeps
+them in its own UI); the final render guarded behind a QA ladder that adds friction; context-economy design tuned to
+Claude Code limits.</p>
+<p><strong>Secrets today:</strong> Fish key in Windows Credential Manager (<code>CreativeOS/fish-audio</code>), Gemini same pattern; Studio token
+read at runtime; Google Flow uses the logged-in browser; no Claude key (uses the person&#39;s <code>claude</code> login).</p>
+<hr>
+<h2 id="a-6-capability-map-what-already-exists">6. Capability map — what already exists</h2><p>✔ exists and is reused · ◐ partial · ✗ gap (filled by the Tool Center or deferred)</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Category</th>
+<th>Capability</th>
+<th>Where it exists today</th>
+<th>First milestone?</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Audio</td>
+<td>Voice generation</td>
+<td>✗ in Studio (by design). Creative OS adapters for <strong>Fish Audio</strong> + <strong>Gemini TTS</strong>; owner has a Fish account</td>
+<td><strong>Yes</strong> — Tool Center <code>voice.generate</code></td>
+</tr>
+<tr>
+<td></td>
+<td>Voice cloning</td>
+<td>Fish Audio (account&#39;s own voices)</td>
+<td>Later</td>
+</tr>
+<tr>
+<td></td>
+<td>Speech recognition</td>
+<td>✔ Studio <code>transcribe</code> / <code>get_transcript</code> (local faster-whisper, Arabic)</td>
+<td><strong>Yes</strong> — word timing</td>
+</tr>
+<tr>
+<td></td>
+<td>Sound effects</td>
+<td>✔ Studio sound library <code>list_sounds</code>/<code>add_sound</code>; generation ✗</td>
+<td>Library only</td>
+</tr>
+<tr>
+<td></td>
+<td>Music</td>
+<td>✗ (Studio sound library may have beds)</td>
+<td>Later</td>
+</tr>
+<tr>
+<td></td>
+<td>Enhancement / mixing</td>
+<td>✔ <code>clean_audio</code>, <code>get_mix</code>, <code>set_*_audio</code>, <code>duck_music</code>, export loudness</td>
+<td><strong>Yes</strong></td>
+</tr>
+<tr>
+<td>Visual</td>
+<td>Image generation / editing</td>
+<td>✗ in Studio; Google Flow MCP (Chrome automation, credits) on the owner&#39;s machine</td>
+<td>Decision D3 (recommend: later)</td>
+</tr>
+<tr>
+<td></td>
+<td>Reference analysis</td>
+<td>Claude vision (the Director)</td>
+<td><strong>Yes</strong></td>
+</tr>
+<tr>
+<td></td>
+<td>Enhancement / background removal / asset search</td>
+<td>✗</td>
+<td>Later</td>
+</tr>
+<tr>
+<td></td>
+<td>Look / style</td>
+<td>✔ Studio style library (68 looks)</td>
+<td><strong>Yes</strong></td>
+</tr>
+<tr>
+<td>Video</td>
+<td>Generation / image-to-video</td>
+<td>✗ (Google Flow MCP exists outside)</td>
+<td>Later</td>
+</tr>
+<tr>
+<td></td>
+<td>Animation / motion graphics</td>
+<td>✔ HyperFrames compositions via <code>write_file</code> + <code>studio_*</code> animation tools</td>
+<td><strong>Yes</strong> — the core of the explainer</td>
+</tr>
+<tr>
+<td></td>
+<td>Analysis / scene inspection</td>
+<td>✔ <code>get_project</code>, <code>studio_inspect</code>, <code>render_frame</code>, <code>contact_sheet</code> + Claude vision</td>
+<td><strong>Yes</strong></td>
+</tr>
+<tr>
+<td></td>
+<td>Editing</td>
+<td>✔ 25 timeline tools, effects, transitions</td>
+<td><strong>Yes</strong> (subset)</td>
+</tr>
+<tr>
+<td>Studio</td>
+<td>Project, scenes, timeline, assets, composition, preview, QA, render, export</td>
+<td>✔ all 91 tools</td>
+<td><strong>Yes</strong></td>
+</tr>
+</tbody></table>
+</div><p>Conclusion: for a short Egyptian Arabic explainer, <strong>the only missing capability is voice generation</strong> (plus optional
+images). Everything else already exists in SYRA Studio and is reused, not rebuilt.</p>
+
+<p class="part">Part 2 · Phase 1 product and architecture proposal</p>
+<p>Status: <strong>proposal for approval</strong>, 2026-11-27. Built on the audit in <code>docs/00-audit.md</code>. Nothing here is implemented yet.
+Decisions that need the owner are collected in §13; until they are answered, the recommended option is assumed.</p>
+<hr>
+<h2 id="b-1-the-product-in-one-paragraph">1. The product in one paragraph</h2><p>A person pastes a script, optionally adds references, a look or a voice, and presses <strong>Start</strong>. One AI Director (Claude)
+reads it, decides the creative direction, plans the production as a small task graph, and runs it: voice from a voice
+provider, visuals designed as HyperFrames motion graphics (and generated images where the plan calls for them), scenes
+built <strong>inside SYRA Studio</strong> through Studio&#39;s own MCP tools, checked with Studio&#39;s lint, frames and mix, then rendered by
+Studio. The person watches real progress, answers the few questions that matter, opens the project in SYRA Studio at any
+time to preview or adjust, and gets the final video in the same window.</p>
+<p>Everything that <em>edits video</em> is SYRA Studio. Everything that <em>decides</em> is the Director. Everything else is a thin
+backend that keeps the production durable, safe and observable.</p>
+<h2 id="b-2-architecture-at-a-glance">2. Architecture at a glance</h2><pre><code> ┌──────────────────────────┐   HTTP + SSE    ┌────────────────────────────────────────────┐
+ │  Web UI (React, Vite)    │ ◄─────────────► │  Flow Server (Node 24, TypeScript)          │
+ │  Script → Director →     │  stable app API │  127.0.0.1 only                             │
+ │  Production → Video      │                 │                                             │
+ └──────────────────────────┘                 │  api ─ productions ─ engine ─ director      │
+                                              │          │             │        │           │
+                                              │        store        capabilities skills     │
+                                              │     (files on disk)    │                    │
+                                              │                     studio (MCP client)     │
+                                              └───────┬──────────────┬──────────┬───────────┘
+                                                      │              │          │
+                                  Anthropic Messages API   Voice / image   SYRA Studio MCP
+                                  (the Director)           providers       127.0.0.1:3820/mcp
+                                                           (Fish, Gemini)  (91 tools, renders,
+                                                                            preview, undo, lock)
+</code></pre>
+<ul>
+<li><strong>One process</strong> to run (the Flow Server), serving the built web UI on the same origin. No database server, no queue
+server, no gateway, no second editor.</li>
+<li><strong>SYRA Studio stays untouched.</strong> We are an MCP client of the server it already runs. Studio&#39;s own rules (task lock,
+undo, lint-gated render, path checks) remain the safety net for every edit.</li>
+<li><strong>The Director lives in the backend</strong> (an app-owned Claude tool loop), not in an outside Claude Code chat. This is
+the main departure from Creative OS and from Studio&#39;s original &quot;agent runs outside&quot; stance; Studio does not change
+because of it — from Studio&#39;s point of view we are simply another MCP client.</li>
+</ul>
+<h2 id="b-3-modules-and-why-each-exists">3. Modules (and why each exists)</h2><p>Eight backend modules, one web app, one shared contract package. Each has one job and a typed boundary.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Module</th>
+<th>Job</th>
+<th>Why it must exist</th>
+<th>Size target</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>shared/</code></td>
+<td>Types + zod schemas for Production, Task, Event, API DTOs</td>
+<td>Frontend and backend must agree on one contract; mock and real data use the same types</td>
+<td>small</td>
+</tr>
+<tr>
+<td><code>server/api</code></td>
+<td>HTTP routes, SSE stream, upload, file serving, local-origin protection</td>
+<td>The UI must never touch internals (§9)</td>
+<td>small</td>
+</tr>
+<tr>
+<td><code>server/store</code></td>
+<td>Production folder on disk: <code>production.json</code> snapshot, <code>events.jsonl</code>, assets; atomic writes</td>
+<td>Productions survive restarts (§6)</td>
+<td>small</td>
+</tr>
+<tr>
+<td><code>server/engine</code></td>
+<td>Validates the plan graph, runs ready tasks, concurrency, pause/resume/cancel, retries, approvals, invalidation</td>
+<td>Dynamic plans need a scheduler; it is ~400 lines, not a framework</td>
+<td>medium</td>
+</tr>
+<tr>
+<td><code>server/director</code></td>
+<td>The Claude loop: prompts, tools, skill loading, per-task transcripts, structured outputs</td>
+<td>Principle 2: one Director</td>
+<td>medium</td>
+</tr>
+<tr>
+<td><code>server/skills</code></td>
+<td>Skill Center: scan <code>skills/*/SKILL.md</code>, index metadata, load on demand, validate</td>
+<td>Principle 4; adding a skill = adding a folder</td>
+<td>small</td>
+</tr>
+<tr>
+<td><code>server/capabilities</code></td>
+<td>Tool Center: capability → provider adapters (voice, image…), availability, cost, results</td>
+<td>Principle 5; providers swap without touching skills or plans</td>
+<td>small–medium</td>
+</tr>
+<tr>
+<td><code>server/studio</code></td>
+<td>MCP client to Studio, connection/port/token, contract check, task-lock guard, project pinning, launch/open</td>
+<td>Principle 9; one place that knows Studio&#39;s quirks</td>
+<td>medium</td>
+</tr>
+<tr>
+<td><code>server/config</code></td>
+<td>Settings file, secrets (Windows Credential Manager / env), paths</td>
+<td>Principle 13; keys never leave the backend</td>
+<td>small</td>
+</tr>
+<tr>
+<td><code>web/</code></td>
+<td>The production interface</td>
+<td>Principle 1, 8, 11</td>
+<td>—</td>
+</tr>
+</tbody></table>
+</div><p>Things deliberately <strong>not</strong> built (each was considered and rejected — see audit §5/§6): a tool gateway/proxy, a workflow
+DSL or graph editor, multiple agents, a policy-tier engine with tickets, a 15-stage Director state machine, a SQLite
+schema, a plugin marketplace, a separate observability app, our own renderer or preview.</p>
+<h2 id="b-4-the-director-contract">4. The Director contract</h2><h3 id="b-4-1-how-it-runs">4.1 How it runs</h3><ul>
+<li><strong>Runtime:</strong> Anthropic <strong>Messages API</strong> with tool use, driven by our own loop in <code>server/director</code> (official
+<code>@anthropic-ai/sdk</code>). Our loop is required because the engine must interleave approvals, pause/cancel, persistence and
+event emission between turns, and because the Director&#39;s tools are local (Studio on <code>127.0.0.1</code>), so a hosted agent
+could not reach them. (Alternatives and the decision: §13 D1.)</li>
+<li><strong>Model:</strong> <code>claude-opus-5-5</code>, adaptive thinking; effort <code>high</code> for analysis/direction/planning/review, <code>medium</code> for
+building. Server-side refusal fallback enabled. Prompt caching on the stable prefix (system prompt + tools + loaded
+skills). Server-side compaction for long build tasks.</li>
+<li><strong>One Director, many short focused turns.</strong> Each <em>director task</em> in the plan (analyse, direct, plan scenes, build
+scene N, review) is a separate conversation that starts from the <strong>production brief</strong> (script, direction, scene plan,
+decisions — a compact, always-current document) plus the skills that task needs. Same identity, same charter, same
+memory document — not multiple agents. This keeps context small, makes each task resumable and retryable on its own,
+and isolates failures.</li>
+</ul>
+<h3 id="b-4-2-what-the-director-receives">4.2 What the Director receives</h3><ol>
+<li><strong>Charter</strong> (system prompt): role, taste rules, the production principles, the Studio building rules (from Studio&#39;s
+agent contract), the event-friendly reporting rules (&quot;say what you&#39;re doing in one short sentence&quot;).</li>
+<li><strong>Skill index</strong>: name + one-line description of every enabled skill (never the bodies).</li>
+<li><strong>Production brief</strong>: script, user preferences, current direction, scene plan, decisions, what the user changed.</li>
+<li><strong>Task card</strong>: the task&#39;s kind, goal, inputs (asset refs), acceptance checks, and the skills pre-selected for it.</li>
+</ol>
+<h3 id="b-4-3-director-tools-what-it-can-call">4.3 Director tools (what it can call)</h3><div class="scroll"><table>
+<thead>
+<tr>
+<th>Tool</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>load_skill(id)</code> / <code>read_skill_file(id, path)</code></td>
+<td>Pull a skill body or one of its reference files into context</td>
+</tr>
+<tr>
+<td><code>report(text)</code></td>
+<td>One-sentence activity line for the UI (&quot;Pairing a calm teal look with the clinic scenes&quot;) → <code>director.activity</code></td>
+</tr>
+<tr>
+<td><code>record_decision({topic, choice, options, reason})</code></td>
+<td>Append to the decision log (shown as &quot;Important decisions&quot;)</td>
+</tr>
+<tr>
+<td><code>submit_plan(plan)</code></td>
+<td>(planning task only) the task graph, validated by the engine before it is accepted</td>
+</tr>
+<tr>
+<td><code>submit_result(output)</code></td>
+<td>Finish the current task with a structured output matching the task kind&#39;s schema</td>
+</tr>
+<tr>
+<td><code>ask_user({question, options, recommended, why})</code></td>
+<td>Raise an approval/choice; the task waits (<code>approval.required</code>)</td>
+</tr>
+<tr>
+<td><code>generate_voice(…)</code>, <code>generate_image(…)</code></td>
+<td>Capability calls through the Tool Center (provider chosen by the backend)</td>
+</tr>
+<tr>
+<td>Studio tools (curated subset, §8.3)</td>
+<td>Build and inspect inside SYRA Studio; <code>projectId</code> injected automatically</td>
+</tr>
+</tbody></table>
+</div><p>The Director <strong>cannot</strong>: run shell commands, read or write arbitrary files, call providers directly, render the final
+video on its own (render is an engine task after the gate), or approve its own questions.</p>
+<h2 id="b-5-skill-center-contract">5. Skill Center contract</h2><pre><code>product/skills/&lt;id&gt;/
+  SKILL.md            frontmatter + instructions (Agent Skills compatible: `name`, `description` required)
+  references/*.md     optional deeper material, loaded one file at a time
+  examples/           optional
+</code></pre>
+<pre><code class="language-yaml">---
+name: egyptian-arabic-explainer          # id, kebab-case, = folder name
+description: Writing, pacing and voicing explainers in Egyptian Arabic. Use when the script or audience is Egyptian.
+title: Egyptian Arabic explainers         # shown in the Skill Center
+category: language                        # creative | story | visual | motion | audio | language | quality | studio
+version: 1.0.0
+enabled: true
+applies_to: [analyze_script, creative_direction, voice, build_scene]   # task kinds where it is offered
+uses: [voice.generate]                    # capabilities it expects (validation: warns if unavailable)
+---
+</code></pre>
+<ul>
+<li><strong>Discovery:</strong> at start the server scans the folder and builds the index (id, title, category, description,
+applies_to, version, hash). Invalid skills are listed with the reason and skipped — the app still starts.</li>
+<li><strong>Selective loading:</strong> the Director sees only the index. The planner attaches skill ids to tasks; the engine
+pre-loads those for that task; the Director may <code>load_skill</code> more. Every load emits <code>skill.loaded</code>.</li>
+<li><strong>Versioning:</strong> the skill&#39;s version + content hash is recorded on each task that used it, so a production shows which
+expertise shaped it and a changed skill can be detected.</li>
+<li><strong>Enable/disable:</strong> a flag in frontmatter, overridable in settings. Install = drop a folder; update = replace it.</li>
+<li><strong>Not now:</strong> marketplace, signing, dependency resolution, permissions beyond <code>uses</code>.</li>
+<li><strong>Seed skills for the first milestone:</strong> <code>director</code> (core charter extension), <code>script-analysis</code>, <code>explainer-video</code>,
+<code>egyptian-arabic-explainer</code>, <code>voice-direction</code>, <code>hyperframes-motion-design</code> (how to build well in Studio:
+distilled from Studio&#39;s <code>docs/agent-contract.md</code>, <code>library/building-blocks.md</code>, style DESIGN.md conventions),
+<code>quality-control</code>. Knowledge sources to distil from: the owner&#39;s existing skills (<code>masry-lesson-script</code>, <code>animate</code>,
+<code>animate-whiteboard</code>, <code>hyper-pro</code>…), Creative OS <code>director/protocols/*.yaml</code> (rubric, stage questions), OpenMontage
+<code>skills/meta/reviewer.md</code> (critique rules).</li>
+</ul>
+<h2 id="b-6-tool-center-capabilities-contract">6. Tool Center (capabilities) contract</h2><pre><code class="language-ts">interface Capability&lt;I, O&gt; {
+  id: &#39;voice.generate&#39; | &#39;image.generate&#39; | /* later */ &#39;music.generate&#39; | &#39;video.generate&#39; | ...;
+  input: ZodSchema&lt;I&gt;;                       // provider-neutral: what, not how
+  providers: ProviderAdapter&lt;I, O&gt;[];        // ordered by settings preference
+}
+interface ProviderAdapter&lt;I, O&gt; {
+  id: string; name: string; models: string[];
+  availability(): Promise&lt;{ ok: boolean; reason?: string }&gt;;   // key present, reachable
+  estimate(input: I): { usd: number | null; seconds?: number };
+  run(input: I, ctx: RunContext): Promise&lt;CapabilityResult&lt;O&gt;&gt;;
+}
+interface CapabilityResult&lt;O&gt; {
+  ok: boolean; output?: O; files: { path: string; kind: &#39;audio&#39;|&#39;image&#39;|&#39;video&#39;; mime: string }[];
+  provider: string; model: string; costUsd: number | null; durationMs: number;
+  seed?: string | number; error?: { code: string; message: string; retryable: boolean };
+}
+</code></pre>
+<ul>
+<li>The Director asks for <strong>what</strong> (<code>generate_voice({ text, language: &quot;ar-EG&quot;, direction: &quot;calm documentary, warm&quot;, voice?: &quot;&lt;id or description&gt;&quot; })</code>); the backend picks the provider by preference ∩ availability, records the choice.</li>
+<li>Results are written into the production&#39;s <code>assets/</code> and registered as <strong>Assets</strong> (with provider, model, prompt, seed,
+cost, input hash). The input hash makes regeneration idempotent: same inputs → reuse, unless the user asked to
+regenerate.</li>
+<li>Retries: provider errors marked retryable get up to 2 retries with backoff; then the task fails cleanly.</li>
+<li>Cost: every call records actual cost; a production <strong>spend limit</strong> (setting) pauses for approval before an action
+whose estimate would cross it.</li>
+<li>First providers: <strong>Fish Audio</strong> (voice; adapter lifted from Creative OS <code>src/voice/fish.mjs</code>), <strong>Gemini TTS</strong>
+(voice, second choice), <strong>Gemini image</strong> (image, if D3 approves). Everything Studio already does (transcription,
+sound library, audio clean-up, mixing, effects, render) is <strong>not</strong> a capability here — it is a Studio call (§8).</li>
+</ul>
+<h2 id="b-7-production-job-task-and-event-model">7. Production Job, Task and Event model</h2><h3 id="b-7-1-on-disk-one-folder-per-production">7.1 On disk (one folder per production)</h3><pre><code>&lt;ProductionsFolder&gt;\&lt;id&gt;\                 default C:\SYRA\Productions\&lt;yyyymmdd-slug-xxxx&gt;
+  production.json        snapshot of the whole Production (atomic write after every event)
+  events.jsonl           append-only events, each with a monotonic seq
+  director\&lt;taskId&gt;.jsonl  the Director&#39;s conversation for that task (for resume and audit)
+  assets\                 generated and uploaded files (voice, images, frames, final video copy)
+</code></pre>
+<p>The Studio project itself stays where Studio puts it (<code>C:\SYRA\Projects\&lt;title&gt;</code>) and is referenced by path.
+State is <strong>event-sourced lite</strong>: every change is an event; <code>production.json</code> is the reduced snapshot, so a crash loses
+nothing that was announced, and the UI can be rebuilt from events.</p>
+<h3 id="b-7-2-types-abridged-full-zod-schemas-go-in-shared">7.2 Types (abridged — full zod schemas go in <code>shared/</code>)</h3><pre><code class="language-ts">type ProductionStatus = &#39;draft&#39;|&#39;running&#39;|&#39;paused&#39;|&#39;waiting_for_user&#39;|&#39;failed&#39;|&#39;completed&#39;|&#39;cancelled&#39;;
+
+interface Production {
+  id: string; title: string; createdAt: string; updatedAt: string; status: ProductionStatus; seq: number;
+  input: { script: string; language?: string; aspect: &#39;16:9&#39;|&#39;9:16&#39;|&#39;1:1&#39;; style?: string; voice?: string;
+           instructions?: string; references: AssetRef[]; approvals: &#39;guided&#39;|&#39;autopilot&#39; };
+  direction?: { summary: string; tone: string; audience: string; styleIds: string[]; voice: VoiceChoice;
+                pacing: string; durationTargetSec: number };
+  plan?: { version: number; stages: Stage[]; tasks: Task[] };
+  studio?: { projectDir: string; projectId: string; composition?: string; lastFrame?: AssetRef };
+  assets: Asset[]; decisions: Decision[]; approvals: Approval[];
+  cost: { spentUsd: number; estimatedUsd: number | null; limitUsd: number | null };
+  output?: { video: AssetRef; durationSec: number; renderedAt: string; studioRenderPath: string };
+  error?: UserFacingError;
+}
+
+interface Stage { id: string; title: string; kind: StageKind; taskIds: string[] }   // what the UI shows (≤ 8)
+
+type TaskStatus = &#39;pending&#39;|&#39;queued&#39;|&#39;running&#39;|&#39;completed&#39;|&#39;failed&#39;|&#39;needs_review&#39;|&#39;waiting_for_approval&#39;
+                |&#39;skipped&#39;|&#39;cancelled&#39;|&#39;stale&#39;;
+
+interface Task {
+  id: string; stageId: string; kind: TaskKind; title: string; why: string;
+  deps: string[]; status: TaskStatus; executor: &#39;director&#39;|&#39;capability&#39;|&#39;studio&#39;;
+  skills: { id: string; version: string; hash: string }[];
+  input: unknown; output?: unknown; inputHash: string;
+  attempts: { n: number; startedAt: string; endedAt?: string; error?: UserFacingError; costUsd?: number }[];
+  progress?: { fraction?: number; label: string };          // only from real signals
+}
+
+type TaskKind = &#39;analyze_script&#39;|&#39;creative_direction&#39;|&#39;plan_scenes&#39;|&#39;voice&#39;|&#39;transcribe_voice&#39;|&#39;image&#39;
+              |&#39;studio_setup&#39;|&#39;build_scene&#39;|&#39;assemble&#39;|&#39;review&#39;|&#39;preview_gate&#39;|&#39;render&#39;;
+</code></pre>
+<h3 id="b-7-3-dynamic-planning-without-a-dsl">7.3 Dynamic planning without a DSL</h3><ul>
+<li>The plan is <strong>data the Director writes</strong> (<code>submit_plan</code>), composed from a fixed vocabulary of task kinds. Each kind
+has: executor, input/output schema, allowed tools, default skills, whether it may run in parallel.</li>
+<li>The engine validates: acyclic, known kinds, every input produced by a dependency, Studio-mutating tasks serialized
+(Studio has one task lock per project), at most one render.</li>
+<li>The engine runs ready tasks: capability tasks in parallel (limit 3), Studio-mutating tasks one at a time, director
+thinking tasks one at a time per production.</li>
+<li><strong>Invalidation:</strong> retry/regenerate/replace marks the task and everything downstream <code>stale</code>; only those re-run.
+Completed upstream work (and assets whose input hash still matches) is reused.</li>
+<li><strong>Replanning:</strong> a changed instruction triggers a <code>replan</code> director task that may edit only not-yet-completed tasks
+(plan version +1, <code>plan.updated</code>).</li>
+</ul>
+<p>Typical first plan for a short Egyptian Arabic explainer (the Director decides; this is an example):</p>
+<pre><code>analyze_script → creative_direction ─┬─ voice ─ transcribe_voice ─┐
+                                     ├─ plan_scenes ──────────────┼─ studio_setup ─ build_scene ×N ─ assemble ─ review ─ preview_gate ─ render
+                                     └─ image ×k (optional) ──────┘
+</code></pre>
+<h3 id="b-7-4-event-contract">7.4 Event contract</h3><p>Envelope (one line in <code>events.jsonl</code>, one SSE message):</p>
+<pre><code class="language-ts">interface FlowEvent { seq: number; at: string; productionId: string; type: EventType;
+                      taskId?: string; data: Record&lt;string, unknown&gt; }
+</code></pre>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Group</th>
+<th>Types</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Production</td>
+<td><code>production.created</code>, <code>production.updated</code>, <code>production.paused</code>, <code>production.resumed</code>, <code>production.cancelled</code>, <code>production.failed</code>, <code>production.completed</code></td>
+</tr>
+<tr>
+<td>Director</td>
+<td><code>director.started</code>, <code>director.activity</code> (one sentence), <code>director.analysis.completed</code>, <code>director.direction.chosen</code>, <code>decision.recorded</code>, <code>skill.loaded</code></td>
+</tr>
+<tr>
+<td>Plan &amp; tasks</td>
+<td><code>plan.created</code>, <code>plan.updated</code>, <code>task.queued</code>, <code>task.started</code>, <code>task.progress</code> (real signals only), <code>task.completed</code>, <code>task.failed</code>, <code>task.stale</code>, <code>task.needs_review</code></td>
+</tr>
+<tr>
+<td>Assets</td>
+<td><code>asset.created</code>, <code>asset.replaced</code></td>
+</tr>
+<tr>
+<td>Studio</td>
+<td><code>studio.connected</code>, <code>studio.unavailable</code>, <code>studio.project.created</code>, <code>studio.scene.updated</code>, <code>studio.preview.updated</code> (new frame/contact sheet), <code>studio.user_took_over</code></td>
+</tr>
+<tr>
+<td>Approvals</td>
+<td><code>approval.required</code>, <code>approval.resolved</code></td>
+</tr>
+<tr>
+<td>Quality</td>
+<td><code>quality_check.started</code>, <code>quality_check.completed</code> (findings, blocking?)</td>
+</tr>
+<tr>
+<td>Render</td>
+<td><code>render.started</code>, <code>render.progress</code>, <code>render.completed</code>, <code>render.failed</code></td>
+</tr>
+<tr>
+<td>Cost</td>
+<td><code>cost.recorded</code></td>
+</tr>
+</tbody></table>
+</div><p>Progress honesty: <code>task.progress</code> only carries numbers that come from a real source (Studio <code>job_status</code>, provider
+streaming, scene i of N built). Otherwise the UI shows an indeterminate state with the Director&#39;s activity sentence.</p>
+<h3 id="b-7-5-real-time-delivery-sse">7.5 Real-time delivery: SSE</h3><p><code>GET /api/productions/:id/events</code> (Server-Sent Events). Chosen over WebSockets because traffic is one-way
+(server→UI), SSE reconnects automatically and resumes with <code>Last-Event-ID</code> = <code>seq</code>, and it needs no extra library.
+On connect the server sends a <code>snapshot</code> message (the current <code>production.json</code>) and then live events after that <code>seq</code>;
+on reconnect it replays from <code>events.jsonl</code> after <code>Last-Event-ID</code>. Commands go through normal POSTs. No polling by
+the UI.</p>
+<h2 id="b-8-syra-studio-integration-contract">8. SYRA Studio integration contract</h2><h3 id="b-8-1-connection">8.1 Connection</h3><ul>
+<li>Endpoint <code>http://127.0.0.1:3820/mcp</code> (Streamable HTTP), bearer token read at runtime from
+<code>%APPDATA%\SYRA Studio\mcp-token</code>; if 3820 is busy Studio moves port — try 3820–3830 (as Creative OS&#39;s adapter does).</li>
+<li>On connect: <code>get_app_info</code> → check <code>contractVersion</code> (today <code>&quot;0&quot;</code>) and that every tool we use exists; otherwise
+<code>studio.unavailable { reason: &#39;needs_update&#39; }</code> with a plain message.</li>
+<li>Studio not running → <code>studio.unavailable { reason: &#39;not_running&#39; }</code>; the UI offers <strong>Open SYRA Studio</strong>, which the
+server does by launching the installed exe (path from settings; default
+<code>%LOCALAPPDATA%\Programs\SYRA Studio\SYRA Studio.exe</code>). Productions pause at the next Studio task until it is back.</li>
+</ul>
+<h3 id="b-8-2-lifecycle-mapping">8.2 Lifecycle mapping</h3><div class="scroll"><table>
+<thead>
+<tr>
+<th>Production step</th>
+<th>Studio tools (existing)</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Choose a look</td>
+<td><code>list_styles</code>, <code>get_style</code> (DESIGN.md as reference, never a template)</td>
+</tr>
+<tr>
+<td>Create project</td>
+<td><code>get_style_picks</code> (detect stale tray, §13 D5), <code>create_project(title, format, fps)</code> → pin <code>projectId</code>/<code>dir</code>; the root starts at 10 s, so the build sets <code>index.html</code>&#39;s <code>data-duration</code> to the voice length with <code>write_file</code></td>
+</tr>
+<tr>
+<td>Bring assets in</td>
+<td><code>import_media(absolute path inside the production folder)</code></td>
+</tr>
+<tr>
+<td>Fonts (Arabic)</td>
+<td><code>add_font</code></td>
+</tr>
+<tr>
+<td>Build scenes</td>
+<td><code>begin_task</code> → <code>begin_group</code> → <code>write_file</code> (compositions/cards), <code>create_composition</code>, <code>add_clip</code>, <code>move_clip</code>, <code>trim_clip</code>, <code>set_control</code>, <code>studio_*</code> element edits, <code>apply_transition</code>, <code>apply_effect</code> → <code>end_group</code> (returns lint) → <code>end_task</code></td>
+</tr>
+<tr>
+<td>Voice timing</td>
+<td><code>transcribe(mediaId)</code> → <code>job_status</code> → <code>get_transcript</code> (word ids to anchor scenes)</td>
+</tr>
+<tr>
+<td>Sound</td>
+<td><code>list_sounds</code>, <code>add_sound</code>, <code>get_mix</code>, <code>set_track_audio</code>, <code>duck_music</code>, <code>clean_audio</code></td>
+</tr>
+<tr>
+<td>See the result</td>
+<td><code>render_frame(time)</code>, <code>contact_sheet(times)</code> (frames to the Director and to the UI)</td>
+</tr>
+<tr>
+<td>Quality</td>
+<td><code>lint</code>, <code>get_mix</code> loudness, contact-sheet review by the Director</td>
+</tr>
+<tr>
+<td>Safety</td>
+<td><code>snapshot(label)</code> before risky edits, <code>undo_group</code> to take back a step</td>
+</tr>
+<tr>
+<td>Preview</td>
+<td>the person in SYRA Studio (<code>open_project</code> fronts the window); our UI shows Studio-rendered frames</td>
+</tr>
+<tr>
+<td>Render</td>
+<td><code>render(preset)</code> → <code>job_status(id)</code> until done → output path in <code>&lt;project&gt;\renders\</code></td>
+</tr>
+</tbody></table>
+</div><h3 id="b-8-3-rules-the-studio-module-enforces-so-the-director-cannot-get-them-wrong">8.3 Rules the <code>studio</code> module enforces (so the Director cannot get them wrong)</h3><ol>
+<li><strong>Always pass <code>projectId</code>.</strong> Studio tools otherwise act on the last-focused window.</li>
+<li><strong>Task lock guard:</strong> every Studio-mutating task is wrapped in <code>begin_task(label)</code> / <code>end_task()</code> in a <code>finally</code>;
+labels are human (&quot;SYRA Flow · Building scene 3&quot;). No forgotten locks (Studio has no auto-unlock).</li>
+<li><strong>User took over:</strong> a <code>{&quot;status&quot;:&quot;interrupted_by_user&quot;}</code> answer ends the task as <code>needs_review</code>
+(<code>studio.user_took_over</code>), never retried; the next director task re-reads <code>get_project</code>.</li>
+<li><strong>No blind retries of edits</strong> (Studio&#39;s own advice). Read-only calls may retry once.</li>
+<li><strong>Curated tools:</strong> the Director gets ~35 of the 91 tools (build, inspect, see, sound, fonts, snapshot/undo). Rough-cut,
+Premiere export, three-point editing etc. are not exposed until a production type needs them.</li>
+<li><strong>Paths:</strong> <code>import_media</code>/<code>open_project</code> only with absolute paths inside the production or project folder.
+Compositions are split per scene (<code>compositions/scene-N.html</code>) so no <code>write_file</code> comes near Studio&#39;s 4 MB request limit.</li>
+<li><strong>Polling stays server-side:</strong> Studio sends no progress notifications, so the <code>studio</code> module polls <code>job_status</code>
+(every 2 s while a job runs) and turns it into <code>task.progress</code> / <code>render.progress</code> events; the UI never polls.</li>
+<li><strong>Render</strong> is an engine task after the preview gate; a lint refusal (<code>refused_lint_errors</code>) becomes a
+<code>needs_review</code> with the findings, sent back to the Director as a fix task.</li>
+</ol>
+<h3 id="b-8-4-opening-in-syra-studio-the-user-39-s-path">8.4 Opening in SYRA Studio (the user&#39;s path)</h3><p><strong>Open in SYRA Studio</strong> → <code>open_project(dir)</code> via MCP (fronts the existing window or opens it); if Studio is not running,
+launch <code>SYRA Studio.exe &quot;&lt;projectDir&gt;&quot;</code> (single-instance hand-over is built in). The production keeps running only for
+tasks that do not touch Studio while the person has the project in front of them; at the preview gate the production
+waits for <strong>Looks good — render</strong> or <strong>Change something</strong> (free text → replan).</p>
+<h2 id="b-9-application-api-stable-ui-facing">9. Application API (stable, UI-facing)</h2><p>All JSON. Served on <code>127.0.0.1</code> only; requests must carry the same-origin session cookie and a matching <code>Host</code>; any
+foreign <code>Origin</code> is refused (DNS-rebinding and cross-site protection).</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Method &amp; path</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>GET /api/status</code></td>
+<td>Studio connection, Director ready (key present), providers available — plain-language</td>
+</tr>
+<tr>
+<td><code>GET /api/options</code></td>
+<td>Choices for the input screen: styles (thumbnails via Studio), voices, aspect ratios, defaults</td>
+</tr>
+<tr>
+<td><code>POST /api/uploads</code></td>
+<td>Upload a reference/script/voice file → <code>AssetRef</code> (type and size checked)</td>
+</tr>
+<tr>
+<td><code>POST /api/productions</code></td>
+<td>Create and start <code>{ script, aspect, style?, voice?, instructions?, references[], approvals }</code></td>
+</tr>
+<tr>
+<td><code>GET /api/productions</code></td>
+<td>Recent productions (title, status, thumbnail, updated)</td>
+</tr>
+<tr>
+<td><code>GET /api/productions/:id</code></td>
+<td>Snapshot</td>
+</tr>
+<tr>
+<td><code>GET /api/productions/:id/events</code></td>
+<td>SSE stream (§7.5)</td>
+</tr>
+<tr>
+<td><code>POST /api/productions/:id/pause</code> · <code>/resume</code> · <code>/cancel</code></td>
+<td>Control</td>
+</tr>
+<tr>
+<td><code>POST /api/productions/:id/approvals/:approvalId</code></td>
+<td><code>{ choice: optionId | &#39;approve&#39; | &#39;reject&#39;, note? }</code></td>
+</tr>
+<tr>
+<td><code>POST /api/productions/:id/instructions</code></td>
+<td><code>{ text }</code> → replan of unfinished work</td>
+</tr>
+<tr>
+<td><code>POST /api/productions/:id/tasks/:taskId/retry</code></td>
+<td>Retry a failed task</td>
+</tr>
+<tr>
+<td><code>POST /api/productions/:id/tasks/:taskId/regenerate</code></td>
+<td><code>{ note? }</code> → regenerate output, invalidate downstream</td>
+</tr>
+<tr>
+<td><code>POST /api/productions/:id/assets/:assetId/replace</code></td>
+<td>Replace an asset with an upload; downstream goes stale</td>
+</tr>
+<tr>
+<td><code>POST /api/productions/:id/open-in-studio</code></td>
+<td>Open/front the Studio project</td>
+</tr>
+<tr>
+<td><code>POST /api/productions/:id/render</code></td>
+<td>Approve the preview gate and render</td>
+</tr>
+<tr>
+<td><code>GET /api/productions/:id/files/:assetId</code></td>
+<td>Stream an asset (audio, frame, video), path-checked</td>
+</tr>
+</tbody></table>
+</div><h2 id="b-10-frontend-experience-specification">10. Frontend experience specification</h2><h3 id="b-10-1-screens">10.1 Screens</h3><ol>
+<li><strong>Start</strong> (empty state and home). A calm composer:<ul>
+<li>Large script field (<code>dir=&quot;auto&quot;</code>, Arabic-ready font), &quot;Upload script&quot; (.txt/.md/.docx later), character/duration hint
+(&quot;≈ 45 seconds of narration&quot;).</li>
+<li>Optional row of chips, each defaulting to <strong>Auto</strong>: <em>Look</em> (opens a visual style picker with Studio thumbnails),
+<em>Voice</em> (auto / pick / upload my own voice-over), <em>Format</em> (16:9 · 9:16 · 1:1), <em>Approvals</em> (Guided · Autopilot).</li>
+<li>&quot;Add references&quot; drop zone (images, video, logo). &quot;Anything else?&quot; expands a one-line instruction field.</li>
+<li>One primary button: <strong>Start production</strong>. Below: recent productions as a quiet list (thumbnail, title, status).</li>
+</ul>
+</li>
+<li><strong>Production</strong> (the main screen, inspired by the reference: Script → Director → Production → Video, read left to
+right on wide screens, stacked on narrow ones):<ul>
+<li><strong>Brief</strong> (left, compact): script excerpt, chosen options, <em>Edit instructions</em>.</li>
+<li><strong>Director</strong> (centre top): the Director mark and a status line in plain words (&quot;Planning 6 scenes&quot;); the current
+activity sentence (live); a <strong>Creative direction</strong> card once chosen (look thumbnail, tone, voice, duration,
+&quot;why&quot; in one line); a short plan summary; &quot;Important decisions&quot; (2–4 latest, expandable).</li>
+<li><strong>Production</strong> (centre): a vertical list of stages (≤ 8) with clear state icon + label (Not started, Queued, Running,
+Done, Needs review, Waiting for you, Failed), elapsed time, and real progress where it exists. Clicking a stage opens
+its drawer: what and why, outputs (audio player, images, Studio frames), errors in plain words, and the actions that
+apply (Retry, Regenerate, Replace, Edit, Approve).</li>
+<li><strong>Your video</strong> (right): latest Studio-rendered frame or contact sheet while building; <strong>Open in SYRA Studio</strong>;
+at the preview gate: &quot;Have a look in SYRA Studio, then come back&quot; with <strong>Looks good — render</strong> / <strong>Change
+something</strong>; when finished: the player, Download, Show in folder, Continue editing in SYRA Studio.</li>
+<li><strong>Waiting for you</strong> banner pinned at the top whenever an approval is open, with the choice inline.</li>
+<li>Header controls: Pause/Resume, Cancel (with confirm), and <em>Details</em> (progressive disclosure: task list, Director
+activity history, costs, technical log).</li>
+</ul>
+</li>
+<li><strong>Settings</strong> (one page, rarely visited): keys (stored in Credential Manager), provider order, spend limit, default
+approvals, folders, Studio path, Skill Center list (enable/disable, version, description).</li>
+</ol>
+<h3 id="b-10-2-design-direction">10.2 Design direction</h3><ul>
+<li>Light, airy, warm-neutral background; one accent (indigo-violet, as in the reference) used for &quot;now&quot; and primary
+actions; green only for done, amber for waiting, red for failure. No node graphs, no tables on the main screen.</li>
+<li>Typography: a humanist sans for Latin and a matching Arabic face (e.g. IBM Plex Sans Arabic + Inter); generous
+spacing; one clear headline per zone.</li>
+<li>Motion: the Director mark breathes softly while thinking; stage transitions fade/slide ≤ 200 ms; respects
+<code>prefers-reduced-motion</code>. No fake progress, no timers.</li>
+<li>Accessibility: every state has text, not colour alone; keyboard reachable drawers; live region for activity lines.</li>
+<li>Errors are sentences with a next step (&quot;SYRA Studio isn&#39;t open. <strong>Open it</strong> and the production will continue.&quot;).</li>
+</ul>
+<h3 id="b-10-3-frontend-architecture">10.3 Frontend architecture</h3><p>React + Vite + TypeScript. One store per production fed <strong>only</strong> by the event stream (snapshot + events → the same
+reducer as the server&#39;s, from <code>shared/</code>). The Phase 2 prototype uses a <strong>development-only mock event source</strong> that
+replays a recorded/realistic event script through that same reducer, so swapping to the real SSE needs no redesign.</p>
+<h2 id="b-11-security-amp-reliability">11. Security &amp; reliability</h2><div class="scroll"><table>
+<thead>
+<tr>
+<th>Concern</th>
+<th>Measure</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>API keys</td>
+<td>Windows Credential Manager (<code>CreativeOS</code>-style <code>credman:</code> refs, code lifted from Creative OS <code>secrets.mjs</code>) or env; never in files, never sent to the UI; redacted from logs</td>
+</tr>
+<tr>
+<td>Studio token</td>
+<td>Read at runtime from Studio&#39;s file; never stored or logged</td>
+</tr>
+<tr>
+<td>Local server</td>
+<td>Binds <code>127.0.0.1</code>; Host/Origin checks; session cookie; no CORS</td>
+</tr>
+<tr>
+<td>Tool execution</td>
+<td>Director has no shell/file tools; every tool input validated (zod, strict schemas); Studio enforces its own path rules on writes</td>
+</tr>
+<tr>
+<td>Files &amp; uploads</td>
+<td>Uploads: type/size allow-list, stored under the production folder with generated names; file serving by asset id only, resolved path must stay inside the production folder</td>
+</tr>
+<tr>
+<td>Paths to Studio</td>
+<td>Only absolute paths inside the production/project folders; no UNC</td>
+</tr>
+<tr>
+<td>Cancellation</td>
+<td>AbortController per task; cancel ends the Studio task (<code>end_task</code>) and stops provider calls. Studio jobs (render, transcription) <strong>cannot be cancelled over MCP</strong>: a cancelled production stops waiting for them and tells the person they can stop the render in Studio&#39;s Jobs panel</td>
+</tr>
+<tr>
+<td>Studio restarts</td>
+<td>Studio job ids live in memory only: after a Studio restart a <code>job_status</code> &quot;unknown id&quot; marks the task stale and it is re-run (transcription is cheap; a render restarts)</td>
+</tr>
+<tr>
+<td>Concurrency</td>
+<td>One running production at a time in v1 (Studio renders are serialized anyway); a second one queues</td>
+</tr>
+<tr>
+<td>Failures</td>
+<td>Studio down → pause with reason; provider down → next provider or failed task; MCP reconnect with backoff</td>
+</tr>
+<tr>
+<td>Timeouts &amp; retries</td>
+<td>Per-call timeouts; provider retries ≤ 2; Studio edits never auto-retried; Director tasks ≤ 2 attempts, then <code>needs_review</code></td>
+</tr>
+<tr>
+<td>Spend</td>
+<td>Per-production limit; approval before crossing it; costs shown in Details</td>
+</tr>
+<tr>
+<td>Crash recovery</td>
+<td>On start, tasks found <code>running</code> resume: director tasks continue from their transcript (an unanswered tool call is reported to the Director as &quot;outcome unknown — re-check with get_project&quot;); capability tasks re-run if no asset was registered</td>
+</tr>
+</tbody></table>
+</div><h2 id="b-12-staged-implementation-plan">12. Staged implementation plan</h2><div class="scroll"><table>
+<thead>
+<tr>
+<th>Phase</th>
+<th>Deliverable</th>
+<th>Done when</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>1 · Definition</strong> (this doc)</td>
+<td>Architecture, contracts, decisions</td>
+<td>Owner approves §13</td>
+</tr>
+<tr>
+<td><strong>2 · UI prototype</strong></td>
+<td><code>product/web</code> + <code>product/shared</code>; Start, Production, Settings screens; mock event source replaying a realistic Egyptian Arabic explainer run (incl. an approval, a failure + retry, a user take-over, the preview gate, the final video)</td>
+<td>Every state in §10 visible and usable; responsive; same reducer the server will use; owner signs off on the look</td>
+</tr>
+<tr>
+<td><strong>3 · Backend foundation</strong></td>
+<td><code>product/server</code>: store + events + SSE, engine with plan validation, Studio client (live-tested against the running Studio: <code>get_app_info</code>, create a test project, import a file, write a 3-second composition, <code>render_frame</code>, <code>render</code>, <code>job_status</code>), skills catalog, capability registry with Fish voice (live-tested with a 1-sentence Arabic sample), Director loop running <code>analyze_script</code> and <code>creative_direction</code> for real</td>
+<td>Integration tests pass against real Studio; UI switched from mock to SSE</td>
+</tr>
+<tr>
+<td><strong>4 · First real production</strong></td>
+<td>Egyptian Arabic explainer, 30–60 s: analysis → direction → plan → skills → voice → transcription → scenes built in Studio → person previews in Studio → QC → render → video in the UI</td>
+<td>One real script produces a watchable video end-to-end without manual file work; restart mid-production resumes; a regenerate re-runs only its subgraph; measured cost and time recorded</td>
+</tr>
+<tr>
+<td><strong>5 · Expand</strong></td>
+<td>More video types and skills, image/video generation, music, better QA, asset library, templates, approval settings, production library</td>
+<td>Driven by Phase 4 findings</td>
+</tr>
+</tbody></table>
+</div><h2 id="b-13-decisions-requiring-the-owner-39-s-approval">13. Decisions requiring the owner&#39;s approval</h2><div class="scroll"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Decision</th>
+<th>Recommendation</th>
+<th>Alternatives</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>D1</td>
+<td><strong>How the Director runs and is paid for</strong></td>
+<td>App-owned loop on the Anthropic Messages API with an <strong>API key</strong> (<code>claude-opus-5-5</code>); cost per production is measured in Phase 3/4 and shown per production</td>
+<td>(a) Spawn the user&#39;s own <code>claude</code> CLI on their subscription (Creative OS ADR-015; terms for this use were never confirmed); (b) Claude Agent SDK (brings built-in shell/file tools we would have to lock down); (c) Anthropic Managed Agents (hosted loop; cannot reach Studio on localhost without tunnelling every tool back)</td>
+</tr>
+<tr>
+<td>D2</td>
+<td><strong>Voice for Egyptian Arabic</strong></td>
+<td>Fish Audio first (account and adapter exist), Gemini TTS second; <strong>also accept the owner&#39;s own recorded voice-over</strong> as an input (several existing skills insist on real narration)</td>
+<td>Gemini first; own voice only</td>
+</tr>
+<tr>
+<td>D3</td>
+<td><strong>Images in the first milestone</strong></td>
+<td>None required: the explainer is designed as HyperFrames motion graphics in a library look; image generation added in Phase 5 (Gemini image API)</td>
+<td>Gemini image API now; Google Flow through Chrome automation (fragile, uses Flow credits)</td>
+</tr>
+<tr>
+<td>D4</td>
+<td><strong>App shell</strong></td>
+<td>Local web app served by the Flow Server, opened in the browser; an Electron wrapper later only if needed</td>
+<td>Electron from day one</td>
+</tr>
+<tr>
+<td>D5</td>
+<td><strong>Studio change requests</strong> (we change nothing without approval)</td>
+<td>Ask the Studio owner for: <code>create_project</code> taking style ids and clearing the stale style tray; MCP progress notifications for jobs (optional). Install the ready 0.5.0-beta.4 update (headless projects)</td>
+<td>Work around: warn when the tray has stale picks; poll <code>job_status</code> server-side</td>
+</tr>
+<tr>
+<td>D6</td>
+<td><strong>Default approvals</strong></td>
+<td><em>Guided</em>: one direction check (look + voice sample) and the preview-before-render gate; everything else autonomous</td>
+<td>Autopilot by default; more gates</td>
+</tr>
+<tr>
+<td>D7</td>
+<td><strong>Where productions live</strong></td>
+<td><code>C:\SYRA\Productions\&lt;id&gt;</code> next to Studio&#39;s <code>C:\SYRA\Projects</code></td>
+<td>Inside the user&#39;s Documents; inside <code>product/</code> (no)</td>
+</tr>
+<tr>
+<td>D8</td>
+<td><strong>Creative OS</strong></td>
+<td>Freeze it as a reference; lift the five small modules listed in the audit; keep its <code>creative-os</code> MCP registration for the owner&#39;s Claude Code but our product talks to Studio directly</td>
+<td>Continue it; delete it</td>
+</tr>
+<tr>
+<td>D9</td>
+<td><strong>Stack</strong></td>
+<td>TypeScript everywhere (Node 24, React 19, Vite), npm workspaces in <code>product/</code></td>
+<td>Python backend (no: Studio, MCP SDK and Creative OS are all Node)</td>
+</tr>
+</tbody></table>
+</div><h3 id="b-main-risks-and-the-answer-to-each">Main risks (and the answer to each)</h3><div class="scroll"><table>
+<thead>
+<tr>
+<th>Risk</th>
+<th>Impact</th>
+<th>Mitigation</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Scene quality depends on the Director writing good HyperFrames code</td>
+<td>The video looks generic or breaks lint</td>
+<td><code>hyperframes-motion-design</code> skill distilled from Studio&#39;s own contract and building blocks; per-scene <code>render_frame</code> review; lint after every group; style DESIGN.md as reference</td>
+</tr>
+<tr>
+<td>Egyptian Arabic voice quality from TTS</td>
+<td>Unnatural narration ruins the video</td>
+<td>Voice sample approved in the direction check; own voice-over accepted as input; second provider</td>
+</tr>
+<tr>
+<td>Studio contract <code>&quot;0&quot;</code> changes</td>
+<td>Calls break after a Studio update</td>
+<td>Tool-name check on connect; Studio module integration tests run against the installed Studio</td>
+</tr>
+<tr>
+<td>Studio lock left on after a crash</td>
+<td>Person locked out of their project</td>
+<td><code>end_task</code> in <code>finally</code>; on server start, any production left mid-Studio-task tells the person to press &quot;Take over&quot; if Studio still shows the lock</td>
+</tr>
+<tr>
+<td>Cost of the Director per production</td>
+<td>Unexpected spend</td>
+<td>Measured in Phase 3/4, shown per production, spend limit</td>
+</tr>
+<tr>
+<td>Arabic text and RTL in compositions</td>
+<td>Broken shaping, wrong fonts</td>
+<td>Arabic fonts via <code>add_font</code>; RTL rules in the motion-design skill; frame review</td>
+</tr>
+<tr>
+<td>Studio renders are slow/serialized; 4K memory</td>
+<td>Long waits, failures</td>
+<td>1080p presets; real progress from <code>job_status</code>; one production renders at a time</td>
+</tr>
+</tbody></table>
+</div><h2 id="b-14-proposed-folder-structure">14. Proposed folder structure</h2><pre><code>E:\Syra Creative Flow\
+  docs\
+    product-vision.md          the brief
+    00-audit.md                Phase 0 audit
+    01-architecture.md         this document
+    decisions\                 short ADRs only when a decision is non-obvious (target: few)
+  references\                  read-only copies of SYRA-Studio, SYRA-Styles, OpenMontage (never modified)
+  product\
+    package.json               npm workspaces: shared, server, web
+    shared\src\                contracts: production.ts, task.ts, events.ts, api.ts, reducer.ts
+    server\src\
+      main.ts
+      api\                     routes.ts, sse.ts, security.ts, files.ts
+      store\                   productionStore.ts, eventLog.ts, atomic.ts
+      engine\                  engine.ts, plan.ts (validation), taskKinds.ts, invalidate.ts
+      director\                director.ts, loop.ts, tools.ts, prompts\charter.md, transcripts.ts
+      skills\                  catalog.ts, frontmatter.ts
+      capabilities\            registry.ts, voice\fish.ts, voice\gemini.ts, image\gemini.ts (later)
+      studio\                  mcpClient.ts, connection.ts, session.ts (lock guard), tools.ts (curated), launcher.ts
+      config\                  settings.ts, secrets.ts, paths.ts
+    server\test\               unit + live integration tests (Studio, providers) behind flags
+    web\src\
+      app\  screens\Start  screens\Production  screens\Settings
+      components\              DirectorPanel, StageList, StageDrawer, VideoPanel, ApprovalBanner, Composer…
+      state\                   productionStore.ts (uses shared reducer), sse.ts
+      mock\                    dev-only event scripts (never shipped as real progress)
+    skills\                    the Skill Center content: &lt;id&gt;\SKILL.md (+ references\)
+</code></pre>
+
+</div></main>
+</body></html>
