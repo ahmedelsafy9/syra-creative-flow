@@ -80,6 +80,11 @@ jobs:
           $files = @("SYRA-Creative-Flow-Setup-$env:VERSION.exe", "SYRA-Creative-Flow-Setup-$env:VERSION.exe.blockmap", "latest.yml")
           foreach ($f in $files) { if (-not (Test-Path $f)) { throw "The build made no $f" } }
           if (-not (Select-String -Path latest.yml -SimpleMatch "SYRA-Creative-Flow-Setup-$env:VERSION.exe" -Quiet)) { throw "latest.yml doesn't point at the installer" }
+          # A copy with a fixed name, so one link always downloads the newest installer:
+          # https://github.com/ahmedelsafy9/syra-creative-flow-releases/releases/latest/download/SYRA-Creative-Flow-Setup.exe
+          # (installed apps still update from latest.yml, which names the versioned file).
+          Copy-Item "SYRA-Creative-Flow-Setup-$env:VERSION.exe" "SYRA-Creative-Flow-Setup.exe"
+          $files += "SYRA-Creative-Flow-Setup.exe"
           gh release create $tag --repo $repo --draft --title "SYRA Creative Flow $env:VERSION" --notes-file ../release-notes.md @files
           $assets = gh release view $tag --repo $repo --json assets --jq '.assets[].name'
           foreach ($f in $files) { if (-not ($assets -contains $f)) { throw "The release is missing $f" } }
