@@ -219,7 +219,9 @@ export function PicksEditor({
       <label className="listen-first">
         <input type="checkbox" checked={value.listenFirst !== false} onChange={(e) => set({ listenFirst: e.target.checked })} />
         <span>
-          <Headphones aria-hidden /> Let me listen to each lesson's voice first
+          <span className="t">
+            <Headphones aria-hidden /> Let me listen to each lesson's voice first
+          </span>
           <span className="d">Nothing of a lesson goes into SYRA Studio until you say its voice sounds good.</span>
         </span>
       </label>

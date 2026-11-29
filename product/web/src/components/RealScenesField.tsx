@@ -15,7 +15,9 @@ export function RealScenesField({ value, onChange, what = "this video" }: { valu
       <label className="rs-toggle">
         <input type="checkbox" checked={on} onChange={(e) => onChange(e.target.checked ? { budget: 100 } : undefined)} />
         <span>
-          <Clapperboard aria-hidden /> Realistic scenes from Google Flow
+          <span className="t">
+            <Clapperboard aria-hidden /> Realistic scenes from Google Flow
+          </span>
           <span className="d">Real footage for a few moments, mixed into the motion graphics and framed in your look. Uses your Google Flow credits.</span>
         </span>
       </label>

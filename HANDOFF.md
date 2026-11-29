@@ -87,6 +87,22 @@ now takes a complete-WAV `.tmp`, and never the same narration twice); AI Studio 
   fine-grained PAT, Contents R/W on the releases repo only, **expires in about a year**. The owner's PC runs the
   published 0.2.3 (installed from the release page; its update check reached GitHub). The app icon is the logo
   (small sizes use a closer crop, `desktop/build/icon.ico`, `tray.png`).
+- **2026-11-29, owner's three features (built and tested; see git log):**
+  - *Skill Center for everyone:* `product/skills-library` = the 13 skills of the owner's PC, refreshed with
+    `node scripts/sync-skills.mjs` (leaves out build folders, config.local.json and memory; blanks the Freesound key;
+    stops if anything key-like remains). Stored byte for byte (`.gitattributes -text`): the app compares skills by
+    fingerprint. On every start the installed app (`App.runSetup`) installs missing skills into `~/.claude/skills`
+    (marker `.syra-skill.json`), updates only ones it installed and the user hasn't changed, never touches the user's
+    own; then connects Claude to `syra-creative-flow` (token) and `google-flow` when missing (`setup/claude.ts`, via
+    `claude mcp add --scope user`). The Google Flow MCP (MIT fork, `product/vendor/google-flow-mcp`, packages installed
+    by `desktop/scripts/vendor.mjs`) runs on the app's own Node (`ELECTRON_RUN_AS_NODE`).
+  - *Save to folder:* courses and single videos can name a folder; narrations (`Voices\L01 <title>.wav`) and videos
+    land there by themselves. The browser's Save prompt was never needed (narrations are taken from Downloads as .tmp).
+  - *Realistic scenes:* a Google Flow credit budget set up front (start screen, course choices, `flow_start`). Single
+    videos: `flow_spend` books each clip's dry-run price (refused past the budget). Courses: a lesson's plan may mark
+    its share of clips; each is a `scene_clip` step (one at a time for the PC) booked with `flow_work_spend`, imported
+    into Studio, and its scene built around it. **Unverified live:** no real Flow clip has been made through it yet
+    (it spends credits), and a `<video>` inside a lesson composition hasn't been rendered by Studio yet.
 - When both courses are done: check each video (length, frames), the resource log, and report to the owner: time per
   lesson, PC resources, problems; then stop the server and the resource sampler (PowerShell `sample.ps1`).
 
