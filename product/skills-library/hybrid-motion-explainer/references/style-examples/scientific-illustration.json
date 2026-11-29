@@ -1,0 +1,48 @@
+{
+  "name": "scientific-illustration",
+  "extends": "editorial",
+  "description": "Accurate natural-science plates: fine steady line, natural colour, shading by hatching, labelled leaders.",
+  "theme": {
+    "bg": "#FAF8F1",
+    "lineWidth": 3.6,
+    "wobble": 0.8,
+    "wobbleScale": 150,
+    "drawSpeed": 1250,
+    "strokeFont": "print",
+    "palette": {
+      "text": "#20231F",
+      "muted": "#8E9286",
+      "surface": "#FAF8F1",
+      "bg": "#FAF8F1",
+      "accent-0": "#3E7C4A",
+      "accent-1": "#2F6690",
+      "accent-2": "#C98B2B",
+      "accent-3": "#A23E48",
+      "accent-4": "#DCEBD5"
+    }
+  },
+  "direction": {
+    "use_for": [
+      "biology",
+      "botany",
+      "anatomy",
+      "earth science",
+      "chemistry apparatus"
+    ],
+    "line": "fine, even, almost no wobble; contours heavier than inner detail",
+    "shading": "data-hatch at one angle for form, cross-hatch only for the deepest shadow; colour as light washes under the line",
+    "texture": "none; the paper stays clean",
+    "complexity": "high: real structure (veins, layers, cells), never an icon",
+    "typography": "print stroke font for labels, thin leader lines to the part they name",
+    "handwriting": "labels are written by the pen after the part is drawn",
+    "animation": "draw the main subject first, then its parts in the order the narration names them, labels last",
+    "composition": "subject left or centre, labels in a clean column on one side; cross-sections and cutaways welcome",
+    "asset_kinds": [
+      "object",
+      "icon"
+    ],
+    "asset_styles": [
+      "line"
+    ]
+  }
+}

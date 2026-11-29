@@ -1,0 +1,49 @@
+{
+  "name": "editorial-night",
+  "extends": "editorial",
+  "description": "Cinematic editorial on deep navy: ivory line, amber light, red danger. For serious or emotional subjects.",
+  "theme": {
+    "bg": "#17232B",
+    "lineWidth": 4.5,
+    "wobble": 1,
+    "drawSpeed": 1750,
+    "writeSpeed": 1150,
+    "arabicFont": "Cairo",
+    "palette": {
+      "text": "#E9E3D5",
+      "muted": "#71838D",
+      "surface": "#1F2F3A",
+      "bg": "#17232B",
+      "stroke": "#2A3B47",
+      "accent-0": "#D99B48",
+      "accent-1": "#C95B5B",
+      "accent-2": "#0B141A",
+      "accent-3": "#8EA6B4",
+      "accent-4": "#6B5434"
+    }
+  },
+  "direction": {
+    "use_for": [
+      "psychology",
+      "workplace",
+      "society",
+      "ethics",
+      "turning points in a story"
+    ],
+    "line": "ivory ink on navy",
+    "shading": "soft blurred shadows and light (project fx), washes at low opacity",
+    "texture": "vignette at the edges",
+    "complexity": "medium-high editorial metaphors",
+    "typography": "Cairo Bold for Arabic headlines, Playpen Sans Arabic for labels",
+    "handwriting": "Arabic revealed right to left, joined",
+    "animation": "slow, deliberate; light and shadow move on the key words",
+    "composition": "cinematic: one focal subject, big negative space",
+    "asset_kinds": [
+      "object",
+      "character"
+    ],
+    "asset_styles": [
+      "line"
+    ]
+  }
+}

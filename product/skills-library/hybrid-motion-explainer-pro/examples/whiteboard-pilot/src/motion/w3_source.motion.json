@@ -1,0 +1,90 @@
+{
+  "scene_id": "w3_source",
+  "transition_in": {
+    "type": "slide-up",
+    "duration": 0.6
+  },
+  "events": [
+    {
+      "time": {
+        "word": 27
+      },
+      "target": "natural",
+      "action": "write"
+    },
+    {
+      "time": {
+        "word": 29
+      },
+      "target": "card",
+      "action": "paint",
+      "duration": 0.4
+    },
+    {
+      "time": {
+        "word": 30
+      },
+      "target": "practices",
+      "action": "write"
+    },
+    {
+      "time": {
+        "word": 31
+      },
+      "target": "boss",
+      "action": "draw",
+      "duration": 1.45
+    },
+    {
+      "time": {
+        "word": 34,
+        "offset": 0.3
+      },
+      "target": "arrow",
+      "action": "draw",
+      "duration": 0.35
+    },
+    {
+      "time": {
+        "word": 36
+      },
+      "target": "nour",
+      "action": "draw",
+      "duration": 0.95
+    },
+    {
+      "time": {
+        "word": 38,
+        "lead": 0.2
+      },
+      "target": "karim",
+      "action": "draw",
+      "duration": 0.95
+    }
+  ],
+  "camera": [
+    {
+      "time": 8.9,
+      "duration": 7.1,
+      "x": 900,
+      "zoom": 1.04,
+      "easing": "inOutSine"
+    }
+  ],
+  "effects": [
+    {
+      "type": "paper",
+      "opacity": 0.55,
+      "blend": "multiply"
+    },
+    {
+      "type": "grain",
+      "opacity": 0.05
+    },
+    {
+      "type": "vignette",
+      "strength": 0.22,
+      "color": "#3A2614"
+    }
+  ]
+}

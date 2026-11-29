@@ -1,0 +1,110 @@
+{
+  "name": "YOUR BRAND",
+  "tagline": "",
+  "palette": {
+    "--bg": "#000000",
+    "--surface": "#111111",
+    "--text": "#FFFFFF",
+    "--silver": "#CCCCCC",
+    "--muted": "#888888",
+    "--glow": "#FFFFFF",
+    "--line": "rgba(255,255,255,0.16)"
+  },
+  "secondary": null,
+  "fonts": {
+    "display": "Your Display Font",
+    "mono": "Your Mono Font",
+    "arabic": "IBM Plex Sans Arabic",
+    "faces": [
+      {
+        "family": "Your Display Font",
+        "weight": 400,
+        "file": "YourDisplay-400.woff2"
+      },
+      {
+        "family": "Your Mono Font",
+        "weight": 400,
+        "file": "YourMono-400.woff2"
+      }
+    ]
+  },
+  "caption": {
+    "font": "display",
+    "weight": 500,
+    "size": 56,
+    "line_height": 1.18,
+    "letter_spacing": "0.005em",
+    "color": "--text",
+    "shadow": "0 0 3px rgba(0,0,0,0.85), 0 2px 16px rgba(0,0,0,0.75), 0 0 46px rgba(0,0,0,0.55)",
+    "bottom_y": 1480,
+    "max_chars_per_line": 22,
+    "max_lines": 2,
+    "reveal": "word",
+    "word_rise_px": 10,
+    "word_fade_s": 0.16
+  },
+  "closing": {
+    "background": "--bg",
+    "font": "display",
+    "weight": 300,
+    "size": 78,
+    "line_height": 1.22,
+    "letter_spacing": "0.02em",
+    "color": "--text",
+    "center_y": 900,
+    "hairline": {
+      "width": 120,
+      "color": "--silver",
+      "gap": 64,
+      "lead_s": 0.45
+    },
+    "line_stagger_s": 0.7,
+    "line_in_s": 1.0,
+    "line_rise_px": 14,
+    "min_hold_s": 2.2
+  },
+  "grade": {
+    "dark": {
+      "saturation": 0.32,
+      "contrast": 1.1,
+      "brightness": -0.05,
+      "gamma": 0.92,
+      "vignette": 0.75
+    },
+    "bright": {
+      "saturation": 0.58,
+      "contrast": 1.04,
+      "brightness": 0.03,
+      "gamma": 1.02,
+      "vignette": 0.35
+    },
+    "cool_highlights": 0.04,
+    "black_floor": 0.03,
+    "grain": 5
+  },
+  "signature": {
+    "notes_hz": [
+      440.0,
+      659.26
+    ],
+    "gap_s": 0.22,
+    "length_s": 1.6,
+    "shimmer": 0.35,
+    "gain_db": -16
+  },
+  "sound": {
+    "default_bed": {
+      "root": "D",
+      "scale": "aeolian",
+      "tension": 0.3,
+      "brightness": 0.35,
+      "motion": 0.2
+    },
+    "duck_db": 20,
+    "loudness_lufs": -14,
+    "true_peak_db": -1.0
+  },
+  "material": {
+    "logo": "assets/logo.png"
+  }
+}

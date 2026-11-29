@@ -1,0 +1,51 @@
+{
+  "name": "Zedny Whiteboard (from reference recording)",
+  "vars": {
+    "--bg": "#FDFDFB",
+    "--surface": "#FFFFFF",
+    "--text": "#141414",
+    "--muted": "#9A9A96",
+    "--stroke": "#E7E7E2",
+    "--on-accent": "#FFFFFF",
+    "--accent-0": "#7A1414",
+    "--accent-1": "#7B2D8E",
+    "--accent-2": "#C0261A",
+    "--accent-3": "#1FA387",
+    "--accent-4": "#DCEB6A",
+    "--radius-card": "18px",
+    "--radius-pill": "999px",
+    "--stroke-width": "2px",
+    "--shadow": "0 18px 24px -14px rgba(0,0,0,0.28)",
+    "--font-heading": "\"Poppins\", \"Cairo\", sans-serif",
+    "--font-body": "\"Poppins\", \"Cairo\", sans-serif",
+    "--font-ar-heading": "\"Cairo\", \"Poppins\", sans-serif",
+    "--font-ar-body": "\"Cairo\", \"Poppins\", sans-serif",
+    "--font-mono": "\"JetBrains Mono\", monospace"
+  },
+  "body_font_family": "\"Poppins\", \"Cairo\", sans-serif",
+  "concrete_families": [
+    "Cairo",
+    "JetBrains Mono",
+    "Poppins"
+  ],
+  "motion": {
+    "ease": "power3.out",
+    "duration": 0.5,
+    "style": "editorial"
+  },
+  "contrast": {
+    "text_on_bg": 18.09,
+    "text_on_surface": 18.42,
+    "accent_0_on_bg": 10.64,
+    "accent_1_on_bg": 7.91,
+    "accent_2_on_bg": 5.84,
+    "accent_3_on_bg": 3.1,
+    "accent_4_on_bg": 1.28,
+    "on_accent_on_accent_0": 10.84,
+    "on_accent_on_accent_1": 8.05,
+    "on_accent_on_accent_2": 5.94,
+    "on_accent_on_accent_3": 3.16,
+    "on_accent_on_accent_4": 1.3
+  },
+  "font_problems": []
+}

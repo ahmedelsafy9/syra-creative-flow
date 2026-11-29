@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 190 630" fill="none"
+     stroke="var(--text, #17232B)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+  <!-- Omar: glasses, ivory shirt, slate trousers -->
+  <g data-part="head">
+    <path d="M70 66 C68 42 80 32 95 32 C111 32 122 42 120 66 C118 88 108 100 95 100 C82 100 72 88 70 66 Z" fill="var(--surface, #F5F1E8)"/>
+    <path d="M68 58 C64 30 84 16 100 19 C118 22 128 36 122 58 C114 42 104 38 92 40 C82 42 74 48 68 58 Z" fill="var(--text, #17232B)"/>
+    <path d="M78 66 C78 58 92 58 92 66 C92 74 78 74 78 66 Z M98 66 C98 58 112 58 112 66 C112 74 98 74 98 66 Z M92 65 L98 65"/>
+    <path d="M85 66 L86 66 M105 66 L106 66" stroke-width="5"/>
+    <path d="M88 98 L88 112 M102 98 L102 112"/>
+  </g>
+  <g data-part="body">
+    <path d="M52 132 C64 114 126 114 138 132 C146 180 148 240 144 296 L46 296 C42 240 44 180 52 132 Z" fill="var(--surface, #F5F1E8)"/>
+    <path d="M82 116 L95 136 L108 116"/>
+    <path d="M95 136 L95 292 M116 140 C126 186 128 240 124 292" stroke="var(--stroke, #D3CBB8)" stroke-width="6"/>
+    <path d="M54 138 C42 186 42 232 48 296"/>
+    <path d="M136 138 C148 186 148 232 142 296"/>
+    <path d="M48 296 C40 300 42 314 52 312 C59 310 58 298 48 296 Z" fill="var(--surface, #F5F1E8)"/>
+    <path d="M142 296 C150 300 148 314 138 312 C131 310 132 298 142 296 Z" fill="var(--surface, #F5F1E8)"/>
+    <path d="M48 296 L54 590 L90 590 L94 316 L96 316 L100 590 L136 590 L142 296 Z" fill="var(--accent-2, #2F4654)"/>
+    <path d="M54 592 C42 598 44 612 60 612 L90 612 L90 592 Z" fill="var(--text, #17232B)"/>
+    <path d="M100 592 L100 612 L130 612 C146 612 148 598 136 592 Z" fill="var(--text, #17232B)"/>
+  </g>
+</svg>

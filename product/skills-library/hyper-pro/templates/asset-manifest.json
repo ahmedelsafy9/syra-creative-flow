@@ -1,0 +1,9 @@
+{
+ "assets": [
+  {"id": "hand", "file": "hf/shared/hand.png", "role": "pen hand sprite", "license": "user-supplied", "source": "hyper-pro assets/hand-pen"},
+  {"id": "lighthouse", "file": "assets/raw/lighthouse.svg", "prepared": "hf/assets/lighthouse.svg", "role": "midground landmark",
+   "source": "https://commons.wikimedia.org/wiki/File:Example.svg", "title": "File:Example.svg", "license": "CC0",
+   "licence_class": "free", "author": "Example Author", "attribution_required": false, "size": [5547, 4160], "format": "svg",
+   "layers": ["tower", "lamp", "rocks"], "pivots": {"lamp": "center"}, "motion": "lamp beam rotates"}
+ ]
+}

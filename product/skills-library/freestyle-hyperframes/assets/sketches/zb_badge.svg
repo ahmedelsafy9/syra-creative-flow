@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 250" fill="none"
+     stroke="var(--text, #141414)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+  <!-- ornamental title badge in the Zedny reference style: a small sun, ruled lines above, an arc and stacked rules below -->
+  <g data-part="top">
+    <path d="M418 60 C418 40 432 28 450 28 C468 28 482 40 482 60"/>
+    <path d="M450 18 L450 4"/>
+    <path d="M425 28 L415 18"/>
+    <path d="M475 28 L485 18"/>
+    <path d="M404 48 L390 44"/>
+    <path d="M496 48 L510 44"/>
+    <path d="M372 62 L528 62"/>
+    <path d="M362 80 C300 78 220 80 150 82"/>
+    <path d="M362 94 C320 93 270 94 228 96"/>
+    <path d="M538 80 C600 78 680 80 750 82"/>
+    <path d="M538 94 C580 93 630 94 672 96"/>
+    <path d="M118 82 L132 82"/>
+    <path d="M768 82 L782 82"/>
+  </g>
+  <g data-part="bottom">
+    <path d="M168 196 C300 222 600 222 732 196"/>
+    <path d="M372 216 L528 216"/>
+    <path d="M396 230 L504 230"/>
+    <path d="M422 244 L478 244"/>
+    <path d="M136 192 L150 194"/>
+    <path d="M750 194 L764 192"/>
+  </g>
+</svg>

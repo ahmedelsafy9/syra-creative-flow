@@ -1,0 +1,18 @@
+{
+ "objective": "One sentence: what the viewer understands or does after watching.",
+ "audience": "Who watches, what they already know.",
+ "arc": ["hook", "problem", "explanation", "turn", "close"],
+ "segments": [
+  {
+   "words": [0, 27],
+   "time": [0.6, 11.4],
+   "job": "hook",
+   "ideas": ["fear stops projects unnoticed", "its name is fear"],
+   "relations": "cause -> effect",
+   "abstract": ["fear"],
+   "show": ["a looming presence over a busy company", "the word الخوف"],
+   "narration_only": ["the list of managers' roles"],
+   "metaphor_candidates": ["a ghost over the tower", "a fog that switches lights off", "a hand on the brake"]
+  }
+ ]
+}

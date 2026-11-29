@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 450 250" fill="none"
+     stroke="var(--accent-2, #C0261A)" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">
+  <!-- Rubber Stamp "تم الحل" tilted -8deg -->
+  <g transform="rotate(-8 225 125)">
+    <!-- Outer stamp wash -->
+    <rect x="50" y="40" width="350" height="170" rx="14" fill="var(--accent-2, #C0261A)" fill-opacity="0.12" stroke="none"/>
+    
+    <!-- Outer heavy border -->
+    <rect x="50" y="40" width="350" height="170" rx="14" stroke-width="10"/>
+    <!-- Inner dashed border -->
+    <rect x="65" y="55" width="320" height="140" rx="8" stroke-width="5" stroke-dasharray="14 10"/>
+
+    <!-- Stars on edges -->
+    <path d="M100 125 L105 110 L115 120 L100 125 Z" fill="var(--accent-2, #C0261A)"/>
+    <path d="M350 125 L345 110 L335 120 L350 125 Z" fill="var(--accent-2, #C0261A)"/>
+
+    <!-- Arabic text "تم الحل" hand drawn strokes -->
+    <!-- تـ - م -->
+    <path d="M300 115 C290 100 270 100 260 115 C250 130 265 145 280 140 L285 170" stroke-width="11"/>
+    <line x1="285" y1="95" x2="295" y2="95" stroke-width="7"/>
+    <!-- ا - ل - ح - ل -->
+    <line x1="240" y1="85" x2="240" y2="140" stroke-width="10"/>
+    <line x1="215" y1="85" x2="215" y2="140" stroke-width="10"/>
+    <path d="M215 130 C195 115 175 115 155 130 C140 145 160 160 180 150 L180 85" stroke-width="11"/>
+    <path d="M180 140 C180 170 150 175 130 160" stroke-width="9"/>
+
+    <!-- Big teal checkmark overlay -->
+    <path d="M80 135 L120 175 L200 90" stroke="var(--accent-3, #1FA387)" stroke-width="12"/>
+  </g>
+</svg>

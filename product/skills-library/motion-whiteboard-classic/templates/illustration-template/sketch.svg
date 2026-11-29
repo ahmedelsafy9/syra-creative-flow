@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 480" fill="none"
+     stroke="var(--text)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+  <!--
+    A sketch is CENTRE-LINE strokes, written in the order a person would draw them.
+    viewBox is your own drawing space (400-1200 units across is comfortable); the scene scales it.
+    Colours: var(--text) ink, var(--muted) pencil grey, var(--surface) paper, var(--accent-0..4) markers.
+    The stroke width scales with the drawing: 5-8 units reads well at 600 units across.
+
+    data-part="name"   a piece that can start on its own cue (cues: {name: 'beat'} in the scene)
+    data-wash          colour with no pen: put it UNDER the lines (earlier in the file), stroke="none".
+                       It soaks in when the lines of its part are finished.
+    fill="..."         on a stroked shape: the fill fades in as its outline closes. Use fill="var(--surface)"
+                       to hide whatever was drawn behind (a head in front of a wall).
+    data-hatch="45 10" fill by pen hatching instead of flat colour (angle, gap)
+    data-speed="1.6"   small details: draw faster.  data-pause="0.3": wait before this shape.
+    Drawable: path line polyline polygon rect circle ellipse. Not drawable: text image use style.
+    Preview before using it:  node scripts/preview-svg.mjs <project> src/sketches/this.svg
+  -->
+  <g data-part="mug">
+    <path data-wash d="M150 170 L390 170 C386 290 364 370 326 404 L214 404 C176 370 154 290 150 170 Z"
+          fill="var(--accent-4)" fill-opacity="0.8" stroke="none"/>
+    <path d="M146 168 C200 160 340 160 394 168"/>
+    <path d="M150 170 C154 290 176 370 214 404 L326 404 C364 370 386 290 390 170"/>
+    <path d="M388 206 C456 192 468 290 372 318"/>
+  </g>
+  <g data-part="steam" stroke="var(--accent-0)" data-speed="1.4">
+    <path d="M220 128 C196 98 244 80 220 44"/>
+    <path d="M290 128 C266 98 314 80 290 44"/>
+  </g>
+  <g data-part="saucer">
+    <ellipse cx="270" cy="424" rx="190" ry="26" fill="var(--accent-2)" fill-opacity="0.5"/>
+  </g>
+</svg>

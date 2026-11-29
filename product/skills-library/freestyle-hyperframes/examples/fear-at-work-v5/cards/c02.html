@@ -1,0 +1,43 @@
+<style>
+  .layer { position:absolute; left:0; top:0; width:1920px; height:1080px; transform-origin:960px 620px; }
+  .chap { position:absolute; right:100px; top:36px; margin:0; text-align:right; font-family:var(--font-ar-heading); font-size:50px; font-weight:700; color:var(--surface); }
+  .chap b { color:var(--accent-0); font-family:var(--font-heading); font-weight:700; margin-left:18px; }
+  .credit { position:absolute; left:1260px; width:560px; margin:0; text-align:right; }
+  .pop { position:absolute; left:690px; top:250px; width:540px; height:270px; margin:0; background:var(--surface); border:6px solid var(--text);
+         border-radius:6px; box-shadow:0 30px 40px -24px rgba(23,35,43,0.8); transform-origin:50% 100%; }
+  .pt1 { position:absolute; left:20px; right:20px; top:36px; margin:0; text-align:center; font-family:var(--font-ar-heading); font-size:58px; font-weight:700; color:var(--text); }
+  .pt2 { position:absolute; left:20px; right:20px; top:170px; margin:0; text-align:center; font-family:var(--font-ar-body); font-size:40px; font-weight:600; color:var(--accent-1); }
+</style>
+
+<!-- a pop-up book on a dark table: the title rises off the page and the shadow gets thrown out -->
+<div class="layer" id="c02-cam" data-anim="morph-to" data-anim-word="36" data-anim-duration="5" data-anim-props='{"scale":1.08}'>
+  <svg class="board">
+    <defs>
+      <radialGradient id="c02-tableg" cx="50%" cy="60%" r="70%">
+        <stop offset="0" stop-color="var(--accent-2)"/><stop offset="1" stop-color="var(--text)"/>
+      </radialGradient>
+    </defs>
+    <rect x="-100" y="-100" width="2120" height="1280" fill="url(#c02-tableg)"/>
+    <ellipse cx="960" cy="880" rx="640" ry="60" fill="var(--text)" fill-opacity="0.7" style="filter:blur(20px)"/>
+    <path id="c02-glow" data-anim="fade-in" data-anim-word="36" data-anim-duration="1.4" fill="var(--accent-4)" fill-opacity="0.25" stroke="none" style="filter:blur(40px)"
+          d="M520 300 C700 200 1220 200 1400 300 L1500 860 L420 860 Z"/>
+    <!-- the open book -->
+    <g id="c02-book" data-anim="pen-draw" data-anim-word="36" data-anim-duration="0.7" stroke="var(--text)" stroke-width="7" fill="var(--surface)"><path d="M960 520 L440 560 L380 860 L960 830 Z"/><path d="M960 520 L1480 560 L1540 860 L960 830 Z"/></g>
+    <path id="c02-lines" data-anim="fade-in" data-anim-word="37" fill="none" stroke="var(--stroke)" stroke-width="6"
+          d="M500 640 L880 616 M490 690 L880 668 M480 740 L880 720 M1040 616 L1420 640 M1040 668 L1430 690 M1040 720 L1440 740"/>
+    <path id="c02-fold" data-anim="pen-draw" data-anim-follow stroke="var(--accent-2)" stroke-width="5" fill="none" d="M960 520 L960 830"/>
+    <!-- the shadow, cut out of paper, about to be thrown out -->
+    <g id="c02-out" data-anim="morph-to" data-anim-word="43" data-anim-duration="1.2" data-anim-props='{"x":760,"y":-260,"rotation":50,"opacity":0,"svgOrigin":"1300 680"}'>
+      <path id="c02-shadow" data-anim="pen-draw" data-anim-word="41" data-anim-duration="0.4" stroke="var(--accent-3)" stroke-width="5" fill="var(--text)"
+            d="M1300 600 C1340 600 1360 630 1362 660 C1390 670 1400 700 1400 740 L1200 740 C1200 700 1210 670 1238 660 C1240 630 1260 600 1300 600 Z"/>
+    </g>
+  </svg>
+  <div class="pop" id="c02-pop" data-anim="grow-y" data-anim-word="38" data-anim-duration="0.6">
+    <p class="pt1 ar" id="c02-t1" data-anim="pen-write" data-anim-word="39" data-control="text" data-control-label="Book title 1">إبعاد شبح الخوف</p>
+    <p class="pt2 ar" id="c02-t2" data-anim="pen-write" data-anim-word="42" data-control="text" data-control-label="Book title 2">عن بيئة العمل</p>
+  </div>
+  <p class="credit ar" id="c02-by" data-anim="blur-in" data-anim-word="31" style="top:140px; font-family:var(--font-ar-body); font-size:38px; font-weight:600; color:var(--accent-0);">تأليف</p>
+  <p class="credit ar" id="c02-n1" data-anim="pen-write" data-anim-word="32" style="top:210px; font-family:var(--font-ar-heading); font-size:58px; font-weight:700; color:var(--surface);" data-control="text" data-control-label="Author 1">كاثلين رايان</p>
+  <p class="credit ar" id="c02-n2" data-anim="pen-write" data-anim-word="34" style="top:300px; font-family:var(--font-ar-heading); font-size:58px; font-weight:700; color:var(--surface);" data-control="text" data-control-label="Author 2">دانيال أوستريتش</p>
+</div>
+<p class="chap ar" id="c02-chap" data-anim="blur-in" data-anim-word="31"><b>02</b>الكتاب</p>

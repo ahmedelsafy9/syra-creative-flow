@@ -1,0 +1,5 @@
+# Python 3.10+. The CapRoughCut venv (.venv312) already has faster-whisper + CUDA torch.
+faster-whisper>=1.1.0
+numpy>=1.24
+# 4.x ships Haar face cascades (no model download). 5.x also works via YuNet (auto-downloaded once).
+opencv-python>=4.8

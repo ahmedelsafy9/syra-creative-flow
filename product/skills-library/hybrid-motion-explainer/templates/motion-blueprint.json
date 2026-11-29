@@ -1,0 +1,154 @@
+{
+  "_doc": "src/motion/<scene>.motion.json: when the hand puts each layer on the board and what happens after. Times are narration seconds (numbers) or spoken words {\"word\": i, \"lead\": s, \"offset\": s, \"end\": true}; {\"rel\": s} = seconds from the scene start. Every layer has exactly ONE pen event: draw (sketch), write (handwrite, equation), type (kinetic; sync [first, last] = one word per spoken word; duration = per word), paint (image: duration = paint time, traceDuration = outline time; painted areas). After the pen: emphasize, erase, exit, and on pictures and painted areas move, scale, rotate, fade, blur, brightness, pulse, shake, float. No enter / emit / reveal. Keep 0.6 s at the end of the scene for the hand to leave. This example is scene 4 of the whiteboard pilot: three cards, the camera visiting each while it is drawn.",
+  "scene_id": "w4_examples",
+  "transition_in": {
+    "type": "slide-left",
+    "duration": 0.6
+  },
+  "events": [
+    {
+      "time": {
+        "word": 42
+      },
+      "target": "examples",
+      "action": "write"
+    },
+    {
+      "time": {
+        "word": 46
+      },
+      "target": "cardA",
+      "action": "paint",
+      "duration": 0.45
+    },
+    {
+      "time": {
+        "word": 48
+      },
+      "target": "eye",
+      "action": "draw",
+      "duration": 0.6
+    },
+    {
+      "time": {
+        "word": 50
+      },
+      "target": "labelA",
+      "action": "write"
+    },
+    {
+      "time": {
+        "word": 53
+      },
+      "target": "subA",
+      "action": "write"
+    },
+    {
+      "time": {
+        "word": 58
+      },
+      "target": "cardB",
+      "action": "paint",
+      "duration": 0.45
+    },
+    {
+      "time": {
+        "word": 59,
+        "offset": 0.1
+      },
+      "target": "userx",
+      "action": "draw",
+      "duration": 0.6
+    },
+    {
+      "time": {
+        "word": 62
+      },
+      "target": "labelB",
+      "action": "write"
+    },
+    {
+      "time": {
+        "word": 64
+      },
+      "target": "cardC",
+      "action": "paint",
+      "duration": 0.45
+    },
+    {
+      "time": {
+        "word": 65,
+        "offset": 0.1
+      },
+      "target": "mega",
+      "action": "paint",
+      "duration": 0.5,
+      "traceDuration": 0.55
+    },
+    {
+      "time": {
+        "word": 68
+      },
+      "target": "labelC",
+      "action": "write"
+    }
+  ],
+  "camera": [
+    {
+      "time": {
+        "word": 46,
+        "lead": 0.5
+      },
+      "duration": 1.0,
+      "x": 1550,
+      "y": 615,
+      "zoom": 1.42
+    },
+    {
+      "time": {
+        "word": 58,
+        "lead": 0.6
+      },
+      "duration": 1.0,
+      "x": 960,
+      "y": 615,
+      "zoom": 1.42
+    },
+    {
+      "time": {
+        "word": 64,
+        "lead": 0.6
+      },
+      "duration": 1.0,
+      "x": 370,
+      "y": 615,
+      "zoom": 1.42
+    },
+    {
+      "time": {
+        "word": 69
+      },
+      "duration": 0.9,
+      "x": 960,
+      "y": 540,
+      "zoom": 1.0
+    }
+  ],
+  "effects": [
+    {
+      "type": "paper",
+      "opacity": 0.55,
+      "blend": "multiply"
+    },
+    {
+      "type": "grain",
+      "opacity": 0.05
+    },
+    {
+      "type": "vignette",
+      "strength": 0.22,
+      "color": "#3A2614"
+    }
+  ],
+  "_easing": "linear inQuad outQuad inOutQuad inCubic outCubic inOutCubic outQuart inOutQuart outExpo inOutSine outSine inBack outBack inOutBack anticipate outElastic step"
+}

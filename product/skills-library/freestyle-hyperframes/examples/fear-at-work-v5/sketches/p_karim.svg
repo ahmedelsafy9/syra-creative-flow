@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 190 630" fill="none"
+     stroke="var(--text, #17232B)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+  <!-- Karim: curly hair, short beard, slate sweater, navy trousers -->
+  <g data-part="head">
+    <path d="M70 66 C68 42 80 32 95 32 C111 32 122 42 120 66 C118 88 108 100 95 100 C82 100 72 88 70 66 Z" fill="var(--surface, #F5F1E8)"/>
+    <path d="M66 60 C56 46 64 28 78 28 C80 14 100 10 108 22 C120 14 136 26 130 42 C140 50 134 62 126 62 C120 46 108 40 95 40 C82 40 72 48 66 60 Z" fill="var(--text, #17232B)"/>
+    <path d="M72 78 C76 96 86 104 95 104 C104 104 114 96 118 78 C110 88 80 88 72 78 Z" fill="var(--text, #17232B)"/>
+    <path d="M84 64 L86 64 M104 64 L106 64" stroke-width="5"/>
+    <path d="M88 102 L88 114 M102 102 L102 114"/>
+  </g>
+  <g data-part="body">
+    <path d="M50 134 C62 116 128 116 140 134 C148 182 150 240 146 296 L44 296 C40 240 42 182 50 134 Z" fill="var(--accent-2, #2F4654)"/>
+    <path d="M78 120 C86 132 104 132 112 120"/>
+    <path d="M118 142 C128 186 130 240 126 292" stroke="var(--text, #17232B)" stroke-width="6"/>
+    <path d="M52 140 C40 188 40 232 46 296"/>
+    <path d="M138 140 C150 188 150 232 144 296"/>
+    <path d="M46 296 C38 300 40 314 50 312 C57 310 56 298 46 296 Z" fill="var(--surface, #F5F1E8)"/>
+    <path d="M144 296 C152 300 150 314 140 312 C133 310 134 298 144 296 Z" fill="var(--surface, #F5F1E8)"/>
+    <path d="M48 296 L54 590 L90 590 L94 316 L96 316 L100 590 L136 590 L142 296 Z" fill="var(--text, #17232B)"/>
+    <path d="M54 592 C42 598 44 612 60 612 L90 612 L90 592 Z" fill="var(--text, #17232B)"/>
+    <path d="M100 592 L100 612 L130 612 C146 612 148 598 136 592 Z" fill="var(--text, #17232B)"/>
+  </g>
+</svg>

@@ -1,0 +1,67 @@
+<style>
+  .folder-tab { position:absolute; left:360px; top:305px; font-family:var(--font-ar-heading); font-size:42px; font-weight:800; color:var(--accent-2); }
+  .math-line { position:absolute; left:120px; right:120px; top:390px; text-align:center;
+               font-family:var(--font-heading); font-size:70px; font-weight:700; color:var(--text); }
+  .math-line .exp { color:var(--accent-1); font-weight:800; font-size:52px; vertical-align:super; }
+  .you-detective { position:absolute; left:120px; right:120px; top:495px; text-align:center;
+                   font-family:var(--font-ar-heading); font-size:56px; font-weight:900; color:var(--accent-2); }
+  .think-timer { position:absolute; left:120px; right:120px; top:705px; text-align:center;
+                 font-family:var(--font-ar-body); font-size:38px; font-weight:700; color:var(--muted); }
+  .math-line-step { position:absolute; left:120px; right:120px; top:830px; text-align:center;
+                    font-family:var(--font-heading); font-size:64px; font-weight:700; color:var(--text); }
+  .math-result { position:absolute; left:120px; right:120px; top:985px; text-align:center;
+                 font-family:var(--font-heading); font-size:80px; font-weight:900; color:var(--accent-0); }
+</style>
+
+<svg class="board">
+  <!-- Red string arriving from Scene 5 -->
+  <path id="c06-str-in" data-anim="pen-draw" data-anim-at="0.2" stroke="var(--accent-2)" stroke-width="5" stroke-dasharray="12 8" fill="none"
+        d="M540 0 L540 280"/>
+
+  <!-- Case Folder Tab and Body -->
+  <g id="c06-folder" data-sketch="case_folder" data-at="140 280 800" data-anim="pen-draw" data-anim-word="158" data-anim-duration="1.0"></g>
+
+  <!-- Elevator around exponent 3 -->
+  <g id="c06-elev3" data-sketch="elevator_box" data-at="650 360 140" data-anim="pen-draw" data-anim-word="166"></g>
+
+  <!-- Magnifying glass icon in middle -->
+  <circle id="c06-lens" data-anim="pen-draw" data-anim-word="167" cx="540" cy="620" r="46" stroke="var(--accent-0)" stroke-width="8" fill="none"/>
+  <line id="c06-handle" data-anim="pen-draw" data-anim-word="167" x1="575" y1="655" x2="625" y2="705" stroke="var(--accent-0)" stroke-width="12"/>
+
+  <!-- Big Red Question Mark inside/above lens -->
+  <path id="c06-q-mark" data-anim="pen-draw" data-anim-word="170" stroke="var(--accent-2)" stroke-width="9" stroke-linecap="round" fill="none"
+        d="M540 595 C540 575 570 575 570 590 C570 610 545 618 545 635 M545 648 L545 655"/>
+
+  <!-- Stopwatch 2s fill timer wedge -->
+  <circle id="c06-timer-bg" data-anim="wash" data-anim-word="172" cx="540" cy="620" r="44" fill="var(--accent-4)" fill-opacity="0.35" stroke="none"/>
+
+  <!-- Exponent descent arrow -->
+  <path id="c06-arr-down" data-anim="pen-draw" data-anim-word="176" stroke="var(--accent-1)" stroke-width="7" stroke-linecap="round" stroke-dasharray="10 8" fill="none"
+        d="M710 470 C740 560 520 680 480 820"/>
+
+  <!-- Result box highlight and purple border -->
+  <rect id="c06-res-bg" data-anim="wash" data-anim-word="189" x="280" y="975" width="520" height="105" rx="16" fill="var(--accent-4)" fill-opacity="0.35" stroke="none"/>
+  <rect id="c06-res-box" data-anim="pen-draw" data-anim-word="189" x="280" y="975" width="520" height="105" rx="16" stroke="var(--accent-1)" stroke-width="7" fill="none"/>
+
+  <!-- Rubber Stamp "تم الحل" thunking on folder -->
+  <g id="c06-stamp" data-sketch="stamp_solved" data-at="315 1140 450" data-anim="scale-pop" data-anim-word="190"></g>
+
+  <!-- Exit red string to Scene 7 -->
+  <path id="c06-red-out" data-anim="pen-draw" data-anim-at="15.8" stroke="var(--accent-2)" stroke-width="5" stroke-dasharray="12 8" fill="none"
+        d="M540 1450 L540 1920"/>
+</svg>
+
+<div class="folder-tab ar" id="c06-tab2" data-anim="pen-write" data-anim-word="158">ملف رقم ٢</div>
+<div class="math-line en" id="c06-math-q" data-anim="pen-write" data-anim-word="160">f(x) = x<span class="exp" id="c06-exp3">3</span></div>
+
+<h2 class="you-detective ar" id="c06-you-det" data-anim="pen-write" data-anim-word="167" data-control="text" data-control-label="You are Detective">إنت المحقق! تفتكر إيه؟</h2>
+<div class="think-timer ar" id="c06-think" data-anim="pen-write" data-anim-word="172">⏱️ خد ثانيتين وفكر في الإجابة...</div>
+
+<div class="math-line-step en" id="c06-math-step">
+  <span id="c06-st1" data-anim="pen-write" data-anim-word="176">f′(x) = </span>
+  <span id="c06-st2" data-anim="pen-write" data-anim-word="178" style="color:var(--accent-2); font-weight:800;">3</span>
+  <span id="c06-st3" data-anim="pen-write" data-anim-word="181">·x</span>
+  <sup id="c06-st4" data-anim="pen-write" data-anim-word="186"><span style="color:var(--accent-1)">3</span><span style="color:var(--accent-3)">−1</span></sup>
+</div>
+
+<div class="math-result en" id="c06-result" data-anim="pen-write" data-anim-word="188" data-anim-duration="0.8" data-control="text" data-control-label="Result 3x2">f′(x) = 3x²</div>

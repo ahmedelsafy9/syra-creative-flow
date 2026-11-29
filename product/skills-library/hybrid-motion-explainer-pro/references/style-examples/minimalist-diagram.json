@@ -1,0 +1,31 @@
+{
+  "name": "minimalist-diagram",
+  "extends": "minimal",
+  "description": "Pure white, one marker, one accent: for abstract ideas, processes and comparisons.",
+  "theme": {
+    "lineWidth": 5.5
+  },
+  "direction": {
+    "use_for": [
+      "processes",
+      "comparisons",
+      "frameworks",
+      "maths",
+      "business ideas"
+    ],
+    "line": "one thick marker",
+    "shading": "none, or a single highlight",
+    "texture": "none",
+    "complexity": "low: shapes, arrows and words, each one meaningful",
+    "typography": "print stroke font",
+    "handwriting": "everything written",
+    "animation": "build the diagram step by step on the spoken words",
+    "composition": "grids, flows, two columns for comparisons",
+    "asset_kinds": [
+      "icon"
+    ],
+    "asset_styles": [
+      "line"
+    ]
+  }
+}

@@ -1,0 +1,42 @@
+<template>
+  <style>
+    .p01-surface { position: absolute; inset: -20%; background: var(--bg); }
+    #p01-title { position: absolute; right: 120px; top: 70px; width: 760px; margin: 0; text-align: right; font-family: var(--font-ar-head); font-size: 84px; line-height: 1.35; color: var(--ink); }
+    #p01-say { position: absolute; right: 120px; top: 330px; width: 900px; margin: 0; text-align: right; font-family: var(--font-ar-body); font-weight: 800; font-size: 56px; line-height: 1.4; color: var(--accent-0); }
+    #p01-photo { position: absolute; left: 1180px; top: 560px; width: 300px; }
+    #p01-clip { position: absolute; left: 640px; top: 600px; width: 560px; border: 6px solid var(--ink); }
+    #p01-orphan { position: absolute; left: 1300px; top: 900px; margin: 0; font-family: var(--font-ar-body); font-size: 40px; color: var(--ink); }
+  </style>
+  <div id="root" class="hp-root" data-composition-id="p01" data-width="1920" data-height="1080">
+    <div class="hp-rig" id="p01-rig">
+      <div class="hp-layer" data-depth="1">
+        <div class="p01-surface" data-hp-static></div>
+        <img id="p01-photo" src="assets/photo.png" alt="">
+        <svg class="hp-bleed" viewBox="-288 -162 2496 1404">
+          <defs><radialGradient id="p01-sung"><stop offset="0" stop-color="#F0C24B"/><stop offset="1" stop-color="#C2412D"/></radialGradient></defs>
+          <g id="p01-sun"><circle cx="1500" cy="760" r="120" fill="url(#p01-sung)"/><path d="M1500 600 L1520 560 L1480 560 Z M1660 760 L1700 740 L1700 780 Z M1340 760 L1300 740 L1300 780 Z" fill="#C2412D"/></g>
+          <g id="p01-stock"><!-- Openclipart #338779 "lighthouse remix" (public domain), inlined by: hp.py assets <work> inline --id tower; placed with x/y/width/height on its <svg> --></g>
+        </svg>
+        <p id="p01-title" class="hp-ar">وسط كل الطموحات<br>والتحديات</p>
+        <p id="p01-say" class="hp-ar">بأي مدير أو رئيس في شركة</p>
+        <video id="p01-clip" class="clip" src="assets/clip.mp4" muted data-start="4.6" data-duration="2.4"></video>
+        <p id="p01-orphan" class="hp-ar">نص بدون قلم</p>
+      </div>
+    </div>
+    <div class="hp-grain" data-layout-ignore data-hp-static></div>
+  </div>
+  <script>
+    (function () {
+      var S = HP.scene("p01");
+      S.camera("#p01-rig", [{ t: 0, z: 1.06 }, { t: 6.9, z: 1.0, x: 20, ease: "sine.inOut" }]);
+      S.write("#p01-title", S.w(0), 1.2);
+      S.draw("#p01-stock", S.w(2), 1.2);
+      S.sketch("#p01-photo", S.w(3), 1.0);
+      S.sketch("#p01-sun", S.w(4), 0.8);
+      S.say("#p01-say", [S.w(6), S.w(7), S.w(8), S.w(9), S.w(10), S.w(11)]);
+      S.sketch("#p01-clip", S.at(4.65), 0.7);
+      S.write("#p01-orphan", S.at(5.9), 0.6);
+      S.done();
+    })();
+  </script>
+</template>

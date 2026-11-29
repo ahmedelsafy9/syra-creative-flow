@@ -1,0 +1,46 @@
+{
+  "name": "ink-watercolor",
+  "extends": "ink",
+  "description": "Loose black ink with watercolour washes soaking in after the line.",
+  "theme": {
+    "bg": "#FBF9F4",
+    "lineWidth": 4,
+    "wobble": 1.8,
+    "wobbleScale": 120,
+    "palette": {
+      "text": "#141414",
+      "surface": "#FBF9F4",
+      "bg": "#FBF9F4",
+      "accent-0": "#C8553D",
+      "accent-1": "#3C7A89",
+      "accent-2": "#E0A458",
+      "accent-3": "#6B5CA5",
+      "accent-4": "#E9D7C5"
+    }
+  },
+  "direction": {
+    "use_for": [
+      "geography",
+      "travel",
+      "history",
+      "culture",
+      "nature"
+    ],
+    "line": "confident ink with a little wobble",
+    "shading": "data-wash fills at 0.25 to 0.45 opacity that soak in after the line; never flat full-strength colour",
+    "texture": "none",
+    "complexity": "medium-high editorial scenes",
+    "typography": "display reveal font (Caveat) for titles, hand stroke font for labels",
+    "handwriting": "titles revealed, labels written",
+    "animation": "line, then wash, then the next object",
+    "composition": "editorial vignettes, asymmetric, one strong focal object",
+    "asset_kinds": [
+      "object",
+      "character"
+    ],
+    "asset_styles": [
+      "line",
+      "hand-drawn"
+    ]
+  }
+}

@@ -1,0 +1,98 @@
+<template>
+  <style>
+    .s04-surface { position: absolute; inset: -20%; background:
+      radial-gradient(ellipse at 50% 30%, rgba(255,240,212,.3), transparent 62%),
+      repeating-linear-gradient(88deg, rgba(90,60,30,.05) 0 2px, transparent 2px 10px), var(--bg); }
+    #s04-q { left: 110px; top: 100px; font-size: 56px; }
+    #s04-not { left: 110px; top: 196px; font-size: 50px; color: var(--teal); }
+    #s04-tw { position: absolute; inset: 0; }
+    .s04-bt { position: absolute; margin: 0; font-family: var(--font-ar-body); font-weight: 600; font-size: 42px; line-height: 1.45; color: var(--ink); white-space: nowrap; text-align: center; }
+    #s04-no { left: 900px; top: 560px; font-size: 120px; color: var(--plum); }
+    #s04-hero { right: 120px; top: 20px; font-size: 104px; color: var(--plum); }
+    .s04-tag { left: 110px; font-size: 48px; color: var(--ink); }
+    #s04-t1 { top: 230px; } #s04-t2 { top: 318px; } #s04-t3 { top: 406px; }
+    #s04-lwh { position: absolute; inset: 0; }
+  </style>
+  <div id="root" class="hp-root" data-composition-id="s04" data-width="1920" data-height="1080">
+    <div class="hp-rig" id="s04-rig">
+      <div class="hp-layer" data-depth="1">
+        <div class="s04-surface" data-hp-static></div>
+        <svg class="hp-bleed" viewBox="-288 -162 2496 1404" stroke-linecap="round" stroke-linejoin="round">
+          <!-- the stage -->
+          <g id="s04-stage" stroke="#2B1D14" stroke-width="5">
+            <path d="M260 900 L1660 900" fill="none" stroke-width="6"/>
+            <path d="M930 40 L990 40 L980 78 L940 78 Z" fill="#2B1D14"/>
+          </g>
+          <!-- the ghost shadow on the back wall (drawn later, sits behind the people) -->
+          <g id="s04-gshadow" stroke="#2B1D14" stroke-width="4">
+            <path d="M1150 900 C1130 660 1160 430 1260 320 C1330 244 1400 214 1440 214 C1520 214 1600 262 1650 340 C1740 470 1760 680 1750 900 Q1710 940 1670 900 Q1630 940 1590 900 Q1550 940 1510 900 Q1470 940 1430 900 Q1390 940 1350 900 Q1310 940 1270 900 Q1230 940 1190 900 Q1170 930 1150 900 Z" fill="#2B1D14" fill-opacity=".55"/>
+            <path d="M1186 460 C1130 420 1100 360 1104 300 M1716 460 C1772 420 1802 360 1798 300" fill="none" stroke-width="22" stroke-opacity=".55"/>
+            <path d="M1380 400 a28 40 0 1 0 0.1 0 Z M1500 400 a28 40 0 1 0 0.1 0 Z M1440 530 a32 44 0 1 0 0.1 0 Z" fill="#D9902F"/>
+          </g>
+          <!-- left: the manager in his own light (fades when the light moves on) -->
+          <g id="s04-lw">
+            <g id="s04-left" stroke="#2B1D14" stroke-width="4">
+              <path d="M940 78 L380 900 L660 900 L980 78 Z" fill="#D9902F" fill-opacity=".28" stroke="none"/>
+              <path d="M520 452 a26 26 0 1 0 0.1 0 Z" fill="#3A2A20"/>
+              <path d="M484 460 L556 460 M492 460 C492 430 548 430 548 460" fill="#3A2A20"/>
+              <path d="M470 900 L478 560 C482 520 558 520 562 560 L570 900 Z" fill="#3A2A20"/>
+              <path d="M575 800 L620 800 L620 846 L575 846 Z" fill="#3A2A20"/>
+            </g>
+            <path id="s04-b1" d="M640 330 C640 304 660 296 690 296 L860 296 C890 296 906 306 906 330 L906 372 C906 398 890 406 860 406 L690 406 C660 406 640 398 640 372 Z M616 430 a8 8 0 1 0 0.1 0 Z M598 462 a5 5 0 1 0 0.1 0 Z" fill="#F3E6CF" stroke="#2B1D14" stroke-width="4"/>
+            <path id="s04-b2" d="M680 470 C680 444 700 436 730 436 L900 436 C930 436 946 446 946 470 L946 512 C946 538 930 546 900 546 L730 546 C700 546 680 538 680 512 Z" fill="#F3E6CF" stroke="#2B1D14" stroke-width="4"/>
+            <g id="s04-x" stroke="#8E2C48" stroke-width="12" fill="none"><path d="M400 420 L700 870"/><path d="M700 420 L400 870"/></g>
+          </g>
+          <!-- right: the employees in the light -->
+          <g id="s04-right" stroke="#2B1D14" stroke-width="4">
+            <path d="M980 78 L1180 900 L1640 900 L940 78 Z" fill="#D9902F" fill-opacity=".28" stroke="none"/>
+            <path d="M1300 600 a22 22 0 1 0 0.1 0 Z M1420 600 a22 22 0 1 0 0.1 0 Z M1540 600 a22 22 0 1 0 0.1 0 Z" fill="#1E6E74"/>
+            <path d="M1262 900 L1268 690 C1272 660 1328 660 1332 690 L1338 900 Z M1382 900 L1388 690 C1392 660 1448 660 1452 690 L1458 900 Z M1502 900 L1508 690 C1512 660 1568 660 1572 690 L1578 900 Z" fill="#1E6E74"/>
+          </g>
+        </svg>
+        <div id="s04-lwh">
+          <p class="s04-bt hp-ar" id="s04-bt1" style="left:640px; top:316px; width:266px;">التطوير</p>
+          <p class="s04-bt hp-ar" id="s04-bt2" style="left:680px; top:456px; width:266px;">التغيير</p>
+          <p class="kr-head hp-ar" id="s04-no">لأ!</p>
+        </div>
+        <div id="s04-tw"><p class="kr-head hp-ar" id="s04-q">المقصود بالخوف في الكتاب؟</p>
+        <p class="kr-body hp-ar" id="s04-not">مش خوفك كمدير</p></div>
+        <p class="kr-head hp-ar" id="s04-hero">خوف الموظفين</p>
+        <p class="kr-body s04-tag hp-ar" id="s04-t1">• منك</p>
+        <p class="kr-body s04-tag hp-ar" id="s04-t2">• ومن بيئة العمل</p>
+        <p class="kr-body s04-tag hp-ar" id="s04-t3">• وخوفهم على مستقبلهم</p>
+      </div>
+    </div>
+    <div class="hp-grain" data-layout-ignore data-hp-static></div>
+  </div>
+  <script>
+    (function () {
+      var S = HP.scene("s04");
+      S.camera("#s04-rig", [
+        { t: 0, x: -200, y: 20, z: 1.1 },
+        { t: S.w(81), x: -190, y: 20, z: 1.1, ease: "sine.inOut" },
+        { t: S.w(82, 0.1), x: 60, y: 0, z: 1.0, ease: "power2.inOut" },
+        { t: S.dur, x: 80, y: -10, z: 1.03, ease: "sine.inOut" }
+      ]);
+      S.write("#s04-q", S.at(28.88), 0.65);
+      S.draw("#s04-stage", S.at(29.6), 0.55);
+      S.say("#s04-not", [S.w(72), S.w(73), S.w(74)]);
+      S.draw("#s04-left", S.w(75), 0.45, { outline: false });
+      S.draw("#s04-b1", S.w(77), 0.15);
+      S.write("#s04-bt1", S.w(77, 0.18), 0.25);
+      S.draw("#s04-b2", S.w(79), 0.15);
+      S.write("#s04-bt2", S.w(79, 0.18), 0.25);
+      S.draw("#s04-x", S.w(80), 0.4);
+      S.write("#s04-no", S.w(80, 0.45), 0.25);
+      // the light moves on: the manager's side dims (already drawn things may change), the pen draws the employees
+      S.fromTo("#s04-lw, #s04-lwh", { opacity: 1 }, { opacity: 0.1, duration: 0.5, ease: "power2.inOut" }, S.w(81));
+      S.fromTo("#s04-tw", { opacity: 1 }, { opacity: 0, duration: 0.4 }, S.w(81));
+      S.draw("#s04-right", S.w(81, 0.15), 0.55, { outline: false });
+      S.write("#s04-hero", S.w(82), 0.55);
+      S.draw("#s04-gshadow", S.w(83, 0.3), 0.75);
+      S.say("#s04-t1", [S.w(86), S.w(86, 0.15)]);
+      S.say("#s04-t2", [S.w(87), S.w(87, 0.12), S.w(88), S.w(89)]);
+      S.say("#s04-t3", [S.w(90), S.w(90, 0.12), S.w(91), S.w(92)]);
+      S.done();
+    })();
+  </script>
+</template>

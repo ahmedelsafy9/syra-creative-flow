@@ -1,0 +1,63 @@
+{
+  "scene_id": "w5_climate",
+  "theme": "kraft-vermilion",
+  "composition": "جو متوتر written big with tension marks around it, a frightened face painted in under it (right), a falling chart painted in on the left with الإنتاج written under it.",
+  "family": "painted-pictures",
+  "keyframe": 38.3,
+  "layers": [
+    {
+      "id": "tense",
+      "type": "handwrite",
+      "text": "جو متوتر",
+      "x": 1380,
+      "y": 300,
+      "size": 140,
+      "font": "Lalezar",
+      "fontWeight": 400,
+      "color": "var(--accent-0)",
+      "align": "center",
+      "dir": "rtl"
+    },
+    {
+      "id": "tension",
+      "type": "sketch",
+      "svg": "tension.svg",
+      "x": 930,
+      "y": 120,
+      "width": 900
+    },
+    {
+      "id": "face",
+      "type": "image",
+      "src": "assets/stock/fearful-face.svg",
+      "x": 1250,
+      "y": 450,
+      "width": 260,
+      "height": 260,
+      "trace": true
+    },
+    {
+      "id": "chart",
+      "type": "image",
+      "src": "assets/stock/chart-decreasing.svg",
+      "x": 370,
+      "y": 300,
+      "width": 330,
+      "height": 330,
+      "trace": true
+    },
+    {
+      "id": "output",
+      "type": "handwrite",
+      "text": "الإنتاج",
+      "x": 535,
+      "y": 760,
+      "size": 90,
+      "font": "Aref Ruqaa",
+      "fontWeight": 700,
+      "color": "var(--text)",
+      "align": "center",
+      "dir": "rtl"
+    }
+  ]
+}

@@ -1,0 +1,51 @@
+{
+  "name": "Graphite (Refero)",
+  "vars": {
+    "--bg": "#0a0a0a",
+    "--surface": "#171717",
+    "--text": "#fafafa",
+    "--muted": "#a1a1a1",
+    "--stroke": "#262626",
+    "--on-accent": "#171717",
+    "--accent-0": "#ff8833",
+    "--accent-1": "#ffb931",
+    "--accent-2": "#2e73fc",
+    "--accent-3": "#ff8833",
+    "--accent-4": "#ff8833",
+    "--radius-card": "10px",
+    "--radius-pill": "9999px",
+    "--stroke-width": "1px",
+    "--shadow": "rgba(0, 0, 0, 0.3) 0px 8px 10px 0px",
+    "--font-heading": "\"Inter\", \"IBM Plex Sans Arabic\", sans-serif",
+    "--font-body": "\"Inter\", \"IBM Plex Sans Arabic\", sans-serif",
+    "--font-ar-heading": "\"IBM Plex Sans Arabic\", \"Inter\", sans-serif",
+    "--font-ar-body": "\"IBM Plex Sans Arabic\", \"Inter\", sans-serif",
+    "--font-mono": "\"JetBrains Mono\", monospace"
+  },
+  "body_font_family": "\"Inter\", \"IBM Plex Sans Arabic\", sans-serif",
+  "concrete_families": [
+    "IBM Plex Sans Arabic",
+    "Inter",
+    "JetBrains Mono"
+  ],
+  "motion": {
+    "ease": "power2.out",
+    "duration": 0.35,
+    "style": "technical"
+  },
+  "contrast": {
+    "text_on_bg": 18.97,
+    "text_on_surface": 17.18,
+    "accent_0_on_bg": 8.32,
+    "accent_1_on_bg": 11.54,
+    "accent_2_on_bg": 4.69,
+    "accent_3_on_bg": 8.32,
+    "accent_4_on_bg": 8.32,
+    "on_accent_on_accent_0": 7.53,
+    "on_accent_on_accent_1": 10.45,
+    "on_accent_on_accent_2": 4.25,
+    "on_accent_on_accent_3": 7.53,
+    "on_accent_on_accent_4": 7.53
+  },
+  "font_problems": []
+}

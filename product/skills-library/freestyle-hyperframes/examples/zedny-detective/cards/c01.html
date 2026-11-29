@@ -1,0 +1,51 @@
+<style>
+  .badge-title { position:absolute; left:70px; right:70px; top:315px; margin:0; text-align:center;
+                 font-family:var(--font-ar-heading); font-size:68px; font-weight:800; color:var(--accent-0); }
+  .folder-tab { position:absolute; left:480px; top:490px; font-family:var(--font-heading); font-size:42px; font-weight:700; color:var(--accent-2); }
+  .tag { position:absolute; left:580px; top:410px; padding:6px 18px; background:var(--surface); border:4px solid var(--accent-2); border-radius:12px;
+         font-family:var(--font-ar-body); font-size:36px; font-weight:700; color:var(--accent-2); box-shadow:0 6px 14px rgba(0,0,0,0.1); }
+  .sub-note { position:absolute; left:120px; right:120px; bottom:420px; text-align:center;
+              font-family:var(--font-ar-body); font-size:44px; font-weight:600; color:var(--text); line-height:1.4; }
+</style>
+
+<svg class="board">
+  <!-- Title Badge outline -->
+  <g id="c01-badge" data-sketch="det_badge" data-at="240 270 600" data-anim="pen-draw" data-anim-word="8" data-anim-duration="1.0"></g>
+
+  <!-- Dossier / Case folder tab -->
+  <g id="c01-folder" data-sketch="case_folder" data-at="340 480 400" data-anim="pen-draw" data-anim-word="3" data-anim-duration="0.9"></g>
+
+  <!-- Escaping wavy function curve -->
+  <path id="c01-curve" data-anim="pen-draw" data-anim-word="4" stroke="var(--text)" stroke-width="8" stroke-linecap="round" fill="none"
+        d="M370 560 Q430 480 490 530 T610 490 T730 520"/>
+
+  <!-- Red Question Mark above detective -->
+  <path id="c01-q" data-anim="pen-draw" data-anim-word="7" stroke="var(--accent-2)" stroke-width="8" stroke-linecap="round" fill="none"
+        d="M670 780 C670 755 705 755 705 775 C705 795 685 805 685 820 M685 836 L685 842"/>
+
+  <!-- Detective Zezo -->
+  <g id="c01-zezo" data-sketch="det_zezo" data-at="315 760 450" data-anim="pen-draw" data-anim-at="0.1" data-anim-duration="1.2"></g>
+
+  <!-- Lime glow + single red pin on the exact point -->
+  <circle id="c01-glow" data-anim="wash" data-anim-word="14" cx="610" cy="490" r="32" fill="var(--accent-4)" fill-opacity="0.5" stroke="none"/>
+  <path id="c01-pin1" data-anim="pen-draw" data-anim-word="14" stroke="var(--accent-2)" stroke-width="7" stroke-linecap="round" fill="var(--accent-2)"
+        d="M610 460 L610 490 M600 460 C600 445 620 445 620 460 Z"/>
+
+  <!-- Two grey pins and chord between two points -->
+  <line id="c01-chord" data-anim="pen-draw" data-anim-word="19" stroke="var(--muted)" stroke-width="6" stroke-dasharray="10 8" x1="490" y1="530" x2="730" y2="520"/>
+  <circle id="c01-pin-a" data-anim="pen-draw" data-anim-word="19" cx="490" cy="530" r="8" fill="var(--muted)" stroke="var(--muted)" stroke-width="4"/>
+  <circle id="c01-pin-b" data-anim="pen-draw" data-anim-word="19" cx="730" cy="520" r="8" fill="var(--muted)" stroke="var(--muted)" stroke-width="4"/>
+
+  <!-- Red X crossing out the two points -->
+  <path id="c01-cross" data-anim="pen-draw" data-anim-word="19" stroke="var(--accent-2)" stroke-width="9" stroke-linecap="round"
+        d="M580 495 L640 555 M640 495 L580 555"/>
+
+  <!-- Red evidence string leading down to next board -->
+  <path id="c01-red-string" data-anim="pen-draw" data-anim-at="7.2" stroke="var(--accent-2)" stroke-width="5" stroke-dasharray="12 8" fill="none"
+        d="M610 490 C660 620 540 1100 540 1920"/>
+</svg>
+
+<h1 class="badge-title ar" id="c01-title" data-anim="pen-write" data-anim-word="8" data-control="text" data-control-label="Title">قضية اللحظة</h1>
+<div class="folder-tab en" id="c01-tab" data-anim="pen-write" data-anim-word="3">f(x)</div>
+<div class="tag ar" id="c01-tag1" data-anim="pen-write" data-anim-word="16" data-control="text" data-control-label="Pin Tag">نقطة واحدة بالظبط</div>
+<p class="sub-note ar" id="c01-sub" data-anim="pen-write" data-anim-word="0">إزاي نعرف معدل تغير الدالة عند لحظة واحدة؟</p>

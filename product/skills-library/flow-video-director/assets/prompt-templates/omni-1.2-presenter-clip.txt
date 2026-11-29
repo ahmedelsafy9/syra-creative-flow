@@ -1,0 +1,28 @@
+Clip prompt for Omni 1.2 Flash, direct mode. Fill every bracket. Delete lines that do not apply.
+Keep SUBJECT, SETTING, LIGHT and CAMERA word-for-word identical in every clip of the production.
+
+---
+SHOT: [Static eye-level medium shot, framed from the waist up], [16:9]. The camera does not move.
+
+SUBJECT: [Character bible paragraph: face, hair, skin tone, build, each garment with colour and texture, accessories, style]. The same person as in the supplied reference, unchanged.
+
+SETTING: [Environment paragraph: room, wall, desk, laptop position, objects]. The supplied logo is on the wall behind [him/her/them], [position in frame], unchanged and fully visible.
+
+ACTION: [What happens in this clip only. One main action. Where the hands start and end. Where the eyes look.]
+[For clips over 8 s: "For the first half …, then …".]
+
+DIALOGUE: [He/She/They] say[s], in [language], at a natural pace: "[exact words of this audio segment]"
+[Pacing: "a short pause after '…'", "steady through to the end of the clip".]
+
+PERFORMANCE: [Expression that fits the meaning]. [One gesture per emphasised beat, tied to a word: "opens the right hand on '…'"]. Hands rest [on the desk] between gestures. Natural blinking, small head movement.
+
+LIGHT AND LOOK: [Direction, softness, colour temperature, palette].
+
+AVOID: [pick what matters] face or hairstyle changes; clothing changes; extra or fused fingers; hands in front of the face or the logo; altered or redrawn logo; new objects or people; camera movement, zoom or cuts; captions or on-screen text; music or sound effects.
+---
+
+With a start frame add as the first line:
+Begin exactly from the supplied frame and continue from that pose.
+
+With image ingredients add:
+The person is the one in the reference image. [The logo is the one in the logo reference image.]

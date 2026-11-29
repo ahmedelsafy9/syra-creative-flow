@@ -1,0 +1,13 @@
+:root {
+  --style-name: "pen test slate";
+  --surface-kind: "grey test card";
+  --line-kind: "felt tip";
+  --bg: #E4E7EA;
+  --ink: #22272E;
+  --accent-0: #C2412D;
+  --accent-1: #2F7D6D;
+  --accent-2: #F0C24B;
+  --font-ar-head: "Reem Kufi", sans-serif;
+  --font-ar-body: "Tajawal", sans-serif;
+  --font-head: "Oswald", sans-serif;
+}

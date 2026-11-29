@@ -1,0 +1,231 @@
+{
+ "name": "audio_target",
+ "created": "2026-11-18 14:53:24",
+ "canvas": {
+  "w": 1920,
+  "h": 1080,
+  "fps": 30
+ },
+ "tail": 1.0,
+ "voice": {
+  "path": "audio/voice.wav",
+  "source": "C:\\Users\\ahmed\\Downloads\\audio target.mp4",
+  "excerpt": {
+   "from": 0.0,
+   "to": 39.6
+  },
+  "sha256": "b23669b7b5f723003f323bd1dac587a6372427df82696e1870373b9f0e9e586a",
+  "duration": 39.6,
+  "codec": "pcm_s16le"
+ },
+ "script": null,
+ "transcript": "transcript.json",
+ "direction": {
+  "style_registered": "2026-11-18 15:31"
+ },
+ "scenes": [
+  {
+   "id": "s01",
+   "start": 0.0,
+   "end": 11.7,
+   "title": "A ghost stops the company",
+   "treatment": "pen-drawn layered scene",
+   "transition_out": {
+    "type": "slideleft",
+    "dur": 0.4
+   },
+   "status": "rendered",
+   "keyframes": [],
+   "diversity": {},
+   "check": {
+    "errors": 1,
+    "warnings": 1,
+    "at": "15:18:37"
+   }
+  },
+  {
+   "id": "s02",
+   "start": 11.7,
+   "end": 18.6,
+   "title": "The book",
+   "treatment": "pen-written typography + drawn cover",
+   "transition_out": {
+    "type": "slideleft",
+    "dur": 0.4
+   },
+   "status": "rendered",
+   "keyframes": [],
+   "diversity": {},
+   "check": {
+    "errors": 0,
+    "warnings": 3,
+    "at": "15:18:51"
+   }
+  },
+  {
+   "id": "s03",
+   "start": 18.6,
+   "end": 28.56,
+   "title": "Before it spreads",
+   "treatment": "field notes with stock ghost",
+   "transition_out": {
+    "type": "slideup",
+    "dur": 0.6
+   },
+   "status": "rendered",
+   "keyframes": [],
+   "diversity": {},
+   "check": {
+    "errors": 0,
+    "warnings": 1,
+    "at": "15:19:02"
+   }
+  },
+  {
+   "id": "s04",
+   "start": 28.56,
+   "end": 40.6,
+   "title": "Whose fear",
+   "treatment": "shadow theatre drawn by the pen",
+   "transition_out": {
+    "type": "cut",
+    "dur": 0
+   },
+   "status": "rendered",
+   "keyframes": [],
+   "diversity": {},
+   "check": {
+    "errors": 0,
+    "warnings": 4,
+    "at": "15:19:17"
+   }
+  }
+ ],
+ "assets": "assets/manifest.json",
+ "gates": {
+  "A": {
+   "status": "pass",
+   "notes": "scenes tile 0-40.6; every narration segment pictured",
+   "at": "2026-11-18 15:31"
+  },
+  "B": {
+   "status": "pass",
+   "notes": "4 concepts chosen; one stock asset (Openclipart #334261) drawn by the pen",
+   "at": "2026-11-18 15:31"
+  },
+  "C": {
+   "status": "pass",
+   "notes": "keyframes of all scenes inspected and fixed; style 'kraft field notebook' new vs 5 earlier styles",
+   "at": "2026-11-18 15:31"
+  },
+  "D": {
+   "status": "pass",
+   "notes": "pen audit 0 undrawn in every scene; pen delays <=0.26s; renders gated on check; boundary holds fixed after master review",
+   "at": "2026-11-18 15:31"
+  },
+  "E": {
+   "status": "pass",
+   "notes": "qa v3: 1920x1080 30fps 40.633s, audio lag 0/0/0 ms, no missing seconds, 0 jumps/flicker/frozen over 1219 frames; sheets inspected",
+   "at": "2026-11-18 15:31"
+  }
+ },
+ "renders": {
+  "s01": {
+   "hash": "962cde5083ed3a19",
+   "file": "renders/s01.mp4",
+   "dur": 11.9,
+   "want": 11.9,
+   "size": "1920x1080",
+   "fps": "30/1",
+   "ok": true,
+   "quality": "looks",
+   "seconds": 102.5
+  },
+  "s03": {
+   "hash": "b4eb6d701fb1640c",
+   "file": "renders/s03.mp4",
+   "dur": 10.4667,
+   "want": 10.46,
+   "size": "1920x1080",
+   "fps": "30/1",
+   "ok": true,
+   "quality": "looks",
+   "seconds": 89.3
+  },
+  "s02": {
+   "hash": "e9e89850f350e79d",
+   "file": "renders/s02.mp4",
+   "dur": 7.3,
+   "want": 7.3,
+   "size": "1920x1080",
+   "fps": "30/1",
+   "ok": true,
+   "quality": "looks",
+   "seconds": 125.6
+  },
+  "s04": {
+   "hash": "2f956c2cc492321c",
+   "file": "renders/s04.mp4",
+   "dur": 12.3667,
+   "want": 12.34,
+   "size": "1920x1080",
+   "fps": "30/1",
+   "ok": true,
+   "quality": "looks",
+   "seconds": 114.1
+  }
+ },
+ "outputs": [
+  {
+   "file": "master/audio_target_v1.mp4",
+   "made": "2026-11-18 15:17:05",
+   "duration": 40.633333
+  },
+  {
+   "file": "master/audio_target_v2.mp4",
+   "made": "2026-11-18 15:27:01",
+   "duration": 40.633333
+  },
+  {
+   "file": "master/audio_target_v3.mp4",
+   "made": "2026-11-18 15:31:11",
+   "duration": 40.633333
+  }
+ ],
+ "qa": {
+  "audio_target_v1": {
+   "hard_failures": [],
+   "warnings": 0,
+   "report": "qa/audio_target_v1_report.json"
+  },
+  "audio_target_v2": {
+   "hard_failures": [],
+   "warnings": 0,
+   "report": "qa/audio_target_v2_report.json"
+  },
+  "audio_target_v3": {
+   "hard_failures": [],
+   "warnings": 0,
+   "report": "qa/audio_target_v3_report.json"
+  }
+ },
+ "log": [
+  "2026-11-18 15:17 assembled audio_target_v1.mp4",
+  "2026-11-18 15:27 assembled audio_target_v2.mp4",
+  "2026-11-18 15:31 assembled audio_target_v3.mp4",
+  "2026-11-18 15:31 gate A pass: scenes tile 0-40.6; every narration segment pictured",
+  "2026-11-18 15:31 gate B pass: 4 concepts chosen; one stock asset (Openclipart #334261) drawn by the pen",
+  "2026-11-18 15:31 gate C pass: keyframes of all scenes inspected and fixed; style 'kraft field notebook' new vs 5 earlier styles",
+  "2026-11-18 15:31 gate D pass: pen audit 0 undrawn in every scene; pen delays <=0.26s; renders gated on check; boundary holds fixed after master review",
+  "2026-11-18 15:31 gate E pass: qa v3: 1920x1080 30fps 40.633s, audio lag 0/0/0 ms, no missing seconds, 0 jumps/flicker/frozen over 1219 frames; sheets inspected"
+ ],
+ "updated": "2026-11-18 15:31:52",
+ "audio": {
+  "noise_floor_db": -52.0,
+  "peak_db": -15.3,
+  "clipping_samples": 0,
+  "speech_ratio": 0.737,
+  "silences": 9,
+  "segments": 8
+ }
+}

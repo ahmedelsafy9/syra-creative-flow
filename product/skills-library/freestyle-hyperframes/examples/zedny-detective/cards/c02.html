@@ -1,0 +1,65 @@
+<style>
+  .card-header { position:absolute; left:160px; right:160px; top:365px; text-align:center;
+                 font-family:var(--font-ar-heading); font-size:44px; font-weight:700; color:var(--muted); }
+  .suspect-name { position:absolute; left:600px; width:300px; top:750px; text-align:center;
+                  font-family:var(--font-ar-heading); font-size:56px; font-weight:800; color:var(--accent-3); }
+  .detail-block { position:absolute; left:180px; width:400px; top:480px; text-align:right; }
+  .detail-line { font-family:var(--font-ar-body); font-size:42px; font-weight:600; color:var(--text); margin:20px 0; }
+  .highlight-math { color:var(--accent-0); font-weight:800; }
+  .detail-line-red { font-family:var(--font-ar-body); font-size:46px; font-weight:800; color:var(--accent-2); margin:30px 0; }
+  .badge-red { background:rgba(192,38,26,0.12); padding:4px 12px; border-radius:8px; border:2px dashed var(--accent-2); }
+  .question-call { position:absolute; left:140px; right:140px; top:1130px; text-align:center;
+                   font-family:var(--font-ar-heading); font-size:52px; font-weight:800; color:var(--accent-2); }
+</style>
+
+<svg class="board">
+  <!-- Red string arriving from Scene 1 -->
+  <path id="c02-str-in" data-anim="pen-draw" data-anim-at="0.2" stroke="var(--accent-2)" stroke-width="5" stroke-dasharray="12 8" fill="none"
+        d="M540 0 C540 160 500 230 500 340"/>
+  <circle id="c02-pin-top" data-anim="pen-draw" data-anim-at="0.3" cx="500" cy="340" r="10" fill="var(--accent-2)" stroke="var(--accent-2)"/>
+
+  <!-- Suspect ID Dossier Card -->
+  <rect id="c02-card-bg" data-anim="wash" data-anim-word="20" x="120" y="340" width="840" height="760" rx="20" fill="var(--surface)" fill-opacity="0.95" stroke="none"/>
+  <rect id="c02-card-border" data-anim="pen-draw" data-anim-word="20" data-anim-duration="1.0" x="120" y="340" width="840" height="760" rx="20" stroke="var(--text)" stroke-width="8"/>
+  <line id="c02-hdr-line" data-anim="pen-draw" data-anim-word="20" x1="120" y1="440" x2="960" y2="440" stroke="var(--muted)" stroke-width="4"/>
+
+  <!-- Photo Box for suspect -->
+  <rect id="c02-photo-box" data-anim="pen-draw" data-anim-word="26" data-anim-duration="0.6" x="600" y="470" width="300" height="340" rx="14" stroke="var(--accent-3)" stroke-width="7" fill="none"/>
+  
+  <!-- Suspect Mugshot: stylized calculus ∂ with eyes -->
+  <path id="c02-mugshot-d" data-anim="pen-draw" data-anim-word="27" stroke="var(--accent-3)" stroke-width="8" stroke-linecap="round" fill="none"
+        d="M770 650 C740 610 730 570 770 540 C800 520 830 550 810 590 C790 630 740 640 730 680 C725 710 750 730 785 725 C820 720 830 690 830 660"/>
+  <circle id="c02-eye1" data-anim="pen-draw" data-anim-word="27" cx="765" cy="565" r="5" fill="var(--accent-3)"/>
+  <circle id="c02-eye2" data-anim="pen-draw" data-anim-word="27" cx="785" cy="565" r="5" fill="var(--accent-3)"/>
+
+  <!-- Tree branch icon for Line 1 (shifted right) -->
+  <path id="c02-branch" data-anim="pen-draw" data-anim-word="30" stroke="var(--accent-3)" stroke-width="6" stroke-linecap="round" fill="none"
+        d="M230 535 C210 515 190 495 175 475 M215 515 C235 495 250 485 260 465 M195 495 C180 485 170 465 160 455"/>
+
+  <!-- Stopwatch icon for Line 2 -->
+  <circle id="c02-clock" data-anim="pen-draw" data-anim-word="34" cx="210" cy="650" r="28" stroke="var(--text)" stroke-width="6" fill="none"/>
+  <path id="c02-clock-stem" data-anim="pen-draw" data-anim-word="34" stroke="var(--text)" stroke-width="5" stroke-linecap="round" d="M200 615 L220 615 M210 615 L210 622"/>
+  <!-- Stopwatch hand snapping to 12 on اللحظي -->
+  <line id="c02-hand-snap" data-anim="pen-draw" data-anim-word="37" stroke="var(--accent-2)" stroke-width="6" stroke-linecap="round" x1="210" y1="650" x2="210" y2="628"/>
+
+  <!-- Big Red Question Mark below card -->
+  <path id="c02-big-q" data-anim="pen-draw" data-anim-word="40" stroke="var(--accent-2)" stroke-width="10" stroke-linecap="round" fill="none"
+        d="M520 960 C520 920 570 920 570 950 C570 980 540 995 540 1020 M540 1042 L540 1050"/>
+  <line id="c02-ul1" data-anim="pen-draw" data-anim-word="40" x1="280" y1="1075" x2="680" y2="1075" stroke="var(--accent-2)" stroke-width="6"/>
+  <line id="c02-ul2" data-anim="pen-draw" data-anim-word="40" x1="320" y1="1088" x2="640" y2="1088" stroke="var(--accent-2)" stroke-width="6"/>
+
+  <!-- Exit red string to Scene 3 -->
+  <path id="c02-red-out" data-anim="pen-draw" data-anim-at="17.6" stroke="var(--accent-2)" stroke-width="5" stroke-dasharray="12 8" fill="none"
+        d="M500 1100 C500 1350 540 1650 540 1920"/>
+</svg>
+
+<div class="card-header ar" id="c02-hdr" data-anim="pen-write" data-anim-word="20">ملف المشتبه به الرئيسي</div>
+<h2 class="suspect-name ar" id="c02-suspect" data-anim="pen-write" data-anim-word="27" data-control="text" data-control-label="Suspect Name">التفاضل</h2>
+
+<div class="detail-block ar" id="c02-block">
+  <p class="detail-line" id="c02-l1" data-anim="pen-write" data-anim-word="30">فرع من <span class="highlight-math">الرياضيات</span></p>
+  <p class="detail-line" id="c02-l2" data-anim="pen-write" data-anim-word="34">بيدرس التغيّر...</p>
+  <p class="detail-line-red" id="c02-l3" data-anim="pen-write" data-anim-word="36">معدل التغيّر <span class="badge-red">اللحظي</span></p>
+</div>
+
+<p class="question-call ar" id="c02-qcall" data-anim="pen-write" data-anim-word="39" data-control="text" data-control-label="Question">يعني إيه معدل التغير اللحظي؟</p>

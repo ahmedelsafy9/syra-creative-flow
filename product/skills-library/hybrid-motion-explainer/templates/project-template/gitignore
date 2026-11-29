@@ -1,0 +1,5 @@
+node_modules
+output
+*.meta
+audio/mix.wav
+audio/pen.wav

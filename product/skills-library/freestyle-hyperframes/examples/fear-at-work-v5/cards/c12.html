@@ -1,0 +1,55 @@
+<style>
+  .cam { position:absolute; left:0; top:0; width:1920px; height:1080px; transform-origin:1690px 205px; }
+  .cam2 { position:absolute; left:0; top:0; width:1920px; height:1080px; transform-origin:1180px 860px; }
+  .tile { position:absolute; width:300px; margin:0; }
+  .tile .in { background:var(--surface); padding:6px 6px 4px; border-radius:6px; box-shadow:0 22px 34px -18px rgba(0,0,0,0.85); }
+  .tile img { display:block; width:288px; height:162px; border-radius:3px; }
+  .tile p { margin:4px 0 0; text-align:center; font-family:var(--font-ar-body); font-size:24px; font-weight:600; color:var(--text); white-space:nowrap; }
+  .tile b { color:var(--accent-0); font-family:var(--font-heading); margin-left:8px; }
+  .chip { position:absolute; margin:0; padding:8px 26px; border-radius:999px; font-family:var(--font-ar-body); font-size:36px; font-weight:600;
+          white-space:nowrap; background:var(--surface); color:var(--text); box-shadow:0 12px 26px -14px rgba(0,0,0,0.7); }
+  .chip.a { background:var(--accent-0); color:var(--text); }
+  .cont { position:absolute; left:150px; width:720px; top:800px; margin:0; text-align:center; font-family:var(--font-ar-heading); font-size:150px; font-weight:700; color:var(--accent-0); }
+</style>
+
+<!-- the journey map: one road through every board of the video; the camera starts on the first and pulls back -->
+<div class="cam" style="transform:scale(2.2)"><div class="cam" id="c12-pull" data-anim="morph-to" data-anim-word="348" data-anim-duration="5.4" data-anim-props='{"scale":0.4545}'>
+ <div class="cam2" id="c12-push" data-anim="morph-to" data-anim-at="7.6" data-anim-duration="5" data-anim-props='{"scale":1.05}'>
+  <svg class="board">
+    <defs>
+      <radialGradient id="c12-bgg" cx="50%" cy="45%" r="75%">
+        <stop offset="0" stop-color="var(--accent-2)"/><stop offset="1" stop-color="var(--text)"/>
+      </radialGradient>
+      <linearGradient id="c12-beamg" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stop-color="var(--accent-4)" stop-opacity="0.7"/><stop offset="1" stop-color="var(--accent-0)" stop-opacity="0"/>
+      </linearGradient>
+    </defs>
+    <rect x="-1000" y="-600" width="3920" height="2280" fill="url(#c12-bgg)"/>
+    <!-- the road -->
+    <path id="c12-road-glow" data-anim="fade-in" data-anim-word="348" data-anim-duration="4" fill="none" stroke="var(--accent-0)" stroke-opacity="0.18" stroke-width="60" style="filter:blur(14px)"
+          d="M1900 205 L250 205 C120 205 120 535 250 535 L1690 535 C1820 535 1820 865 1690 865 L1240 865"/>
+    <path id="c12-road" data-anim="pen-draw" data-anim-word="348" data-anim-duration="5" stroke="var(--accent-0)" stroke-width="12" stroke-dasharray="26 18" fill="none"
+          d="M1900 205 L250 205 C120 205 120 535 250 535 L1690 535 C1820 535 1820 865 1690 865 L1240 865"/>
+    <!-- the end of the road: the door, left ajar; the presence slips out -->
+    <rect id="c12-gap" data-anim="fade-in" data-anim-at="6.0" x="1150" y="744" width="60" height="214" fill="var(--accent-4)" stroke="none"/>
+    <path id="c12-beam" data-anim="fade-in" data-anim-at="6.2" data-anim-duration="1.4" fill="url(#c12-beamg)" stroke="none" style="filter:blur(6px)" d="M1210 958 L1600 1060 L1300 1060 L1150 958 Z"/>
+    <g id="c12-door" data-anim="pen-draw" data-anim-at="6.0" data-anim-duration="0.5" stroke="var(--accent-3)" stroke-width="7" fill="var(--accent-2)"><path d="M1060 960 L1060 740 L1210 740 L1210 960"/><path d="M1064 744 L1150 760 L1150 950 L1064 958 Z"/><path d="M1020 960 L1250 960"/></g>
+    <path id="c12-smoke" data-anim="fade-in" data-anim-at="6.6" data-anim-duration="1.6" fill="var(--text)" fill-opacity="0.8" stroke="none" style="filter:blur(10px)"
+          d="M1160 780 C1200 770 1215 820 1205 860 C1195 900 1210 930 1190 950 C1170 960 1160 940 1165 910 C1170 870 1150 830 1160 780 Z"/>
+  </svg>
+  <div class="tile" id="c12-t01" data-anim="scale-pop" data-anim-at="1.5" style="left:1540px; top:110px;"><div class="in" style="transform:rotate(-2deg)"><img src="tiles/t01.jpg" alt=""><p class="ar"><b>01</b>شبح في الشركة</p></div></div>
+  <div class="tile" id="c12-t02" data-anim="scale-pop" data-anim-at="2.05" style="left:1180px; top:110px;"><div class="in" style="transform:rotate(1.5deg)"><img src="tiles/t02.jpg" alt=""><p class="ar"><b>02</b>الكتاب</p></div></div>
+  <div class="tile" id="c12-t03" data-anim="scale-pop" data-anim-at="2.45" style="left:820px; top:110px;"><div class="in" style="transform:rotate(-1deg)"><img src="tiles/t03.jpg" alt=""><p class="ar"><b>03</b>قبل ما يلبس كل الناس</p></div></div>
+  <div class="tile" id="c12-t04" data-anim="scale-pop" data-anim-at="2.8" style="left:460px; top:110px;"><div class="in" style="transform:rotate(2deg)"><img src="tiles/t04.jpg" alt=""><p class="ar"><b>04</b>المقصود بالخوف</p></div></div>
+  <div class="tile" id="c12-t05" data-anim="scale-pop" data-anim-at="3.1" style="left:100px; top:110px;"><div class="in" style="transform:rotate(-1.5deg)"><img src="tiles/t05.jpg" alt=""><p class="ar"><b>05</b>أسباب الخوف</p></div></div>
+  <div class="tile" id="c12-t06" data-anim="scale-pop" data-anim-at="3.4" style="left:100px; top:440px;"><div class="in" style="transform:rotate(1deg)"><img src="tiles/t06.jpg" alt=""><p class="ar"><b>06</b>أمثلة للممارسات السلبية</p></div></div>
+  <div class="tile" id="c12-t07" data-anim="scale-pop" data-anim-at="3.65" style="left:460px; top:440px;"><div class="in" style="transform:rotate(-2deg)"><img src="tiles/t07.jpg" alt=""><p class="ar"><b>07</b>جو متوتر</p></div></div>
+  <div class="tile" id="c12-t08" data-anim="scale-pop" data-anim-at="3.9" style="left:820px; top:440px;"><div class="in" style="transform:rotate(1.5deg)"><img src="tiles/t08.jpg" alt=""><p class="ar"><b>08</b>لا تخف</p></div></div>
+  <div class="tile" id="c12-t09" data-anim="scale-pop" data-anim-at="4.2" style="left:1180px; top:440px;"><div class="in" style="transform:rotate(-1deg)"><img src="tiles/t09.jpg" alt=""><p class="ar"><b>09</b>سلوكيات بتسبب الخوف</p></div></div>
+  <div class="tile" id="c12-t10" data-anim="scale-pop" data-anim-at="4.55" style="left:1540px; top:440px;"><div class="in" style="transform:rotate(2deg)"><img src="tiles/t10.jpg" alt=""><p class="ar"><b>10</b>الاختيار والقرارات</p></div></div>
+  <div class="tile" id="c12-t11" data-anim="scale-pop" data-anim-at="5.05" style="left:1540px; top:770px;"><div class="in" style="transform:rotate(-1.5deg)"><img src="tiles/t11.jpg" alt=""><p class="ar"><b>11</b>سلوك سلبي تاني</p></div></div>
+  <h1 class="cont ar" id="c12-cont" data-anim="pen-write" data-anim-at="6.65" data-anim-duration="0.8" data-control="text" data-control-label="To be continued">يتبع...</h1>
+  <p class="chip" id="c12-c-more" data-anim="scale-pop" data-anim-word="350" style="left:540px; top:690px;">في عناصر تانية كتير</p>
+  <p class="chip a" id="c12-c-next" data-anim="scale-pop" data-anim-word="354" style="left:40px; top:690px;">هنعرفها في الجزء اللي جاي</p>
+ </div>
+</div></div>

@@ -12,6 +12,7 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import type { Settings } from "../config/settings.ts";
+import { findClaude } from "../setup/claude.ts";
 import type { CourseEngine } from "./engine.ts";
 
 const run = promisify(execFile);
@@ -194,9 +195,7 @@ export class WorkerManager {
   }
 
   private claudeExe(): string | undefined {
-    const set = this.d.settings().workers.claudePath;
-    const candidates = [set, join(homedir(), ".claude", "bin", process.platform === "win32" ? "claude.exe" : "claude"), join(homedir(), ".local", "bin", "claude")].filter(Boolean) as string[];
-    return candidates.find((c) => existsSync(c));
+    return findClaude(this.d.settings().workers.claudePath);
   }
 
   /** The Fish Audio connector's tool prefix in Claude on this PC (its name can differ per account). */

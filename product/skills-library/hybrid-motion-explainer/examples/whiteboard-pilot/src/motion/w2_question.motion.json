@@ -1,0 +1,45 @@
+{
+  "scene_id": "w2_question",
+  "transition_in": {
+    "type": "slide-left",
+    "duration": 0.6
+  },
+  "events": [
+    {
+      "time": {
+        "word": 17
+      },
+      "target": "question",
+      "action": "type",
+      "sync": [
+        17,
+        24
+      ],
+      "duration": 0.24
+    }
+  ],
+  "camera": [
+    {
+      "time": 5.62,
+      "duration": 3.2,
+      "zoom": 1.06,
+      "easing": "inOutSine"
+    }
+  ],
+  "effects": [
+    {
+      "type": "paper",
+      "opacity": 0.55,
+      "blend": "multiply"
+    },
+    {
+      "type": "grain",
+      "opacity": 0.05
+    },
+    {
+      "type": "vignette",
+      "strength": 0.22,
+      "color": "#3A2614"
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+/* kraft field notebook: a researcher's field notes on kraft paper; a brown fineliner draws, hatches and writes in
+   Ruqaa script. Roles: --plum = the word fear / danger; --teal = people, hope, steps; --ochre = light and highlight;
+   --cream = the few paper-white fills; light comes from the upper left (soft shadows lower right). */
+:root {
+  --style-name: "kraft field notebook";
+  --surface-kind: "kraft paper sheet";
+  --line-kind: "brown fineliner with hatching";
+  --bg: #C9A57B;
+  --kraft-hi: #D8BC94;
+  --ink: #2B1D14;
+  --plum: #8E2C48;
+  --teal: #1E6E74;
+  --ochre: #D9902F;
+  --cream: #F3E6CF;
+  --font-ar-head: "Aref Ruqaa", serif;
+  --font-ar-body: "Readex Pro", sans-serif;
+  --font-head: "Readex Pro", sans-serif;
+}
+.kr-head { font-family: var(--font-ar-head); font-weight: 700; color: var(--ink); line-height: 1.5; margin: 0; position: absolute; white-space: nowrap; }
+.kr-body { font-family: var(--font-ar-body); font-weight: 600; color: var(--ink); line-height: 1.45; margin: 0; position: absolute; white-space: nowrap; }

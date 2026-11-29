@@ -1,0 +1,67 @@
+{
+  "version": 1,
+  "source": "audio/words.json",
+  "objective": "Fear at work is the natural product of the manager's own practices, and it costs the company its output, its growth and the trust between both sides.",
+  "segments": [
+    {
+      "id": "w1_fear",
+      "words": [
+        0,
+        16
+      ],
+      "text": "قبل ما نعرف مع بعض إيه أسباب الخوف اللي بيسيطر على الموظفين وبيهدد نجاح أي مشروع تعالى",
+      "scene": "w1_fear",
+      "treatment": "hand-drawn: icon line art + painted stock picture + handwriting"
+    },
+    {
+      "id": "w2_question",
+      "words": [
+        17,
+        24
+      ],
+      "text": "نعرف سوا إيه هو الخوف في بيئة العمل",
+      "scene": "w2_question",
+      "treatment": "written words: the question written word by word"
+    },
+    {
+      "id": "w3_source",
+      "words": [
+        25,
+        38
+      ],
+      "text": "ببساطة هو نتاج طبيعي لشوية ممارسات سلبية بيقوم بيها المدير في علاقته بموظفين شركته",
+      "scene": "w3_source",
+      "treatment": "hand-drawn cause and effect: label card, manager, arrow, team"
+    },
+    {
+      "id": "w4_examples",
+      "words": [
+        39,
+        70
+      ],
+      "text": "الممارسات دي لها أمثلة كثيرة، زي مثلاً عدم حصول المدير على معلومات كافية حول أداء الموظف والعوائق اللي بيواجهها عدم إشراك الموظفين في اتخاذ القرارات أو توجيه انتقادات للموظفين قدام بعضهم البعض",
+      "scene": "w4_examples",
+      "treatment": "three illustrated cards, the camera visits each as it is drawn"
+    },
+    {
+      "id": "w5_climate",
+      "words": [
+        71,
+        84
+      ],
+      "text": "كل ده هيخلق جو متوتر وبالتالي هيجي الخوف اللي هيؤثر على الإنتاج بشكل سلبي",
+      "scene": "w5_climate",
+      "treatment": "painted stock pictures + handwriting: the climate and its cost"
+    },
+    {
+      "id": "w6_bridge",
+      "words": [
+        85,
+        98
+      ],
+      "text": "ومش هيحصل أي تطوير لإن الاحترام والثقة مفقودين بين الطرفين سواء المدير أو الموظف",
+      "scene": "w6_bridge",
+      "treatment": "hand-drawn metaphor: the broken bridge between the two sides"
+    }
+  ]
+}

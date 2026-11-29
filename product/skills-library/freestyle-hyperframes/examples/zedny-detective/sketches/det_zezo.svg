@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 600" fill="none"
+     stroke="var(--text, #141414)" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">
+  <!-- Detective Zezo: coat, round glasses, big magnifying glass -->
+  <!-- Part: coat & collar -->
+  <g data-part="coat" stroke="var(--accent-3, #1FA387)" stroke-width="9">
+    <path d="M120 440 C120 380 180 340 250 340 C320 340 380 380 380 440" fill="var(--accent-3, #1FA387)" fill-opacity="0.25"/>
+    <path d="M170 360 L120 440 C110 490 105 550 100 580"/>
+    <path d="M330 360 L380 440 C390 490 395 550 400 580"/>
+    <!-- Collar & lapels -->
+    <path d="M190 340 L160 410 L220 410 L250 470 L280 410 L340 410 L310 340" stroke="var(--text, #141414)" stroke-width="8" fill="var(--bg, #FDFDFB)"/>
+    <!-- Buttons -->
+    <circle cx="250" cy="510" r="6" fill="var(--text, #141414)"/>
+    <circle cx="250" cy="550" r="6" fill="var(--text, #141414)"/>
+  </g>
+
+  <!-- Part: head & hair -->
+  <g data-part="head" stroke="var(--text, #141414)">
+    <!-- Face outline -->
+    <path d="M165 240 C160 310 190 355 250 355 C310 355 340 310 335 240" fill="var(--bg, #FDFDFB)"/>
+    <!-- Ears -->
+    <path d="M165 255 C150 255 150 280 165 285"/>
+    <path d="M335 255 C350 255 350 280 335 285"/>
+    <!-- Hair -->
+    <path d="M155 240 C145 170 200 130 250 130 C300 130 355 170 345 240 C335 180 300 160 250 160 C200 160 165 190 155 240 Z" fill="var(--text, #141414)"/>
+    <!-- Smile -->
+    <path d="M225 315 Q250 330 275 315"/>
+    <!-- Left eye (normal) -->
+    <circle cx="205" cy="245" r="5" fill="var(--text, #141414)"/>
+    <!-- Left round glass -->
+    <circle cx="205" cy="245" r="28" stroke="var(--text, #141414)" stroke-width="7"/>
+    <!-- Glasses bridge -->
+    <path d="M233 245 Q250 238 267 245" stroke-width="7"/>
+  </g>
+
+  <!-- Part: magnifying glass and huge eye -->
+  <g data-part="glass" stroke="var(--text, #141414)">
+    <!-- Big magnifying glass rim with lime tinted lens -->
+    <circle cx="305" cy="245" r="52" stroke="var(--accent-0, #7A1414)" stroke-width="9" fill="var(--accent-4, #DCEB6A)" fill-opacity="0.3"/>
+    <!-- Huge eye inside lens -->
+    <ellipse cx="305" cy="245" rx="26" ry="20" stroke="var(--text, #141414)" stroke-width="6"/>
+    <circle cx="308" cy="245" r="11" fill="var(--text, #141414)"/>
+    <circle cx="304" cy="241" r="3" fill="var(--surface, #FFFFFF)"/>
+    <!-- Eyebrow raised -->
+    <path d="M280 178 Q305 168 335 178" stroke-width="7"/>
+    <!-- Handle -->
+    <path d="M345 285 L415 365" stroke="var(--accent-0, #7A1414)" stroke-width="12"/>
+    <!-- Hand holding handle -->
+    <path d="M400 345 C415 330 435 350 425 375 C415 390 395 385 390 365" stroke="var(--text, #141414)" stroke-width="7" fill="var(--bg, #FDFDFB)"/>
+  </g>
+</svg>

@@ -1,0 +1,19 @@
+{
+  "whisper_model": "large-v2",
+  "whisper_device": "auto",
+  "whisper_compute_type": "auto",
+  "whisper_language": "auto",
+  "glossary": [
+    "Syra",
+    "CapCut",
+    "Claude",
+    "ChatGPT"
+  ],
+  "canvas": {
+    "width": 1920,
+    "height": 1080,
+    "fps": 30
+  },
+  "punch_in_scale": 1.12,
+  "talent_position": "center"
+}

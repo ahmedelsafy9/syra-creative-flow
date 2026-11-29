@@ -1,0 +1,153 @@
+{
+ "note": "every finished video's style; hp.py style check refuses a new video that repeats one",
+ "styles": [
+  {
+   "name": "zedny whiteboard",
+   "surface": "white board",
+   "line": "marker",
+   "fonts": {
+    "font-ar-head": "cairo",
+    "font-ar-body": "cairo",
+    "font-head": "poppins"
+   },
+   "palette": [
+    "#141414",
+    "#1fa387",
+    "#7a1414",
+    "#7b2d8e",
+    "#9a9a96",
+    "#c0261a",
+    "#dceb6a",
+    "#e7e7e2",
+    "#fdfdfb",
+    "#ffffff"
+   ],
+   "project": "zedny preset",
+   "work": "(earlier video)",
+   "date": "2026-11-16"
+  },
+  {
+   "name": "editorial night preset",
+   "surface": "night paper",
+   "line": "ink",
+   "fonts": {
+    "font-ar-head": "alexandria",
+    "font-ar-body": "ibm plex sans arabic",
+    "font-head": "inter"
+   },
+   "palette": [
+    "#17232b",
+    "#2f4654",
+    "#51697a",
+    "#7d8790",
+    "#b95151",
+    "#d3cbb8",
+    "#d99b48",
+    "#e9e3d5",
+    "#f3d9a6",
+    "#f5f1e8"
+   ],
+   "project": "freestyle preset",
+   "work": "(earlier video)",
+   "date": "2026-11-16"
+  },
+  {
+   "name": "1950s retro poster",
+   "surface": "halftone poster paper",
+   "line": "clean ink",
+   "fonts": {
+    "font-ar-head": "lalezar",
+    "font-ar-body": "tajawal",
+    "font-head": "alfa slab one"
+   },
+   "palette": [
+    "#1b1814",
+    "#75695a",
+    "#9e2b1c",
+    "#c9ae7e",
+    "#dccda9",
+    "#e2492f",
+    "#e9b23a",
+    "#f1e6cc",
+    "#f6dc93",
+    "#fbf4e2"
+   ],
+   "project": "fear-at-work 9:16 retro",
+   "work": "(earlier video)",
+   "date": "2026-11-16"
+  },
+  {
+   "name": "doodle poster sunburst",
+   "surface": "cream paper grain",
+   "line": "rough marker",
+   "fonts": {
+    "font-ar-head": "lalezar",
+    "font-ar-body": "cairo",
+    "font-head": "bebas neue"
+   },
+   "palette": [
+    "#17130f",
+    "#8a7b63",
+    "#a5301c",
+    "#e0472b",
+    "#e2cf9f",
+    "#e3a62c",
+    "#f0cc6e",
+    "#f2e6ca",
+    "#fbf3df"
+   ],
+   "project": "fear-at-work v7 16:9",
+   "work": "(earlier video)",
+   "date": "2026-11-16"
+  },
+  {
+   "name": "editorial night illustration",
+   "surface": "dusk sky illustration",
+   "line": "flat vector, no pen line",
+   "fonts": {
+    "font-ar-head": "lalezar",
+    "font-ar-body": "cairo",
+    "font-head": "bebas neue"
+   },
+   "palette": [
+    "#0b1228",
+    "#0e1630",
+    "#15224a",
+    "#1d1a17",
+    "#243a6e",
+    "#6c4f86",
+    "#dce7ff",
+    "#e8513a",
+    "#efe3c8",
+    "#f2b04a",
+    "#f4ebd6",
+    "#ffd98a"
+   ],
+   "project": "hyper-pro pilot v1",
+   "work": "(earlier video)",
+   "date": "2026-11-18"
+  },
+  {
+   "name": "kraft field notebook",
+   "surface": "kraft paper sheet",
+   "line": "brown fineliner with hatching",
+   "fonts": {
+    "font-ar-head": "aref ruqaa",
+    "font-ar-body": "readex pro",
+    "font-head": "readex pro"
+   },
+   "palette": [
+    "#1e6e74",
+    "#2b1d14",
+    "#8e2c48",
+    "#c9a57b",
+    "#d8bc94",
+    "#d9902f",
+    "#f3e6cf"
+   ],
+   "project": "audio_target",
+   "work": "C:\\Users\\ahmed\\Downloads\\audio target_hyperpro_v2",
+   "date": "2026-11-18"
+  }
+ ]
+}

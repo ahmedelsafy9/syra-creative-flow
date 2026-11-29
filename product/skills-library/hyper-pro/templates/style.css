@@ -1,0 +1,18 @@
+/* TEMPLATE-UNSET: hp.py sync refuses to run until this file is this video's own style.
+   Invent the style for THIS script (references/creative-direction.md); it must not repeat an earlier video
+   (python hp.py style <work> check). Replace every value below, then delete the first line of this comment.
+   Fonts: bundled Cairo, Tajawal, Lalezar, Bebas Neue, Oswald, Alfa Slab One, Courier Prime, or any Google font via
+   python hp.py fonts <work> add "Family". */
+:root {
+  --style-name: "name of this look";
+  --surface-kind: "what the pen draws on (e.g. kraft paper, slate chalkboard, blueprint, glass, linen)";
+  --line-kind: "the pen's line (e.g. thin technical ink, brush marker, chalk, felt tip)";
+  --bg: #000000;          /* the drawing surface */
+  --ink: #000000;         /* the pen's line colour */
+  --accent-0: #000000;    /* hero words, danger */
+  --accent-1: #000000;    /* light, highlights */
+  --accent-2: #000000;    /* secondary fills */
+  --font-ar-head: "Lalezar", sans-serif;
+  --font-ar-body: "Cairo", sans-serif;
+  --font-head: "Bebas Neue", sans-serif;
+}

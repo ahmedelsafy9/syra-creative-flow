@@ -9,7 +9,7 @@
   "scripts": {
     "bundle": "node scripts/bundle.mjs",
     "start": "node scripts/bundle.mjs && electron .",
-    "package": "node scripts/bundle.mjs && electron-builder --win --config electron-builder.yml",
+    "package": "node scripts/bundle.mjs && node scripts/vendor.mjs && electron-builder --win --config electron-builder.yml",
     "typecheck": "tsc -p tsconfig.json"
   },
   "devDependencies": {

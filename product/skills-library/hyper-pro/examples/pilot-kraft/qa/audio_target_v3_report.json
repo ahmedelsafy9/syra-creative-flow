@@ -1,0 +1,45 @@
+{
+ "video": "C:\\Users\\ahmed\\Downloads\\audio target_hyperpro_v2\\master\\audio_target_v3.mp4",
+ "hard_failures": [],
+ "warnings": [],
+ "checks": {
+  "media": {
+   "size": "1920x1080",
+   "fps": 30.0,
+   "duration": 40.633,
+   "expected_duration": 40.6,
+   "audio": true,
+   "audio_codec": "aac"
+  },
+  "audio": {
+   "bit_identical_stream": false,
+   "lag_ms": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "missing_seconds": [],
+   "voice_seconds": 39.6,
+   "master_audio_seconds": 39.6
+  },
+  "motion": {
+   "frames": 1219,
+   "jumps_at": [],
+   "flicker_at": [],
+   "frozen_while_talking": [],
+   "blank_frames_at": [],
+   "mean_change": 2.296
+  },
+  "scene_activity": {
+   "s01": 2.021,
+   "s02": 2.493,
+   "s03": 4.087,
+   "s04": 1.891
+  }
+ },
+ "sheets": [
+  "C:\\Users\\ahmed\\Downloads\\audio target_hyperpro_v2\\qa\\audio_target_v3_scenes.png",
+  "C:\\Users\\ahmed\\Downloads\\audio target_hyperpro_v2\\qa\\audio_target_v3_transitions.png"
+ ],
+ "note": "The motion critic measures change between EVERY frame (jumps, flicker, frozen picture while talking). Sheets are for looking; they do not prove smoothness on their own."
+}

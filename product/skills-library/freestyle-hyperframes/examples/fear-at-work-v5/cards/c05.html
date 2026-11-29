@@ -1,0 +1,64 @@
+<style>
+  .world { position:absolute; left:0; top:0; width:1920px; height:2160px; }
+  .ttl { position:absolute; left:260px; width:1400px; margin:0; text-align:center; font-family:var(--font-ar-heading); font-size:70px; font-weight:700; color:var(--text); }
+  .chip { position:absolute; margin:0; padding:8px 26px; border-radius:999px; font-family:var(--font-ar-body); font-size:38px; font-weight:600;
+          white-space:nowrap; background:var(--text); color:var(--surface); box-shadow:0 12px 26px -14px rgba(23,35,43,0.6); }
+  .chip.a { background:var(--accent-0); color:var(--text); }
+  .chip.r { background:var(--accent-1); color:var(--surface); }
+  .eq { position:absolute; margin:0; text-align:center; font-family:var(--font-ar-heading); font-weight:700; }
+  .num { position:absolute; left:110px; top:52px; margin:0; font-family:var(--font-heading); font-size:50px; font-weight:700; color:var(--accent-0); }
+</style>
+
+<!-- top: a rocket called success, chained down by the shadow; bottom: the equation of fear. The camera tilts down -->
+<div class="world" id="c05-world" data-anim="morph-to" data-anim-word="109" data-anim-duration="2" data-anim-props='{"y":-1080}'>
+  <svg class="board" viewBox="0 0 1920 2160" style="height:2160px">
+    <defs>
+      <linearGradient id="c05-bgg" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="var(--surface)"/><stop offset="0.5" stop-color="var(--bg)"/><stop offset="1" stop-color="var(--surface)"/>
+      </linearGradient>
+    </defs>
+    <rect x="0" y="0" width="1920" height="2160" fill="url(#c05-bgg)"/>
+    <path d="M0 760 L1920 760" stroke="var(--text)" stroke-width="3"/>
+    <rect x="0" y="760" width="1920" height="320" fill="var(--stroke)" fill-opacity="0.7"/>
+
+    <!-- the rocket -->
+    <g id="c05-flame-w" data-anim="fade-out" data-anim-word="105" data-anim-duration="0.6">
+      <path id="c05-flame" data-anim="fade-in" data-anim-word="93" data-anim-duration="0.8" fill="var(--accent-0)" fill-opacity="0.85" stroke="none" style="filter:blur(6px)"
+            d="M910 650 C900 720 930 760 960 800 C990 760 1020 720 1010 650 Z"/>
+    </g>
+    <g id="c05-rocket-g" data-anim="morph-to" data-anim-word="106" data-anim-duration="0.9" data-anim-props='{"rotation":9,"svgOrigin":"960 700"}'>
+      <g id="c05-rocket" data-anim="pen-draw" data-anim-word="93" data-anim-duration="0.7" stroke="var(--text)" stroke-width="7" fill="var(--surface)"><path d="M960 230 C1015 300 1035 410 1035 640 L885 640 C885 410 905 300 960 230 Z"/><path d="M890 540 L830 680 L885 640"/><path d="M1030 540 L1090 680 L1035 640"/></g>
+      <path id="c05-window" data-anim="fade-in" data-anim-word="95" fill="var(--accent-3)" stroke="var(--text)" stroke-width="6" d="M960 380 C985 380 1000 395 1000 420 C1000 445 985 460 960 460 C935 460 920 445 920 420 C920 395 935 380 960 380 Z"/>
+      <path id="c05-crack" data-anim="pen-draw" data-anim-word="105" data-anim-duration="0.3" stroke="var(--accent-1)" stroke-width="8" fill="none" d="M1000 300 L975 360 L1010 400 L960 470 L990 520 L940 600"/>
+    </g>
+    <path id="c05-pad" data-anim="pen-draw" data-anim-follow stroke="var(--text)" stroke-width="6" fill="var(--accent-2)" d="M780 700 L1140 700 L1100 760 L820 760 Z"/>
+    <!-- the shadow's chains -->
+    <path id="c05-smoke" data-anim="fade-in" data-anim-word="102" data-anim-duration="1.2" fill="var(--text)" fill-opacity="0.45" stroke="none" style="filter:blur(22px)"
+          d="M560 760 C600 620 760 600 860 660 L1060 660 C1160 600 1320 620 1360 760 Z"/>
+    <g id="c05-chains" data-anim="pen-draw" data-anim-word="102" data-anim-duration="0.45" stroke="var(--text)" stroke-width="8" fill="none"><path d="M640 760 L700 720 L740 700 L790 680 L840 660 L885 630"/><path d="M1280 760 L1220 720 L1180 700 L1130 680 L1080 660 L1035 630"/></g>
+    <path id="c05-links" data-anim="fade-in" data-anim-word="102" fill="none" stroke="var(--text)" stroke-width="6"
+          d="M690 710 C690 700 710 700 710 710 C710 726 690 726 690 710 Z M780 674 C780 664 800 664 800 674 C800 690 780 690 780 674 Z M1210 710 C1210 700 1230 700 1230 710 C1230 726 1210 726 1210 710 Z M1120 674 C1120 664 1140 664 1140 674 C1140 690 1120 690 1120 674 Z"/>
+
+    <!-- the equation, read right to left -->
+    <path id="c05-eqline" data-anim="fade-in" data-anim-word="114" fill="var(--accent-4)" fill-opacity="0.5" stroke="none" style="filter:blur(18px)" d="M140 1440 L1840 1440 L1840 1720 L140 1720 Z"/>
+    <g id="c05-eq" data-anim="pen-draw" data-anim-word="120" data-anim-duration="0.3" stroke="var(--text)" stroke-width="12" fill="none"><path d="M1300 1550 L1390 1550"/><path d="M1300 1600 L1390 1600"/></g>
+    <path id="c05-cloud" data-anim="pen-draw" data-anim-word="123" data-anim-duration="0.5" stroke="var(--text)" stroke-width="7" fill="var(--text)"
+          d="M920 1640 C860 1640 850 1570 910 1560 C900 1490 990 1470 1030 1520 C1060 1460 1170 1460 1190 1520 C1250 1520 1260 1600 1200 1640 Z"/>
+    <path id="c05-bolt" data-anim="pen-draw" data-anim-follow stroke="var(--accent-0)" stroke-width="8" fill="none" d="M1060 1640 L1030 1700 L1070 1700 L1040 1760"/>
+    <g id="c05-plus" data-anim="pen-draw" data-anim-word="125" data-anim-duration="0.25" stroke="var(--text)" stroke-width="12" fill="none"><path d="M740 1530 L740 1620"/><path d="M695 1575 L785 1575"/></g>
+    <g id="c05-man" data-sketch="p_manager" data-at="450 1380 120" data-anim="pen-draw" data-anim-word="127" data-anim-duration="0.9"></g>
+    <g id="c05-arrow" data-anim="pen-draw" data-anim-word="130" data-anim-duration="0.35" stroke="var(--accent-1)" stroke-width="7" fill="none"><path d="M440 1700 C400 1760 360 1790 320 1800"/><path d="M346 1780 L318 1802 L352 1814"/></g>
+    <g id="c05-team" data-anim="pen-draw" data-anim-follow stroke="var(--text)" stroke-width="5" fill="var(--accent-3)"><path d="M140 1900 C140 1850 156 1840 176 1840 C196 1840 212 1850 212 1900 Z"/><path d="M162 1822 C162 1806 190 1806 190 1822 C190 1838 162 1838 162 1822 Z"/><path d="M230 1900 C230 1850 246 1840 266 1840 C286 1840 302 1850 302 1900 Z"/><path d="M252 1822 C252 1806 280 1806 280 1822 C280 1838 252 1838 252 1822 Z"/></g>
+  </svg>
+  <p class="num" id="c05-num" data-anim="blur-in" data-anim-word="93">05</p>
+  <h1 class="ttl ar" id="c05-ttl1" data-anim="pen-write" data-anim-word="98" style="top:70px;" data-control="text" data-control-label="Title 1">إيه أسباب الخوف؟</h1>
+  <p class="chip" id="c05-c-control" data-anim="scale-pop" data-anim-word="102" style="left:240px; top:470px;">اللي بيسيطر على الموظفين</p>
+  <p class="chip a" id="c05-c-success" data-anim="scale-pop" data-anim-word="106" style="left:1140px; top:380px;">نجاح أي مشروع</p>
+  <p class="chip r" id="c05-c-threat" data-anim="scale-pop" data-anim-word="105" style="left:1140px; top:460px;">وبيهدد</p>
+  <h1 class="ttl ar" id="c05-ttl2" data-anim="pen-write" data-anim-word="112" style="top:1180px;" data-control="text" data-control-label="Title 2">إيه هو الخوف في بيئة العمل؟</h1>
+  <p class="eq ar" id="c05-fear" data-anim="pen-write" data-anim-word="118" style="left:1420px; width:440px; top:1470px; font-size:120px; color:var(--accent-1);">الخوف</p>
+  <p class="chip a" id="c05-c-result" data-anim="scale-pop" data-anim-word="121" style="left:1240px; top:1640px;">نتاج طبيعي</p>
+  <p class="chip r" id="c05-c-prac" data-anim="scale-pop" data-anim-word="124" style="left:900px; top:1780px;">ممارسات سلبية</p>
+  <p class="chip" id="c05-c-man" data-anim="scale-pop" data-anim-word="128" style="left:440px; top:1300px;">المدير</p>
+  <p class="chip" id="c05-c-team" data-anim="scale-pop" data-anim-word="131" style="left:120px; top:1940px;">موظفين شركته</p>
+</div>

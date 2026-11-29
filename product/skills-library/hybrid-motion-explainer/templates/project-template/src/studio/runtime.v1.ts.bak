@@ -1,0 +1,742 @@
+/**
+ * The studio runtime: the Motion Canvas adapter for engine-independent scene descriptions.
+ *
+ *   src/design/<scene>.design.json   what is on screen: layers (art, light, text, particles, hand-drawn
+ *                                    sketches), their depth, look and layout. Written by the art director.
+ *   src/motion/<scene>.motion.json   how it moves: timed events, camera, effects, transition. Written by
+ *                                    the motion director. Times are narration seconds or spoken words.
+ *
+ * A scene file is then one line:  yield* studioScene(view, 'scene_id')
+ * Everything is a pure function of the scene clock (the Whiteboard clock), so any frame renders alone
+ * and scenes render independently. Hand-drawn layers go through the whiteboard engine (src/wb), which
+ * keeps the stock hand, its pen tip on the ink and one pen at a time.
+ *
+ * Schemas: <SKILL>/templates/scene-design.json and motion-blueprint.json. Grammar: references/motion-grammar.md.
+ */
+import {Circle, Gradient, Img, Line, Node, Path, Rect, Txt, View2D, blur, brightness} from '@motion-canvas/2d';
+import {BBox, Direction, ThreadGenerator, all, fadeTransition, slideTransition, usePlayback, zoomInTransition, zoomOutTransition} from '@motion-canvas/core';
+import {Item, Whiteboard, parseColor, resolveColor, words} from '../wb';
+import {ease, hash01} from './ease';
+
+// ------------------------------------------------------------------ data contracts (see the JSON templates)
+
+export type TimeRef = number | {word: number; lead?: number; offset?: number; end?: boolean} | {rel: number};
+type Vec = [number, number];
+interface GradientSpec {
+  type: 'linear' | 'radial';
+  from?: Vec;
+  to?: Vec;
+  fromRadius?: number;
+  toRadius?: number;
+  stops: [number, string][];
+}
+type Paint = string | GradientSpec;
+export interface LayerSpec {
+  id: string;
+  type: 'rect' | 'ellipse' | 'path' | 'image' | 'text' | 'kinetic' | 'sketch' | 'handwrite' | 'equation' | 'glow' | 'cone' | 'shadow' | 'particles';
+  role?: string;
+  depth?: number;
+  x?: number;
+  y?: number;
+  width?: number;
+  height?: number;
+  rotation?: number;
+  scale?: number;
+  opacity?: number;
+  fill?: Paint;
+  stroke?: string;
+  lineWidth?: number;
+  radius?: number;
+  d?: string;
+  points?: Vec[];
+  src?: string;
+  svg?: string;
+  only?: string[];
+  ink?: string;
+  weight?: number;
+  text?: string;
+  font?: string;
+  fontWeight?: number;
+  size?: number;
+  color?: string;
+  align?: 'left' | 'center' | 'right';
+  dir?: 'rtl' | 'ltr';
+  maxWidth?: number;
+  lineHeight?: number;
+  emphasis?: Record<string, {color?: string; scale?: number}>;
+  blur?: number;
+  brightness?: number;
+  blend?: GlobalCompositeOperation;
+  shadow?: {color: string; blur: number; offset?: Vec};
+  particles?: {kind: 'rain' | 'dust' | 'embers' | 'snow'; count?: number; color?: string; size?: number; speed?: number; angle?: number; seed?: number};
+  flicker?: number;
+}
+export interface SceneDesign {
+  scene_id: string;
+  theme?: string;
+  hand?: string | false;
+  background?: Paint;
+  keyframe?: number;
+  layers: LayerSpec[];
+  [k: string]: unknown;
+}
+export interface MotionEvent {
+  time: TimeRef;
+  target: string | string[];
+  action: string;
+  duration?: number;
+  easing?: string;
+  style?: string;
+  to?: Record<string, number> | number;
+  amount?: number;
+  freq?: number;
+  stagger?: number;
+  sync?: [number, number];
+  word?: number | string;
+  color?: string;
+  [k: string]: unknown;
+}
+export interface MotionBlueprint {
+  scene_id: string;
+  transition_in?: {type: string; duration?: number; area?: [number, number, number, number]};
+  events: MotionEvent[];
+  camera?: {time: TimeRef; duration?: number; x?: number; y?: number; zoom?: number; easing?: string}[];
+  effects?: {type: string; time?: TimeRef; duration?: number; [k: string]: unknown}[];
+}
+
+const designs = import.meta.glob('/src/design/*.design.json', {eager: true, import: 'default'}) as Record<string, SceneDesign>;
+const motions = import.meta.glob('/src/motion/*.motion.json', {eager: true, import: 'default'}) as Record<string, MotionBlueprint>;
+const assetUrls = import.meta.glob('/assets/**/*.{png,jpg,jpeg,webp,svg}', {eager: true, query: '?url', import: 'default'}) as Record<string, string>;
+const sketchTexts = import.meta.glob('/src/sketches/**/*.svg', {eager: true, query: '?raw', import: 'default'}) as Record<string, string>;
+const byScene = <T extends {scene_id: string}>(m: Record<string, T>, id: string) => Object.values(m).find(v => v.scene_id === id) ?? null;
+
+// ------------------------------------------------------------------ tracks: numeric properties over time
+
+interface Seg {t0: number; t1: number; from?: number; to: number; ease?: string}
+interface Osc {t0: number; t1: number; amp: number; freq: number; kind: 'shake' | 'float'; seed: number}
+class Track {
+  public segs: Seg[] = [];
+  public osc: Osc[] = [];
+  public constructor(public base: number) {}
+  public seal() {
+    this.segs.sort((a, b) => a.t0 - b.t0);
+    let v = this.base;
+    for (const s of this.segs) {
+      if (s.from == null) s.from = v;
+      v = s.to;
+    }
+  }
+  public value(t: number) {
+    let v = this.base;
+    for (const s of this.segs) {
+      if (t < s.t0) break;
+      v = t >= s.t1 ? s.to : s.from! + (s.to - s.from!) * ease(s.ease, (t - s.t0) / Math.max(1e-6, s.t1 - s.t0));
+    }
+    for (const o of this.osc) {
+      if (t < o.t0 || t > o.t1) continue;
+      const u = (t - o.t0) / Math.max(1e-6, o.t1 - o.t0);
+      if (o.kind === 'shake') {
+        const env = Math.sin(Math.PI * Math.min(1, u * 4)) * (1 - u);
+        v += o.amp * env * (Math.sin((t - o.t0) * o.freq * 6.283 + o.seed) * 0.7 + Math.sin((t - o.t0) * o.freq * 3.9 + o.seed * 2) * 0.3);
+      } else {
+        const env = Math.min(1, u * 6, (1 - u) * 6);
+        v += o.amp * env * Math.sin((t - o.t0) * o.freq * 6.283 + o.seed);
+      }
+    }
+    return v;
+  }
+}
+const PROPS: Record<string, number> = {x: 0, y: 0, scale: 1, rotation: 0, opacity: 1, blur: 0, brightness: 1, reveal: 1, intensity: 1, tint: 0};
+
+// ------------------------------------------------------------------ the studio scene
+
+export class Studio {
+  public readonly wb: Whiteboard;
+  public readonly design: SceneDesign;
+  public readonly motion: MotionBlueprint;
+  public readonly nodes = new Map<string, Node>();
+  public readonly items = new Map<string, Item>();
+  private readonly tracks = new Map<string, Record<string, Track>>();
+  private readonly specs = new Map<string, LayerSpec>();
+  private readonly camKeys: {t0: number; t1: number; x?: number; y?: number; zoom?: number; ease?: string}[] = [];
+  private readonly camShake = new Track(0);
+  private insertAt = 0;
+  private seenBoard = false;
+
+  public constructor(private readonly view: View2D, public readonly id: string) {
+    const d = byScene(designs, id), m = byScene(motions, id);
+    if (!d) throw new Error(`studio: no src/design/*.design.json with scene_id "${id}"`);
+    this.design = d;
+    this.motion = m ?? {scene_id: id, events: []};
+    this.wb = new Whiteboard(view, {scene: id, theme: d.theme, hand: d.hand === undefined ? undefined : d.hand});
+    // the board plane (hand-drawn layers and the hand) follows the studio camera at depth 1
+    this.wb.world.position(() => this.planePos(1));
+    this.wb.world.scale(() => this.planeZoom(1));
+    if (d.background) view.fill(typeof d.background === 'string' ? this.color(d.background) : null);
+    if (d.background && typeof d.background !== 'string') this.addPlane(new Rect({x: 960, y: 540, width: 1920 * 1.6, height: 1080 * 1.6, fill: this.paint(d.background)}), 0.0);
+  }
+
+  // ---------------------------------------------------------------- time
+  public get clock() {
+    return this.wb.clock();
+  }
+  /** narration seconds or a spoken word -> this scene's clock */
+  public at(ref: TimeRef | undefined, fallback = 0): number {
+    if (ref == null) return fallback;
+    const origin = this.wb.origin ?? 0;
+    if (typeof ref === 'number') return ref - origin;
+    if ('rel' in ref) return ref.rel;
+    const w = words[ref.word];
+    if (!w) {
+      this.warn(`time refers to word ${ref.word}, which audio/words.json does not have`);
+      return fallback;
+    }
+    return (ref.end ? w.end : w.start) - (ref.lead ?? 0) + (ref.offset ?? 0) - origin;
+  }
+  private warn(m: string) {
+    this.wb.warnings.push(`studio ${this.id}: ${m}`);
+  }
+
+  // ---------------------------------------------------------------- camera and depth
+  private cam(t: number) {
+    const c = {x: 960, y: 540, zoom: 1};
+    for (const k of this.camKeys) {
+      if (t <= k.t0) break;
+      const u = ease(k.ease ?? 'inOutCubic', (t - k.t0) / Math.max(1e-6, k.t1 - k.t0));
+      if (k.x != null) c.x = c.x + (k.x - c.x) * u;
+      if (k.y != null) c.y = c.y + (k.y - c.y) * u;
+      if (k.zoom != null) c.zoom = Math.exp(Math.log(c.zoom) + (Math.log(k.zoom) - Math.log(c.zoom)) * u);
+    }
+    const s = this.camShake.value(t);
+    c.x += s;
+    c.y += s * 0.6;
+    return c;
+  }
+  /** a plane at depth d: 0 = fixed to the screen, 1 = the board, >1 = foreground (moves more) */
+  public planeZoom(d: number) {
+    const c = this.cam(this.clock);
+    return 1 + (c.zoom - 1) * d;
+  }
+  public planePos(d: number): Vec {
+    const c = this.cam(this.clock), z = this.planeZoom(d);
+    return [-(960 + (c.x - 960) * d) * z, -(540 + (c.y - 540) * d) * z];
+  }
+  private addPlane(child: Node, depth: number) {
+    const plane = new Node({position: () => this.planePos(depth), scale: () => this.planeZoom(depth)});
+    plane.add(child);
+    if (!this.seenBoard) this.view.insert(plane, this.insertAt++);
+    else this.view.add(plane);
+    return plane;
+  }
+
+  // ---------------------------------------------------------------- paint
+  public color(c: string) {
+    return resolveColor(c, this.wb.theme.palette) ?? c;
+  }
+  private paint(p: Paint | undefined): any {
+    if (p == null) return null;
+    if (typeof p === 'string') return this.color(p);
+    return new Gradient({
+      type: p.type,
+      from: p.from ?? [0, 0],
+      to: p.to ?? [0, 0],
+      fromRadius: p.fromRadius ?? 0,
+      toRadius: p.toRadius ?? 0,
+      stops: p.stops.map(([offset, color]) => ({offset, color: this.color(color)})),
+    });
+  }
+  private track(id: string, prop: string) {
+    const t = this.tracks.get(id)!;
+    return (t[prop] ??= new Track(PROPS[prop] ?? 0));
+  }
+  private val(id: string, prop: string) {
+    const t = this.tracks.get(id)?.[prop];
+    return t ? t.value(this.clock) : PROPS[prop] ?? 0;
+  }
+
+  // ---------------------------------------------------------------- layers
+  private build() {
+    const events = this.motion.events.slice().sort((a, b) => this.at(a.time) - this.at(b.time));
+    const targets = (e: MotionEvent) => (Array.isArray(e.target) ? e.target : [e.target]);
+    const hidden = new Set<string>();
+    const revealed = new Set<string>(); // starts concealed, a wipe brings it in
+    const masked = new Set<string>(); // any wipe in or out needs the mask
+    for (const e of events) {
+      const wipe = String(e.style ?? '').startsWith('wipe');
+      for (const id of targets(e)) {
+        if (e.action === 'enter' && !wipe) hidden.add(id);
+        if ((e.action === 'enter' && wipe) || e.action === 'reveal') revealed.add(id);
+        if (wipe || e.action === 'reveal' || e.action === 'conceal') masked.add(id);
+        if (e.action === 'emit') hidden.add(id);
+      }
+    }
+    for (const spec of this.design.layers) {
+      this.specs.set(spec.id, spec);
+      this.tracks.set(spec.id, {});
+      if (spec.type === 'sketch' || spec.type === 'handwrite' || spec.type === 'equation') {
+        this.seenBoard = true;
+        this.boardLayer(spec, events.filter(e => targets(e).includes(spec.id)));
+        continue;
+      }
+      if (hidden.has(spec.id)) this.track(spec.id, spec.type === 'particles' ? 'intensity' : 'opacity').base = 0;
+      if (revealed.has(spec.id)) this.track(spec.id, 'reveal').base = 0;
+      const node = this.layer(spec, masked.has(spec.id));
+      if (node) {
+        this.nodes.set(spec.id, node);
+        this.addPlane(node, spec.depth ?? 1);
+      }
+    }
+    for (const e of events) for (const id of targets(e)) this.event(id, e);
+    for (const k of this.motion.camera ?? []) {
+      const t0 = this.at(k.time);
+      this.camKeys.push({t0, t1: t0 + (k.duration ?? 1.2), x: k.x, y: k.y, zoom: k.zoom, ease: k.easing});
+    }
+    this.camKeys.sort((a, b) => a.t0 - b.t0);
+    for (const fx of this.motion.effects ?? []) this.effect(fx);
+    for (const t of this.tracks.values()) for (const tr of Object.values(t)) tr.seal();
+    this.camShake.seal();
+  }
+
+  private layer(s: LayerSpec, masked: boolean): Node | null {
+    const w = s.width ?? 0, h = s.height ?? 0;
+    const cx = (s.x ?? 0) + w / 2, cy = (s.y ?? 0) + h / 2;
+    const id = s.id;
+    const holder = new Node({
+      position: () => [cx + this.val(id, 'x'), cy + this.val(id, 'y')],
+      scale: () => (s.scale ?? 1) * this.val(id, 'scale'),
+      rotation: () => (s.rotation ?? 0) + this.val(id, 'rotation'),
+      opacity: () => (s.opacity ?? 1) * this.val(id, s.type === 'particles' ? 'intensity' : 'opacity') * (s.flicker ? 1 - s.flicker * (0.5 + 0.5 * Math.sin(this.clock * 9.1) * Math.sin(this.clock * 3.7)) : 1),
+      filters: () => {
+        const f = [];
+        const b = (s.blur ?? 0) + this.val(id, 'blur');
+        if (b > 0.05) f.push(blur(b));
+        const br = (s.brightness ?? 1) * this.val(id, 'brightness');
+        if (Math.abs(br - 1) > 0.005) f.push(brightness(br));
+        return f;
+      },
+      compositeOperation: s.blend ?? 'source-over',
+      cache: masked,
+    });
+    const shadow = s.shadow ? {shadowColor: this.color(s.shadow.color), shadowBlur: s.shadow.blur, shadowOffset: s.shadow.offset ?? [0, 0]} : {};
+    switch (s.type) {
+      case 'rect':
+        holder.add(new Rect({width: w, height: h, fill: this.paint(s.fill), stroke: s.stroke ? this.color(s.stroke) : undefined, lineWidth: s.lineWidth ?? 0, radius: s.radius ?? 0, ...shadow}));
+        break;
+      case 'ellipse':
+        holder.add(new Circle({width: w, height: h, fill: this.paint(s.fill), stroke: s.stroke ? this.color(s.stroke) : undefined, lineWidth: s.lineWidth ?? 0, ...shadow}));
+        break;
+      case 'path':
+      case 'shadow':
+        holder.add(new Path({data: s.d ?? '', x: -cx, y: -cy, fill: this.paint(s.fill ?? (s.type === 'shadow' ? '#000000' : undefined)), stroke: s.stroke ? this.color(s.stroke) : undefined, lineWidth: s.lineWidth ?? 0, ...shadow}));
+        break;
+      case 'image': {
+        const url = s.src ? assetUrls['/' + s.src.replace(/^\/+/, '')] : undefined;
+        if (!url) {
+          this.warn(`layer ${id}: asset "${s.src}" not found under assets/`);
+          return null;
+        }
+        holder.add(new Img({src: url, width: w, height: h, ...shadow}));
+        break;
+      }
+      case 'text':
+        holder.add(new Txt({text: s.text ?? '', fontFamily: s.font ?? 'Cairo', fontWeight: s.fontWeight ?? 700, fontSize: s.size ?? 64, fill: this.color(s.color ?? 'var(--text)'), ...shadow}));
+        break;
+      case 'kinetic':
+        this.kinetic(s, holder);
+        break;
+      case 'glow': {
+        const c = this.color(s.color ?? 'var(--accent-0)');
+        const r = Math.max(w, h) / 2;
+        holder.add(new Circle({size: r * 2, fill: new Gradient({type: 'radial', from: [0, 0], to: [0, 0], fromRadius: 0, toRadius: r, stops: [{offset: 0, color: c}, {offset: 0.4, color: withA(c, 0.45)}, {offset: 1, color: withA(c, 0)}]})}));
+        if (!s.blend) holder.compositeOperation('screen');
+        break;
+      }
+      case 'cone': {
+        // s.points: apex, then the far edge's two corners (board coords)
+        const [a, b, c2] = s.points ?? [[cx, cy], [cx + w / 2, cy + h / 2], [cx - w / 2, cy + h / 2]];
+        const mid: Vec = [(b[0] + c2[0]) / 2, (b[1] + c2[1]) / 2];
+        const col = this.color(s.color ?? 'var(--accent-0)');
+        holder.add(new Path({data: `M${a[0] - cx} ${a[1] - cy} L${b[0] - cx} ${b[1] - cy} L${c2[0] - cx} ${c2[1] - cy} Z`, fill: new Gradient({type: 'linear', from: [a[0] - cx, a[1] - cy], to: [mid[0] - cx, mid[1] - cy], stops: [{offset: 0, color: withA(col, 0.75)}, {offset: 1, color: withA(col, 0)}]})}));
+        if (!s.blend) holder.compositeOperation('screen');
+        break;
+      }
+      case 'particles':
+        this.particles(s, holder, w, h);
+        break;
+    }
+    if (masked) {
+      // a mask drawn over the cached layer: only what lies under it stays (wipe reveals)
+      const pad = 40;
+      holder.add(
+        new Rect({
+          compositeOperation: 'destination-in',
+          fill: '#fff',
+          width: () => this.maskBox(id, w + pad * 2, h + pad * 2)[2],
+          height: () => this.maskBox(id, w + pad * 2, h + pad * 2)[3],
+          x: () => this.maskBox(id, w + pad * 2, h + pad * 2)[0],
+          y: () => this.maskBox(id, w + pad * 2, h + pad * 2)[1],
+        }),
+      );
+    }
+    return holder;
+  }
+  private maskDir = new Map<string, string>();
+  private maskBox(id: string, W: number, H: number): [number, number, number, number] {
+    const r = Math.max(0, Math.min(1, this.val(id, 'reveal')));
+    const d = this.maskDir.get(id) ?? 'right';
+    if (d === 'right') return [-W / 2 + (W * r) / 2, 0, W * r, H];
+    if (d === 'left') return [W / 2 - (W * r) / 2, 0, W * r, H];
+    if (d === 'up') return [0, H / 2 - (H * r) / 2, W, H * r];
+    if (d === 'down') return [0, -H / 2 + (H * r) / 2, W, H * r];
+    return [0, 0, W * r, H * r]; // 'center': opens from the middle
+  }
+
+  /** words laid out right to left (Arabic) or left to right, each its own animatable node */
+  private kinetic(s: LayerSpec, holder: Node) {
+    const size = s.size ?? 96, weight = s.fontWeight ?? 800, family = s.font ?? 'Cairo';
+    const rtl = (s.dir ?? 'rtl') === 'rtl';
+    const ctx = document.createElement('canvas').getContext('2d')!;
+    const words = (s.text ?? '').split(/\s+/).filter(Boolean);
+    const style = (wd: string) => s.emphasis?.[wd.replace(/[؟?!.,،]/g, '')] ?? s.emphasis?.[wd] ?? {};
+    const measure = (wd: string) => {
+      const k = style(wd).scale ?? 1;
+      ctx.font = `${weight} ${size * k}px "${family}"`;
+      return ctx.measureText(wd).width;
+    };
+    ctx.font = `${weight} ${size}px "${family}"`;
+    const gap = Math.max(size * 0.28, ctx.measureText(' ').width * 1.2);
+    // an emphasised word gets extra room on both sides, so a later emphasis pulse never touches its neighbours
+    const extra = (wd: string) => (style(wd).scale || style(wd).color ? size * 0.22 : 0);
+    const maxW = s.maxWidth ?? s.width ?? 1600;
+    const lines: string[][] = [[]];
+    let lw = 0;
+    for (const wd of words) {
+      const ww = measure(wd);
+      if (lines[lines.length - 1].length && lw + gap + ww > maxW) {
+        lines.push([]);
+        lw = 0;
+      }
+      lines[lines.length - 1].push(wd);
+      lw += (lines[lines.length - 1].length > 1 ? gap : 0) + ww + extra(wd);
+    }
+    const lh = size * (s.lineHeight ?? 1.3);
+    const top = -((lines.length - 1) * lh) / 2;
+    let i = 0;
+    lines.forEach((line, li) => {
+      const widths = line.map(wd => measure(wd) + extra(wd));
+      const total = widths.reduce((a, b) => a + b, 0) + gap * (line.length - 1);
+      const align = s.align ?? 'center';
+      // start edge in the reading direction
+      let edge = align === 'center' ? (rtl ? total / 2 : -total / 2) : align === 'right' ? (rtl ? (s.width ?? 0) / 2 : (s.width ?? 0) / 2 - total) : rtl ? -(s.width ?? 0) / 2 + total : -(s.width ?? 0) / 2;
+      line.forEach((wd, k) => {
+        const ww = widths[k];
+        const x = rtl ? edge - ww / 2 : edge + ww / 2;
+        edge = rtl ? edge - ww - gap : edge + ww + gap;
+        const wid = `${s.id}#${i}`;
+        this.tracks.set(wid, {});
+        const st = style(wd);
+        const base = this.color(s.color ?? 'var(--text)');
+        const emph = st.color ? this.color(st.color) : base;
+        const colorOf = () => {
+          const k2 = this.val(wid, 'tint');
+          return k2 <= 0 ? emph : mix(emph, this.color(String((this.specs.get(wid) as any)?.tintColor ?? emph)), Math.min(1, k2));
+        };
+        const node = new Node({
+          position: () => [x + this.val(wid, 'x'), top + li * lh + this.val(wid, 'y')],
+          scale: () => this.val(wid, 'scale'),
+          rotation: () => this.val(wid, 'rotation'),
+          opacity: () => this.val(wid, 'opacity'),
+          filters: () => (this.val(wid, 'blur') > 0.05 ? [blur(this.val(wid, 'blur'))] : []),
+        });
+        node.add(new Txt({text: wd, fontFamily: family, fontWeight: weight, fontSize: size * (st.scale ?? 1), fill: colorOf, ...(s.shadow ? {shadowColor: this.color(s.shadow.color), shadowBlur: s.shadow.blur, shadowOffset: s.shadow.offset ?? [0, 0]} : {})}));
+        holder.add(node);
+        this.specs.set(wid, {id: wid, type: 'text', text: wd});
+        i++;
+      });
+    });
+    (this.specs.get(s.id) as any).wordCount = i;
+  }
+
+  private particles(s: LayerSpec, holder: Node, w: number, h: number) {
+    const p = s.particles ?? {kind: 'dust'};
+    const n = p.count ?? (p.kind === 'rain' ? 160 : 60);
+    const col = this.color(p.color ?? (p.kind === 'rain' ? '#C8D6E5' : 'var(--accent-0)'));
+    const seed = p.seed ?? 7;
+    const speed = p.speed ?? (p.kind === 'rain' ? 1400 : p.kind === 'snow' ? 60 : 40);
+    const ang = ((p.angle ?? (p.kind === 'rain' ? 12 : 0)) * Math.PI) / 180;
+    for (let k = 0; k < n; k++) {
+      const r1 = hash01(k, seed), r2 = hash01(k, seed, 1), r3 = hash01(k, seed, 2);
+      const size = (p.size ?? (p.kind === 'rain' ? 26 : 5)) * (0.6 + r3 * 0.8);
+      const pos = (): Vec => {
+        const t = this.clock;
+        if (p.kind === 'rain' || p.kind === 'snow') {
+          const fall = (r2 * h + t * speed * (0.8 + r3 * 0.4)) % h;
+          const sway = p.kind === 'snow' ? Math.sin(t * 0.8 + r1 * 9) * 18 : fall * Math.tan(ang);
+          return [-w / 2 + r1 * w + sway, -h / 2 + fall];
+        }
+        if (p.kind === 'embers') {
+          const rise = (r2 * h + t * speed * (0.6 + r3)) % h;
+          return [-w / 2 + r1 * w + Math.sin(t * 1.3 + r1 * 20) * 24, h / 2 - rise];
+        }
+        return [-w / 2 + r1 * w + Math.sin(t * 0.25 + r2 * 12) * 30, -h / 2 + r2 * h + Math.cos(t * 0.2 + r1 * 9) * 20];
+      };
+      if (p.kind === 'rain') {
+        holder.add(new Line({points: [[0, 0], [Math.sin(ang) * size, Math.cos(ang) * size]], stroke: col, lineWidth: 2.2, opacity: 0.35 + r3 * 0.45, position: pos, lineCap: 'round'}));
+      } else {
+        holder.add(new Circle({size, fill: col, opacity: () => (p.kind === 'dust' ? 0.25 + 0.35 * (0.5 + 0.5 * Math.sin(this.clock * 1.7 + r1 * 20)) : 0.7), position: pos}));
+      }
+    }
+  }
+
+  /** hand-drawn layers: drawn by the pen through the whiteboard engine */
+  private boardLayer(s: LayerSpec, evs: MotionEvent[]) {
+    const draw = evs.find(e => e.action === 'draw' || e.action === 'write');
+    const at = draw ? this.at(draw.time) : 0;
+    const common = draw ? {at, duration: draw.duration, parallel: !!draw.parallel, hand: draw.hand === false ? false : undefined} : {at: 0, duration: 0.01, parallel: true};
+    let item: Item;
+    if (s.type === 'sketch') {
+      const raw = sketchTexts['/src/sketches/' + (s.svg ?? '').replace(/^src\/sketches\//, '')];
+      if (!raw) {
+        this.warn(`layer ${s.id}: sketch "${s.svg}" not found in src/sketches`);
+        return;
+      }
+      item = this.wb.sketch(raw, {x: s.x ?? 0, y: s.y ?? 0, width: s.width ?? 400, only: s.only, ink: s.ink, weight: s.weight, drawn: !draw, ...(draw ? common : {})});
+    } else if (s.type === 'equation') {
+      item = this.wb.equation(s.text ?? '', {x: s.x ?? 0, y: s.y ?? 0, size: s.size ?? 64, color: s.color, align: s.align ?? 'center', ...common});
+    } else {
+      const arabic = /[؀-ۿ]/.test(s.text ?? '');
+      item = this.wb.write(s.text ?? '', {x: s.x ?? 0, y: s.y ?? 0, size: s.size ?? 64, color: s.color, align: s.align ?? 'center', dir: arabic ? 'rtl' : s.dir, family: arabic ? s.font ?? 'Playpen Sans Arabic' : s.font, weight: arabic ? s.fontWeight ?? 600 : s.fontWeight, ...common});
+    }
+    this.items.set(s.id, item);
+    for (const e of evs) {
+      if (e.action === 'erase') this.wb.erase(item, {at: this.at(e.time), duration: e.duration ?? 0.8});
+      if (e.action === 'exit' || e.action === 'fade') this.wb.fade(item, {at: this.at(e.time), duration: e.duration ?? 0.5, to: typeof e.to === 'number' ? e.to : 0});
+    }
+  }
+
+  // ---------------------------------------------------------------- the motion grammar
+  private event(id: string, e: MotionEvent) {
+    if (this.items.has(id)) return; // board layers are handled by the pen
+    if (!this.tracks.has(id)) {
+      this.warn(`event "${e.action}" targets "${id}", which is not a layer of this scene`);
+      return;
+    }
+    const t0 = this.at(e.time);
+    const D = e.duration;
+    const seg = (prop: string, from: number | undefined, to: number, dur: number, easing?: string, start = t0) => this.track(id, prop).segs.push({t0: start, t1: start + dur, from, to, ease: easing});
+    const style = String(e.style ?? 'fade');
+    switch (e.action) {
+      case 'enter':
+        this.enter(id, style, t0, D ?? 0.7, e.easing);
+        break;
+      case 'exit': {
+        const d = D ?? 0.5;
+        if (style.startsWith('wipe')) {
+          this.maskDir.set(id, style.split('-')[1] ?? 'right');
+          seg('reveal', undefined, 0, d, e.easing ?? 'inOutCubic');
+        } else {
+          seg('opacity', undefined, 0, d, e.easing ?? 'inCubic');
+          if (style === 'sink') seg('y', undefined, 50, d, 'inBack');
+          if (style === 'lift') seg('y', undefined, -50, d, 'inBack');
+          if (style === 'shrink') seg('scale', undefined, 0.6, d, 'inBack');
+          if (style === 'blur') seg('blur', undefined, 24, d, 'inCubic');
+        }
+        break;
+      }
+      case 'move': {
+        const to = (e.to ?? {}) as Record<string, number>;
+        for (const k of Object.keys(to)) seg(k, undefined, to[k], D ?? 1.0, e.easing ?? 'inOutCubic');
+        break;
+      }
+      case 'scale':
+      case 'rotate':
+      case 'fade':
+      case 'blur':
+      case 'brightness':
+      case 'emit': {
+        const prop = {scale: 'scale', rotate: 'rotation', fade: 'opacity', blur: 'blur', brightness: 'brightness', emit: 'intensity'}[e.action]!;
+        seg(prop, undefined, typeof e.to === 'number' ? e.to : e.action === 'emit' ? 1 : 1, D ?? 1.0, e.easing ?? (e.action === 'emit' ? 'inOutSine' : 'inOutCubic'));
+        break;
+      }
+      case 'reveal':
+        this.maskDir.set(id, style === 'fade' ? 'right' : style);
+        seg('reveal', 0, 1, D ?? 0.9, e.easing ?? 'inOutCubic');
+        break;
+      case 'conceal':
+        this.maskDir.set(id, style === 'fade' ? 'left' : style);
+        seg('reveal', undefined, 0, D ?? 0.9, e.easing ?? 'inOutCubic');
+        break;
+      case 'pulse': {
+        const k = e.amount ?? 1.12, d = D ?? 0.6;
+        const base = this.track(id, 'scale');
+        const cur = base.segs.length ? base.segs[base.segs.length - 1].to : base.base;
+        seg('scale', undefined, cur * k, d * 0.35, 'outCubic');
+        seg('scale', undefined, cur, d * 0.65, 'outBack', t0 + d * 0.35);
+        break;
+      }
+      case 'shake':
+        this.track(id, 'x').osc.push({t0, t1: t0 + (D ?? 0.6), amp: e.amount ?? 10, freq: e.freq ?? 14, kind: 'shake', seed: id.length});
+        this.track(id, 'rotation').osc.push({t0, t1: t0 + (D ?? 0.6), amp: (e.amount ?? 10) * 0.15, freq: (e.freq ?? 14) * 0.7, kind: 'shake', seed: id.length + 3});
+        break;
+      case 'float':
+        this.track(id, (e.axis as string) ?? 'y').osc.push({t0, t1: t0 + (D ?? 30), amp: e.amount ?? 10, freq: e.freq ?? 0.3, kind: 'float', seed: id.length * 1.7});
+        break;
+      case 'type':
+        this.type(id, e, t0);
+        break;
+      case 'emphasize':
+        this.emphasize(id, e, t0);
+        break;
+      default:
+        this.warn(`unknown action "${e.action}" on ${id}`);
+    }
+  }
+
+  private enter(id: string, style: string, t0: number, d: number, easing?: string) {
+    const seg = (prop: string, from: number, to: number, dur: number, e: string) => this.track(id, prop).segs.push({t0, t1: t0 + dur, from, to, ease: easing ?? e});
+    if (style.startsWith('wipe')) {
+      this.maskDir.set(id, style.split('-')[1] ?? 'right');
+      this.track(id, 'reveal').base = 0;
+      seg('reveal', 0, 1, d, 'inOutCubic');
+      return;
+    }
+    const fadeDur = Math.min(d, Math.max(0.25, d * 0.6));
+    this.track(id, 'opacity').segs.push({t0, t1: t0 + fadeDur, from: 0, to: 1, ease: 'outQuad'});
+    if (style === 'rise') seg('y', 50, 0, d, 'outCubic');
+    if (style === 'drop') seg('y', -80, 0, d, 'outBack');
+    if (style === 'slide-left') seg('x', 160, 0, d, 'outCubic');
+    if (style === 'slide-right') seg('x', -160, 0, d, 'outCubic');
+    if (style === 'pop') seg('scale', 0.55, 1, d, 'outBack');
+    if (style === 'grow') seg('scale', 0.0, 1, d, 'outBack');
+    if (style === 'zoom') seg('scale', 1.25, 1, d, 'outCubic');
+    if (style === 'blur') seg('blur', 24, 0, d, 'outCubic');
+  }
+
+  /** kinetic typography: words come in one by one, staggered or on the spoken words */
+  private type(id: string, e: MotionEvent, t0: number) {
+    const n = (this.specs.get(id) as any)?.wordCount ?? 0;
+    if (!n) return this.warn(`"type" on ${id}: not a kinetic text layer`);
+    // the whole layer is visible; each word has its own entrance
+    const style = String(e.style ?? 'rise');
+    const d = e.duration ?? 0.45;
+    for (let i = 0; i < n; i++) {
+      const wid = `${id}#${i}`;
+      let at = t0 + i * (e.stagger ?? 0.09);
+      if (e.sync) {
+        const w = words[e.sync[0] + i];
+        if (w) at = w.start - (this.wb.origin ?? 0) - 0.06;
+      }
+      const tr = this.tracks.get(wid)!;
+      (tr.opacity ??= new Track(1)).base = 0;
+      tr.opacity.segs.push({t0: at, t1: at + d * 0.6, from: 0, to: 1, ease: 'outQuad'});
+      const add = (prop: string, from: number, to: number, easing: string) => (tr[prop] ??= new Track(PROPS[prop])).segs.push({t0: at, t1: at + d, from, to, ease: easing});
+      if (style === 'rise') add('y', 40, 0, 'outCubic');
+      if (style === 'drop') add('y', -50, 0, 'outBack');
+      if (style === 'pop') add('scale', 0.4, 1, 'outBack');
+      if (style === 'blur') add('blur', 18, 0, 'outCubic');
+      if (style === 'slide') add('x', -60, 0, 'outCubic');
+    }
+  }
+  private emphasize(id: string, e: MotionEvent, t0: number) {
+    const n = (this.specs.get(id) as any)?.wordCount ?? 0;
+    const idx: number[] = [];
+    for (let i = 0; i < n; i++) {
+      const wd = this.specs.get(`${id}#${i}`)?.text ?? '';
+      if (e.word == null || e.word === i || (typeof e.word === 'string' && wd.replace(/[؟?!.,،]/g, '') === e.word)) idx.push(i);
+    }
+    for (const i of idx) {
+      const wid = `${id}#${i}`;
+      const tr = this.tracks.get(wid)!;
+      const d = e.duration ?? 0.6;
+      (tr.scale ??= new Track(1)).segs.push({t0, t1: t0 + d * 0.35, to: e.amount ?? 1.18, ease: 'outCubic'}, {t0: t0 + d * 0.35, t1: t0 + d, to: e.hold ? (e.amount ?? 1.18) : 1, ease: 'outBack'});
+      if (e.color) {
+        (this.specs.get(wid) as any).tintColor = e.color;
+        (tr.tint ??= new Track(0)).segs.push({t0, t1: t0 + d * 0.4, from: 0, to: 1, ease: 'outQuad'});
+      }
+      if (e.shake) (tr.x ??= new Track(0)).osc.push({t0, t1: t0 + d * 1.6, amp: 6, freq: 16, kind: 'shake', seed: i});
+    }
+  }
+
+  // ---------------------------------------------------------------- screen effects
+  private effect(fx: {type: string; time?: TimeRef; duration?: number; [k: string]: any}) {
+    const W = 1920, H = 1080;
+    const screen = (n: Node) => this.view.add(n);
+    const keyed = (keys: [TimeRef, number][] | undefined, fallback: number) => {
+      const tr = new Track(fallback);
+      if (keys?.length) {
+        const ks = keys.map(([t, v]) => [this.at(t), v] as [number, number]).sort((a, b) => a[0] - b[0]);
+        tr.base = ks[0][1];
+        for (let i = 1; i < ks.length; i++) tr.segs.push({t0: ks[i - 1][0], t1: ks[i][0], from: ks[i - 1][1], to: ks[i][1], ease: 'inOutSine'});
+      }
+      tr.seal();
+      return tr;
+    };
+    if (fx.type === 'grain') {
+      const url = assetUrls['/' + String(fx.src ?? 'assets/_studio/grain.png')];
+      if (!url) return this.warn('grain texture missing: run scripts/make-textures.py <project>');
+      const fps = 30;
+      screen(new Img({src: url, width: 2400, height: 2400, opacity: fx.opacity ?? 0.06, compositeOperation: fx.blend ?? 'overlay', position: () => {
+        const f = Math.floor(this.clock * fps);
+        return [960 - 240 + hash01(f, 3) * 480 - 960, 540 - 240 + hash01(f, 5) * 480 - 540];
+      }}));
+    } else if (fx.type === 'paper') {
+      const url = assetUrls['/' + String(fx.src ?? 'assets/_studio/paper.png')];
+      if (!url) return this.warn('paper texture missing: run scripts/make-textures.py <project>');
+      screen(new Img({src: url, width: W, height: H, opacity: fx.opacity ?? 0.35, compositeOperation: fx.blend ?? 'multiply'}));
+    } else if (fx.type === 'vignette') {
+      const tr = keyed(fx.keys, fx.strength ?? 0.5);
+      const c = this.color(fx.color ?? '#05090C');
+      screen(new Rect({width: W, height: H, opacity: () => tr.value(this.clock), fill: new Gradient({type: 'radial', from: [0, 0], to: [0, 0], fromRadius: H * 0.35, toRadius: W * 0.62, stops: [{offset: 0, color: withA(c, 0)}, {offset: 0.6, color: withA(c, 0.35)}, {offset: 1, color: c}]})}));
+    } else if (fx.type === 'tint') {
+      const tr = keyed(fx.keys, 0);
+      screen(new Rect({width: W, height: H, fill: this.color(fx.color ?? '#000'), opacity: () => tr.value(this.clock), compositeOperation: fx.blend ?? 'source-over'}));
+    } else if (fx.type === 'flash') {
+      const t0 = this.at(fx.time), d = fx.duration ?? 0.35, peak = fx.peak ?? 0.85;
+      screen(new Rect({width: W, height: H, fill: this.color(fx.color ?? '#FFFFFF'), compositeOperation: 'screen', opacity: () => {
+        const u = (this.clock - t0) / d;
+        return u < 0 || u > 1 ? 0 : peak * (u < 0.15 ? u / 0.15 : Math.pow(1 - (u - 0.15) / 0.85, 2)) * (u > 0.3 && u < 0.4 ? 0.4 : 1);
+      }}));
+    } else if (fx.type === 'shake') {
+      const t0 = this.at(fx.time);
+      this.camShake.osc.push({t0, t1: t0 + (fx.duration ?? 0.5), amp: fx.amount ?? 12, freq: fx.freq ?? 16, kind: 'shake', seed: 1});
+    } else this.warn(`unknown effect ${fx.type}`);
+  }
+
+  // ---------------------------------------------------------------- running
+  public *run(hook?: (s: Studio) => void): ThreadGenerator {
+    const fonts = new Set<string>();
+    for (const l of this.design.layers) if (l.type === 'kinetic' || l.type === 'text') fonts.add(`${l.fontWeight ?? (l.type === 'kinetic' ? 800 : 700)} 64px "${l.font ?? 'Cairo'}"`);
+    yield Promise.all([...fonts].map(f => document.fonts.load(f, 'ابجد abc').catch(() => null)));
+    this.build();
+    hook?.(this);
+    const tin = this.motion.transition_in;
+    const d = tin?.duration ?? 0.6;
+    let tr: ThreadGenerator | null = null;
+    if (tin?.type === 'fade') tr = fadeTransition(d);
+    else if (tin?.type === 'slide-left') tr = slideTransition(Direction.Left, d);
+    else if (tin?.type === 'slide-right') tr = slideTransition(Direction.Right, d);
+    else if (tin?.type === 'slide-up') tr = slideTransition(Direction.Top, d);
+    else if (tin?.type === 'zoom-in' || tin?.type === 'zoom-out') {
+      const [x, y, w, h] = tin.area ?? [760, 440, 400, 200];
+      const area = new BBox(x - 960, y - 540, w, h);
+      tr = tin.type === 'zoom-in' ? zoomInTransition(area, d) : zoomOutTransition(area, d);
+    }
+    void usePlayback;
+    if (tr) yield* all(tr, this.wb.play());
+    else yield* this.wb.play();
+  }
+}
+
+function withA(color: string, a: number) {
+  const [r, g, b, a0] = parseColor(color);
+  return `rgba(${r},${g},${b},${+(a * a0).toFixed(3)})`;
+}
+function mix(c1: string, c2: string, u: number) {
+  const a = parseColor(c1), b = parseColor(c2);
+  return `rgba(${Math.round(a[0] + (b[0] - a[0]) * u)},${Math.round(a[1] + (b[1] - a[1]) * u)},${Math.round(a[2] + (b[2] - a[2]) * u)},${(a[3] + (b[3] - a[3]) * u).toFixed(3)})`;
+}
+
+/** The whole scene file: `export default makeScene2D(function* (view) { yield* studioScene(view, 'id'); });` */
+export function* studioScene(view: View2D, id: string, hook?: (s: Studio) => void): ThreadGenerator {
+  yield* new Studio(view, id).run(hook);
+}

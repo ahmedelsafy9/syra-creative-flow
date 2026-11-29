@@ -1,0 +1,483 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { takeScreenshot } from '../browser/screenshot.js';
+import { FlowError } from '../lib/errors.js';
+import { IMAGE_MODELS, label, modelLabel } from './labels.js';
+import { BASELINE_TOP, addedOnTop, downloadedPrefixes, mediaTiles, tileSignature, tileUrl, tryDownload, } from './media.js';
+import { ensureOnProject } from './project.js';
+import { bodyText, firstInRegion, iconButton, isVisible, labelButton, namedButton, pressEscape, sleep, waitStable, } from './ui.js';
+const APPROVAL_TIMEOUT_MS = 120_000;
+const RESUME_APPROVAL_TIMEOUT_MS = 30_000;
+const SEND_ATTEMPTS = 30;
+export async function generateMedia(ctx, args) {
+    const started = Date.now();
+    const page = await ctx.session.ensureConnected();
+    const shots = path.join(ctx.config.stateDir, 'screenshots');
+    const modelName = modelLabel(args.model);
+    await ensureOnProject(page, args.projectUrl, ctx.log);
+    if (args.resume)
+        return resumeGeneration(ctx, page, args, started);
+    await ensureComposer(ctx, page, args.editMode);
+    await applyDefaults(ctx, page, args.projectUrl, args.kind, args.ratio, modelName, args.count);
+    await ensureComposer(ctx, page, args.editMode);
+    // Attachments are counted, not diffed: each one has to raise the composer's thumbnail count past what the
+    // previous references already put there. Anything already in the composer is the origin, so a stale thumbnail
+    // cannot make a reference look attached.
+    const origin = (await composerMedia(page)).length;
+    let attached = 0;
+    for (const ref of args.referenceImages) {
+        const want = origin + attached + 1;
+        if ((await attachReference(ctx, page, ref, want)) || (await attachReference(ctx, page, ref, want)))
+            attached++;
+    }
+    // Sending without the reference makes the agent pick an arbitrary project image as the first frame: stop before credits
+    if (args.referenceImages.length > 0 && attached < args.referenceImages.length) {
+        await clearComposer(ctx, page);
+        throw new FlowError('REFERENCE_NOT_ATTACHED', `${attached}/${args.referenceImages.length} reference images attached; nothing was sent`, { attached, requested: args.referenceImages.length }, await takeScreenshot(page, shots, 'reference-not-attached'));
+    }
+    const instruction = buildInstruction(args, modelName, attached);
+    const input = composerInput(page);
+    await input.click();
+    await input.fill('');
+    await input.fill(instruction);
+    await sleep(400);
+    const base = {
+        references_attached: attached,
+        model: modelName,
+        ratio: args.ratio,
+        prompt: instruction,
+        ...(args.duration !== undefined ? { duration: args.duration } : {}),
+    };
+    if (!args.autoConfirm) {
+        const screenshot = await takeScreenshot(page, shots, `${args.kind}-ready`);
+        return {
+            status: 'ready_for_confirmation',
+            job_id: '',
+            files: [],
+            media_ids: [],
+            approval_text: '',
+            elapsed_ms: Date.now() - started,
+            ...base,
+            ...(screenshot ? { screenshot } : {}),
+        };
+    }
+    // The baseline has to describe the grid as it was before sending, and the grid is still rendering right
+    // after navigation — so wait for a stable count, then take it once. Re-reading it later would swallow a
+    // fast generation into the baseline and leave the job waiting for an output it already had.
+    await waitStable(async () => (await mediaTiles(page)).length);
+    const job = ctx.jobs.create({
+        kind: args.kind,
+        phase: 'sending',
+        project_url: args.projectUrl,
+        output_dir: args.outputDir,
+        prompt: instruction,
+        model: modelName,
+        baseline_tiles: await tileCount(page, args.kind),
+        baseline_top: await baselineTop(page),
+    });
+    const bodyBefore = await bodyText(page);
+    await send(ctx, page, input, shots);
+    ctx.jobs.update(job.job_id, { phase: 'sent' });
+    const approvalText = await awaitApproval(ctx, page, bodyBefore, args.kind, job.baseline_tiles, APPROVAL_TIMEOUT_MS, true);
+    const files = await awaitOutputs(ctx, page, args, job.job_id, job.baseline_tiles, bodyBefore, shots, job.baseline_top);
+    ctx.jobs.update(job.job_id, { outputs: files.map((f) => ({ media_id: f.media_id, title: f.title })) });
+    const result = {
+        status: 'completed',
+        job_id: job.job_id,
+        files: files.map((f) => f.path),
+        media_ids: files.map((f) => f.media_id),
+        approval_text: approvalText,
+        elapsed_ms: Date.now() - started,
+        ...base,
+    };
+    ctx.jobs.update(job.job_id, { phase: 'done', result });
+    return result;
+}
+async function resumeGeneration(ctx, page, args, started) {
+    const shots = path.join(ctx.config.stateDir, 'screenshots');
+    const job = args.jobId
+        ? ctx.jobs.get(args.jobId)
+        : ctx.jobs.findLatest((j) => j.kind === args.kind &&
+            j.project_url === args.projectUrl &&
+            j.output_dir === args.outputDir &&
+            j.phase !== 'failed');
+    if (!job) {
+        throw new FlowError('GENERATION_TIMEOUT', 'no in-flight generation to resume for this project/output_dir', {
+            reason: 'no_job',
+            project_url: args.projectUrl,
+            output_dir: args.outputDir,
+        });
+    }
+    if (job.phase === 'done' && job.result) {
+        ctx.log.info('resume: job already completed', { job_id: job.job_id });
+        return { ...job.result, elapsed_ms: Date.now() - started };
+    }
+    await pressEscape(page);
+    const bodyBefore = await bodyText(page);
+    const approvalText = await awaitApproval(ctx, page, bodyBefore, args.kind, job.baseline_tiles, RESUME_APPROVAL_TIMEOUT_MS, false);
+    const files = await awaitOutputs(ctx, page, args, job.job_id, job.baseline_tiles, bodyBefore, shots, job.baseline_top);
+    ctx.jobs.update(job.job_id, { outputs: files.map((f) => ({ media_id: f.media_id, title: f.title })) });
+    const result = {
+        status: 'completed',
+        job_id: job.job_id,
+        files: files.map((f) => f.path),
+        media_ids: files.map((f) => f.media_id),
+        references_attached: 0,
+        approval_text: approvalText,
+        model: job.model,
+        ratio: args.ratio,
+        ...(args.duration !== undefined ? { duration: args.duration } : {}),
+        elapsed_ms: Date.now() - started,
+        prompt: job.prompt,
+    };
+    ctx.jobs.update(job.job_id, { phase: 'done', result });
+    return result;
+}
+function composerInput(page) {
+    return page.locator('[contenteditable="true"]:visible, textarea:visible').first();
+}
+function buildInstruction(args, modelName, attached) {
+    if (args.editMode) {
+        return `Edit the last generated video (keep the same ${args.duration ?? 8}-second length and ${args.ratio} ratio): ${args.prompt}`;
+    }
+    if (args.kind === 'image') {
+        const n = args.count === 1 ? 'one image' : `${args.count} images`;
+        return (`Generate ${n} in ${args.ratio} aspect ratio with ${modelName}` +
+            (attached ? ', using the attached image as the visual reference' : '') +
+            `. Do not add text or captions unless the description asks for it. Image: ${args.prompt}`);
+    }
+    return (`Generate one ${args.duration ?? 8}-second ${args.ratio} video with ${modelName}` +
+        (attached ? ', using the attached image as the first frame and keeping its composition, palette and subject' : '') +
+        `. Do not add text, captions, music or narration. Scene: ${args.prompt}`);
+}
+async function closeSidePanels(page) {
+    // The settings popover closes via Save; the X next to it would close the whole chat panel
+    if (await isVisible(page.getByText(label('agentSettings')).first())) {
+        await labelButton(page, 'save', 'exact')
+            .first()
+            .click()
+            .catch(() => undefined);
+        await sleep(800);
+    }
+    await pressEscape(page);
+}
+// Thumbnails attached to the composer sit in the bottom-right box; grid tiles and suggestion cards do not
+async function composerMedia(page) {
+    return page
+        .evaluate(() => 
+    // Attached thumbnails sit at the bottom-right of the composer. Match them by position and exclude
+    // Flow's own chrome, rather than whitelisting host names — the CDN for uploads changes (2026-09-05).
+    Array.from(document.querySelectorAll('img'))
+        .filter((i) => {
+        const r = i.getBoundingClientRect();
+        const src = i.currentSrc || i.src;
+        return (r.width > 24 &&
+            r.y > window.innerHeight * 0.7 &&
+            r.x > window.innerWidth * 0.75 &&
+            !/zero_states|\/website\/flow\/|\.svg(\?|$)/.test(src));
+    })
+        .map((i) => i.currentSrc || i.src))
+        .catch(() => []);
+}
+async function clearComposer(ctx, page) {
+    const clear = labelButton(page, 'clearPrompt').first();
+    if (await isVisible(clear)) {
+        await clear.click().catch(() => undefined);
+        await sleep(500);
+    }
+    for (let i = 0; i < 4 && (await composerMedia(page)).length > 0; i++) {
+        const cancel = page
+            .locator('button')
+            .filter({ hasText: /^\s*cancel\s*$/ })
+            .last();
+        if (!(await isVisible(cancel)))
+            break;
+        await cancel.click().catch(() => undefined);
+        await sleep(400);
+    }
+    if ((await composerMedia(page)).length > 0)
+        ctx.log.warn('composer still has attachments after clear');
+}
+// A fresh chat session per request stops the agent from reusing the previous request's attachment as first frame
+async function newSession(ctx, page) {
+    const b = page
+        .locator('button')
+        .filter({ hasText: /edit_square|새로운 세션|New session/ })
+        .first();
+    if (await isVisible(b)) {
+        await b.click().catch(() => undefined);
+        await sleep(1500);
+        ctx.log.info('started a new agent session');
+    }
+}
+async function ensureComposer(ctx, page, keepSession) {
+    await closeSidePanels(page);
+    if (!(await isVisible(iconButton(page, 'send').first()))) {
+        ctx.log.info('composer not visible, reloading project page');
+        await page.reload({ waitUntil: 'domcontentloaded' });
+        await sleep(5000);
+        await closeSidePanels(page);
+        if (!(await isVisible(iconButton(page, 'send').first()))) {
+            throw new FlowError('UI_NOT_FOUND', 'agent composer (arrow_forward button) not found on the project page', {}, await takeScreenshot(page, path.join(ctx.config.stateDir, 'screenshots'), 'no-composer'));
+        }
+    }
+    await clearComposer(ctx, page);
+    if (!keepSession)
+        await newSession(ctx, page);
+}
+// Agent settings popover: "confirm before generating" = Never, then the ratio / count / model for the media kind.
+// The popover lists the image section first and the video section last, so same-label buttons are picked by position.
+const appliedDefaults = new Map();
+// What the Agent settings panel showed the last time it was opened; reported with every agent-mode result
+let lastAgentConfirmation = 'unknown';
+export function agentConfirmation() {
+    return lastAgentConfirmation;
+}
+async function applyDefaults(ctx, page, projectUrl, kind, ratio, modelName, count) {
+    const key = `${projectUrl}|${kind}|${ratio}|${modelName}|${count}`;
+    const pick = (loc) => (kind === 'video' ? loc.last() : loc.first());
+    // The agent composer only exists in Agent mode; the project opens in the manual composer by default (2026-11-15)
+    const chip = page.locator('button.agent-mode-chip').first();
+    if ((await isVisible(chip)) && (await chip.getAttribute('aria-pressed')) === 'false') {
+        await chip.click();
+        await sleep(1500);
+        ctx.log.info('switched the composer to Agent mode');
+    }
+    await iconButton(page, 'settings').first().click({ timeout: 10_000 });
+    await page.getByText(label('agentSettings')).first().waitFor({ timeout: 10_000 });
+    await sleep(500);
+    // fvd fork: "Confirm before generating" is the user's own credit safeguard and is never changed here. Upstream
+    // switched it to Never on every call, dry runs included, which left a prepared prompt one Enter away from spending
+    // credits. With Always, Flow shows its approval card and awaitApproval() clicks it only on an auto_confirm call.
+    lastAgentConfirmation = await page
+        .evaluate(() => {
+        const radios = Array.from(document.querySelectorAll('input[type="radio"]'));
+        const checked = radios.findIndex((r) => r.checked);
+        return checked === 0 ? 'always' : checked === 1 ? 'never' : 'unknown';
+    })
+        .catch(() => 'unknown');
+    ctx.log.info('agent confirmation setting (left unchanged)', { confirm_before_generating: lastAgentConfirmation });
+    const ratioBtn = pick(page.locator('button').filter({ hasText: new RegExp(`${ratio.replace(':', '\\:')}\\s*$`) }));
+    await ratioBtn.click().catch(() => ctx.log.warn('ratio button not found', { ratio }));
+    const countBtn = pick(page.locator('button').filter({ hasText: new RegExp(`x${count}\\s*$`) }));
+    await countBtn.click().catch(() => ctx.log.warn('count button not found', { count }));
+    const modelRe = kind === 'video' ? /Omni|Veo/ : new RegExp(Object.values(IMAGE_MODELS).join('|').replace(/ /g, '\\s'));
+    const modelBtn = pick(page.locator('button').filter({ hasText: modelRe }));
+    const current = await modelBtn.innerText().catch(() => '');
+    if (!current.includes(modelName)) {
+        await modelBtn.click();
+        await sleep(700);
+        const opt = page.getByText(modelName, { exact: false }).last();
+        if (await isVisible(opt))
+            await opt.click();
+        else {
+            ctx.log.warn('model option not visible', { model: modelName });
+            await pressEscape(page);
+        }
+        await sleep(400);
+    }
+    await takeScreenshot(page, path.join(ctx.config.stateDir, 'screenshots'), `${kind}-defaults`);
+    await labelButton(page, 'save', 'exact').first().click();
+    await sleep(800);
+    appliedDefaults.set(`${projectUrl}|${kind}`, key);
+    ctx.log.info('agent defaults applied', { kind, ratio, model: modelName, count });
+}
+// attach button → Upload media → file chooser → click the uploaded item in the picker → confirm a new composer thumbnail
+async function attachReference(ctx, page, filePath, expected) {
+    if (!fs.existsSync(filePath)) {
+        throw new FlowError('REFERENCE_NOT_ATTACHED', `reference image not found: ${filePath}`, { path: filePath });
+    }
+    const shots = path.join(ctx.config.stateDir, 'screenshots');
+    // The retry after a false negative: the file did land, so uploading it again would only duplicate it
+    if ((await composerMedia(page)).length >= expected)
+        return true;
+    // A previous failed attempt can leave the attach menu open; its overlay then swallows the click
+    // and the button reports aria-expanded="true" forever (observed 2026-09-05).
+    const attach = namedButton(page, 'attachToPrompt').first();
+    if ((await attach.getAttribute('aria-expanded').catch(() => null)) === 'true') {
+        await pressEscape(page, 500);
+    }
+    await attach.click();
+    const upload = labelButton(page, 'uploadMedia').last();
+    await upload.waitFor({ timeout: 10_000 });
+    const [chooser] = await Promise.all([page.waitForEvent('filechooser', { timeout: 15_000 }), upload.click()]);
+    await chooser.setFiles(filePath);
+    ctx.log.info('reference file chosen', { filePath });
+    // Flow 2026-09-05: the upload opens the right-hand asset picker with the new file already selected,
+    // so there is nothing to click in the list — only the '프롬프트에 추가' confirm attaches it to the composer.
+    const confirm = labelButton(page, 'addToPrompt', 'exact').first();
+    try {
+        await confirm.waitFor({ timeout: 60_000 });
+    }
+    catch {
+        await takeScreenshot(page, shots, 'ref-not-in-picker');
+        await pressEscape(page);
+        return false;
+    }
+    await confirm.click();
+    await sleep(800);
+    const t0 = Date.now();
+    while (Date.now() - t0 < 15_000) {
+        await sleep(1000);
+        // Landing is judged by the thumbnail count, not by a new URL appearing: re-uploading the same file makes
+        // Flow hand back the URL it already used, so the set difference stayed empty and a reference that was
+        // plainly attached (byblos-book 2026-09-05: the screenshot shows the thumbnail) was thrown away.
+        if ((await composerMedia(page)).length >= expected) {
+            if ((await page.locator('[role="dialog"]').count()) > 0)
+                await pressEscape(page, 500);
+            if ((await composerMedia(page)).length >= expected)
+                return true;
+        }
+    }
+    await takeScreenshot(page, shots, 'ref-not-attached');
+    await pressEscape(page);
+    return false;
+}
+// While an upload is still processing the composer silently ignores send; retry until the input empties
+async function send(ctx, page, input, shots) {
+    for (let i = 0; i < SEND_ATTEMPTS; i++) {
+        if (i % 2 === 0) {
+            await input.click().catch(() => undefined);
+            await page.keyboard.press('End').catch(() => undefined);
+            await page.keyboard.press('Enter').catch(() => undefined);
+        }
+        else {
+            const sendBtn = iconButton(page, 'send').last();
+            if (await sendBtn.isEnabled().catch(() => false))
+                await sendBtn.click().catch(() => undefined);
+        }
+        await sleep(5000);
+        const remaining = (await input.innerText().catch(() => '')).trim();
+        if (remaining.length < 20) {
+            ctx.log.info('generation request sent');
+            return;
+        }
+        if (i % 6 === 5)
+            ctx.log.info('send not accepted yet, retrying', { elapsed_s: (i + 1) * 5 });
+    }
+    throw new FlowError('SEND_FAILED', `composer still holds the prompt after ${(SEND_ATTEMPTS * 5).toString()}s; send did not go through`, {}, await takeScreenshot(page, shots, 'send-failed'));
+}
+function freshText(now, before) {
+    return now.length > before.length ? now.slice(Math.max(0, before.length - 200)) : '';
+}
+async function failIfPolicyBlocked(ctx, page, bodyBefore) {
+    const fresh = freshText(await bodyText(page), bodyBefore);
+    if (label('policyBlocked').test(fresh)) {
+        throw new FlowError('POLICY_BLOCKED', 'generator refused the prompt as a possible policy violation; nothing generated', {}, await takeScreenshot(page, path.join(ctx.config.stateDir, 'screenshots'), 'policy-blocked'));
+    }
+}
+// Card items are text nodes in the right-hand chat panel (below the top bar), not <button>s
+async function findApproveButton(page) {
+    return firstInRegion(page, page.getByText(label('approve', 'exact')), 'right', 100);
+}
+async function awaitApproval(ctx, page, bodyBefore, kind, baselineTiles, timeoutMs, nudgeAllowed) {
+    const shots = path.join(ctx.config.stateDir, 'screenshots');
+    const t0 = Date.now();
+    let nudges = 0;
+    while (Date.now() - t0 < timeoutMs) {
+        await sleep(1500);
+        const approve = await findApproveButton(page);
+        if (approve) {
+            const approvalText = (await bodyText(page)).slice(-1200);
+            await takeScreenshot(page, shots, 'approval-card');
+            await approve.click();
+            ctx.log.info('approval clicked', { card: /크레딧[^\n]*|credits?[^\n]*/i.exec(approvalText)?.[0] });
+            return approvalText;
+        }
+        await failIfPolicyBlocked(ctx, page, bodyBefore);
+        const fresh = freshText(await bodyText(page), bodyBefore);
+        if (label('generating').test(fresh)) {
+            ctx.log.info('generation already running (no approval card)');
+            return '';
+        }
+        if ((await tileCount(page, kind)) > baselineTiles) {
+            ctx.log.info('new media tile appeared; generation started');
+            return '';
+        }
+        // The agent often only announces what it will do and stops; a short follow-up gets it moving
+        if (nudgeAllowed && nudges < 2 && Date.now() - t0 > 45_000 * (nudges + 1)) {
+            const input = composerInput(page);
+            await input.click().catch(() => undefined);
+            await input
+                .fill('Yes, proceed and generate it now, using the image I attached in my previous message as the reference.')
+                .catch(() => undefined);
+            await page.keyboard.press('Enter').catch(() => undefined);
+            nudges++;
+            ctx.log.info('nudged agent to proceed', { nudges });
+        }
+    }
+    // With "confirm before generating: Never" there is usually no card at all; media polling decides
+    return '';
+}
+// Flow's grid is newest-first and its tile addresses are re-signed over time, so outputs are identified by
+// position: whatever grew the count of tiles of this kind since the baseline is what this job produced.
+export async function tileCount(page, kind) {
+    return (await mediaTiles(page)).filter((t) => t.kind === kind).length;
+}
+// The head of the grid (any kind) as it is right now, for Job.baseline_top
+export async function baselineTop(page) {
+    return (await mediaTiles(page)).slice(0, BASELINE_TOP).map(tileSignature);
+}
+export async function awaitOutputs(ctx, page, args, jobId, baselineTiles, bodyBefore, shots, baselineHead) {
+    fs.mkdirSync(args.outputDir, { recursive: true });
+    const onDisk = downloadedPrefixes(args.outputDir);
+    const tried = new Set();
+    const files = [];
+    const t0 = Date.now();
+    let lastShot = 0;
+    let lastReload = Date.now();
+    while (Date.now() - t0 < ctx.config.generationTimeoutMs && files.length < args.count) {
+        await sleep(ctx.config.pollIntervalMs);
+        await failIfPolicyBlocked(ctx, page, bodyBefore);
+        // Flow's SPA does not push finished generations into the grid — polling the DOM alone shows the
+        // baseline count forever, so every job timed out while the videos were in fact ready (byblos-book
+        // 2026-09-05: 6 tiles reported for 30 min while the project grew from 5 to 8). Reload to pull them in.
+        if (Date.now() - lastReload > 60_000) {
+            await page.reload({ waitUntil: 'domcontentloaded' }).catch(() => undefined);
+            await sleep(4000);
+            lastReload = Date.now();
+        }
+        const all = await mediaTiles(page);
+        const tiles = all.filter((t) => t.kind === args.kind);
+        // Where the old head of the grid sits now says how many tiles are new; the count is only the fallback
+        const added = baselineHead ? addedOnTop(baselineHead, all.map(tileSignature)) : -1;
+        const fresh = (added >= 0
+            ? all.slice(0, added).filter((t) => t.kind === args.kind)
+            : tiles.slice(0, Math.max(0, tiles.length - baselineTiles))).filter((t) => !tried.has(t.url));
+        if (fresh.length > 0) {
+            await sleep(3000); // the thumbnail appears before encoding finishes
+            for (const tile of fresh) {
+                const attempt = await tryDownload(ctx.session.getContext(), tileUrl(tile), args.kind, args.outputDir, jobId);
+                if (attempt.outcome !== 'ok') {
+                    ctx.log.warn('download retry later', { title: tile.title, reason: attempt.reason });
+                    continue;
+                }
+                tried.add(tile.url);
+                const { media_id, path: file, bytes } = attempt.file;
+                // A re-signed address makes the same clip look like a new tile; the digest is what says otherwise
+                if (files.some((f) => f.media_id === media_id))
+                    continue;
+                ctx.log.info(onDisk.has(media_id) ? 'output already downloaded' : 'output downloaded', {
+                    id: media_id,
+                    path: file,
+                    bytes,
+                });
+                onDisk.add(media_id);
+                files.push({ path: file, media_id, title: tile.title });
+            }
+        }
+        const minute = Math.floor((Date.now() - t0) / 60_000);
+        if (minute > lastShot) {
+            lastShot = minute;
+            await takeScreenshot(page, shots, `wait-${minute}m`);
+        }
+    }
+    if (files.length === 0) {
+        throw new FlowError('GENERATION_TIMEOUT', `no ${args.kind}/* media appeared within ${Math.round(ctx.config.generationTimeoutMs / 1000)}s`, { baseline_tiles: baselineTiles, tiles_now: await tileCount(page, args.kind) }, await takeScreenshot(page, shots, 'generation-timeout'));
+    }
+    return files;
+}
+export function describeJob(job) {
+    return { job_id: job.job_id, kind: job.kind, phase: job.phase, created_at: job.created_at, model: job.model };
+}
+//# sourceMappingURL=composer.js.map

@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 340" fill="none" stroke="var(--text, #222)" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">
+  <!-- style piece: an object seen at an angle. The spine first, then each page out from it. -->
+  <g data-part="spine">
+    <path d="M240 74 C240 136 241 208 240 282"/>
+  </g>
+  <g data-part="pages">
+    <path d="M240 74 C196 44 112 42 44 62 C42 128 42 196 46 262 C112 244 194 248 240 282"/>
+    <path d="M240 74 C286 44 368 42 436 62 C438 128 438 196 434 262 C368 244 286 248 240 282"/>
+  </g>
+  <g data-part="lines" stroke="var(--muted, #888)" stroke-width="6">
+    <path d="M86 104 C128 96 170 98 208 112"/>
+    <path d="M86 146 C128 138 170 140 208 154"/>
+    <path d="M86 188 C128 180 170 182 208 196"/>
+    <path d="M272 112 C310 98 352 96 394 104"/>
+    <path d="M272 154 C310 140 352 138 394 146"/>
+  </g>
+  <g data-part="bookmark" stroke="var(--accent-0, #e4572e)">
+    <path d="M336 54 L336 214 L356 190 L376 214 L376 50"/>
+  </g>
+</svg>

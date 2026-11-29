@@ -1,0 +1,56 @@
+{
+  "whisper_model": "large-v2",
+  "whisper_device": "auto",
+  "whisper_compute_type": "auto",
+  "whisper_language": "auto",
+  "glossary": [
+    "SYRA"
+  ],
+  "brand": "syra",
+  "canvas": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 30
+  },
+  "safe": {
+    "top": 220,
+    "bottom": 420,
+    "left": 60,
+    "right": 120
+  },
+  "generator": {
+    "name": "Gemini Omni Flash 1.1",
+    "lengths": [
+      4,
+      6,
+      8,
+      10
+    ],
+    "modes": [
+      "t2v",
+      "i2v"
+    ],
+    "aspect": "9:16"
+  },
+  "ai_share": [
+    0.5,
+    0.7
+  ],
+  "flow": {
+    "video_model": "Omni 1.1 Flash",
+    "image_model": "Nano Banana 2",
+    "resolution": "720p",
+    "download_quality": "upscaled",
+    "max_credits_per_shot": 15,
+    "credits": {
+      "4": 7,
+      "6": 10,
+      "8": 12,
+      "10": 15
+    },
+    "characters": "when-needed"
+  },
+  "render": {
+    "workers": 4
+  }
+}

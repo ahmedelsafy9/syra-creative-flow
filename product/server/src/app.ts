@@ -21,6 +21,8 @@ import { StudioWriter } from "./studio/writer.ts";
 import { Tracker } from "./engine/tracker.ts";
 import { SAMPLE_SCRIPTS } from "./samples.ts";
 import { SkillCatalog } from "./skills/catalog.ts";
+import { installLibrary, type LibraryResult } from "./skills/library.ts";
+import { findClaude, setupClaude, type ClaudeSetupResult } from "./setup/claude.ts";
 import { SKILL_USES, SkillManager, UseList, useKeys } from "./skills/manage.ts";
 import { StudioClient } from "./studio/client.ts";
 import { ProductionStore } from "./store/productionStore.ts";
@@ -47,6 +49,11 @@ export interface AppOptions {
   pickFolders?: () => Promise<string[]>;
   /** The desktop app's own updates (absent in a browser-only or development run). */
   updates?: AppUpdates;
+  /**
+   * The installed app sets up the user's Claude on every start (runSetup): the skills it ships, and the MCP servers
+   * (this app, and Google Flow started this way). Absent in development runs and tests.
+   */
+  setup?: { googleFlow?: { command: string; args: string[]; env?: Record<string, string> } };
   /** Tests replace the engine's file work (joining voice, probing, downloading). */
   engine?: Partial<Pick<EngineDeps, "joinVoice" | "probe" | "download" | "logoFile">>;
   /** Tests replace starting real Claude workers. */
@@ -76,6 +83,9 @@ export class App {
   readonly workers: WorkerManager;
   readonly pickFolders?: () => Promise<string[]>;
   readonly updates?: AppUpdates;
+  readonly setupOptions?: AppOptions["setup"];
+  /** What the last start-up setup did (Skill Center and Settings show it). */
+  setupResult: { at: string; skills?: LibraryResult; claude?: ClaudeSetupResult } | null = null;
   /** The port the server listens on (set by run.ts; workers connect to it). */
   serverPort = 0;
   private mcpToken = "";
@@ -84,6 +94,7 @@ export class App {
     this.paths = o.paths;
     this.pickFolders = o.pickFolders;
     this.updates = o.updates;
+    this.setupOptions = o.setup;
     this.settings = new SettingsStore(o.paths.dataDir);
     this.store = new ProductionStore(() => this.settings.get().productionsFolder);
     this.courses = new CourseStore(() => this.settings.get().coursesFolder);
@@ -144,6 +155,23 @@ export class App {
       if (existsSync(join(old, name))) await cp(join(old, name), join(this.paths.dataDir, name), { recursive: true, force: false, errorOnExist: false });
     }
     console.log(`Moved SYRA Creative Flow's settings, token and skills from ${old} to ${this.paths.dataDir}.`);
+  }
+
+  /**
+   * Sets up the user's Claude (installed app only): installs the shipped skills that are missing, then connects Claude
+   * to this app and to Google Flow when it isn't yet. Runs in the background at start; never blocks the app.
+   */
+  async runSetup(port: number): Promise<void> {
+    if (!this.setupOptions) return;
+    const out: NonNullable<App["setupResult"]> = { at: new Date().toISOString() };
+    if (this.paths.skillsLibraryDir) {
+      out.skills = await installLibrary(this.paths.skillsLibraryDir, this.paths.claudeSkillsDir);
+      if (out.skills.installed.length || out.skills.updated.length) await this.skills.load();
+    }
+    out.claude = await setupClaude({ claudeExe: findClaude(this.settings.get().workers.claudePath), url: `http://127.0.0.1:${port}`, token: this.mcpToken, googleFlow: this.setupOptions.googleFlow });
+    this.setupResult = out;
+    const s = out.skills;
+    console.log(`Setup: skills ${s ? `${s.installed.length} installed, ${s.updated.length} updated, ${s.kept.length} kept` : "none shipped"}; Claude ${out.claude.claude}, SYRA Creative Flow MCP ${out.claude.flow}, Google Flow MCP ${out.claude.googleFlow}${[...(s?.problems ?? []), ...out.claude.problems].map((p) => `; ${p}`).join("")}`);
   }
 
   /** The bearer token Claude's MCP connection must send (local only; it is not an API key). */
@@ -234,6 +262,7 @@ export class App {
       directorSeenAt: this.tracker.directorSeenAt() ? new Date(this.tracker.directorSeenAt()!).toISOString() : null,
       skills: this.skillList(),
       skillProblems: this.skills.problems,
+      setup: this.setupResult,
     };
   }
 
@@ -262,6 +291,7 @@ export class App {
       addedDir: this.paths.userSkillsDir,
       uses: Object.entries(SKILL_USES).map(([id, u]) => ({ id, label: u.label })),
       problems: this.skills.problems,
+      setup: this.setupResult?.skills ?? null,
     };
   }
 

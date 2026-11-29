@@ -1,0 +1,62 @@
+{
+  "scene_id": "w6_bridge",
+  "theme": "kraft-vermilion",
+  "composition": "A growth arrow crossed out (top right), then two cliffs and a bridge broken in the middle: الاحترام and الثقة written on the broken halves, the manager on the right cliff, the employee on the left.",
+  "family": "line-drawing",
+  "keyframe": 45.2,
+  "layers": [
+    {
+      "id": "growth",
+      "type": "sketch",
+      "svg": "icons/trending_up.svg",
+      "x": 1520,
+      "y": 70,
+      "width": 260
+    },
+    {
+      "id": "nogrowth",
+      "type": "sketch",
+      "svg": "cross.svg",
+      "x": 1520,
+      "y": 70,
+      "width": 260
+    },
+    {
+      "id": "values",
+      "type": "handwrite",
+      "text": "الاحترام والثقة",
+      "x": 960,
+      "y": 330,
+      "size": 110,
+      "font": "Lalezar",
+      "fontWeight": 400,
+      "color": "var(--text)",
+      "align": "center",
+      "dir": "rtl"
+    },
+    {
+      "id": "bridge",
+      "type": "sketch",
+      "svg": "bridge.svg",
+      "x": 210,
+      "y": 470,
+      "width": 1500
+    },
+    {
+      "id": "boss2",
+      "type": "sketch",
+      "svg": "cast/boss_suspicious.svg",
+      "x": 1460,
+      "y": 482,
+      "width": 170
+    },
+    {
+      "id": "emp2",
+      "type": "sketch",
+      "svg": "cast/karim_concerned.svg",
+      "x": 290,
+      "y": 482,
+      "width": 170
+    }
+  ]
+}

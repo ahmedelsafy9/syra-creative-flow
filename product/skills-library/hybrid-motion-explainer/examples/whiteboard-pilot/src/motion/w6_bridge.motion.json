@@ -1,0 +1,92 @@
+{
+  "scene_id": "w6_bridge",
+  "transition_in": {
+    "type": "slide-up",
+    "duration": 0.6
+  },
+  "events": [
+    {
+      "time": 39.05,
+      "target": "growth",
+      "action": "draw",
+      "duration": 0.45
+    },
+    {
+      "time": {
+        "word": 88,
+        "offset": 0.3
+      },
+      "target": "nogrowth",
+      "action": "draw",
+      "duration": 0.3
+    },
+    {
+      "time": {
+        "word": 90
+      },
+      "target": "values",
+      "action": "write"
+    },
+    {
+      "time": {
+        "word": 92
+      },
+      "target": "bridge",
+      "action": "draw",
+      "duration": 1.6
+    },
+    {
+      "time": {
+        "word": 96,
+        "lead": 0.1
+      },
+      "target": "boss2",
+      "action": "draw",
+      "duration": 1.0
+    },
+    {
+      "time": {
+        "word": 98,
+        "offset": 0.3
+      },
+      "target": "emp2",
+      "action": "draw",
+      "duration": 0.9
+    }
+  ],
+  "camera": [
+    {
+      "time": 39.0,
+      "duration": 0.9,
+      "x": 1450,
+      "y": 330,
+      "zoom": 1.4
+    },
+    {
+      "time": {
+        "word": 90,
+        "lead": 0.3
+      },
+      "duration": 1.0,
+      "x": 960,
+      "y": 540,
+      "zoom": 1.0
+    }
+  ],
+  "effects": [
+    {
+      "type": "paper",
+      "opacity": 0.55,
+      "blend": "multiply"
+    },
+    {
+      "type": "grain",
+      "opacity": 0.05
+    },
+    {
+      "type": "vignette",
+      "strength": 0.22,
+      "color": "#3A2614"
+    }
+  ]
+}

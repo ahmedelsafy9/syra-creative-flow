@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 200" fill="none"
+     stroke="var(--accent-0, #7A1414)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+  <!-- Zedny-style ornamental title badge -->
+  <!-- Top sun arc and rays -->
+  <g data-part="sun">
+    <path d="M260 50 C280 30 320 30 340 50"/>
+    <circle cx="300" cy="50" r="14" fill="var(--accent-4, #DCEB6A)" stroke="var(--accent-0, #7A1414)" stroke-width="5"/>
+    <line x1="300" y1="20" x2="300" y2="8" stroke-width="5"/>
+    <line x1="275" y1="26" x2="265" y2="16" stroke-width="5"/>
+    <line x1="325" y1="26" x2="335" y2="16" stroke-width="5"/>
+  </g>
+
+  <!-- Side double rules -->
+  <g data-part="rules" stroke-width="5">
+    <!-- Left side rules -->
+    <line x1="40" y1="50" x2="240" y2="50"/>
+    <line x1="70" y1="62" x2="220" y2="62" stroke-dasharray="10 8"/>
+    <!-- Right side rules -->
+    <line x1="360" y1="50" x2="560" y2="50"/>
+    <line x1="380" y1="62" x2="530" y2="62" stroke-dasharray="10 8"/>
+  </g>
+
+  <!-- Bottom decorative underline bracket -->
+  <g data-part="base" stroke-width="5">
+    <path d="M150 160 Q300 180 450 160"/>
+    <line x1="250" y1="180" x2="350" y2="180"/>
+    <line x1="275" y1="190" x2="325" y2="190"/>
+  </g>
+</svg>

@@ -1,0 +1,9 @@
+{
+ "w": 1024,
+ "h": 740,
+ "tipX": 0,
+ "tipY": 201,
+ "scale": 0.62,
+ "rotate": 6,
+ "note": "single 2D sprite of a hand holding a fountain pen; tip = leftmost opaque pixel (found by hp anchor detection)"
+}

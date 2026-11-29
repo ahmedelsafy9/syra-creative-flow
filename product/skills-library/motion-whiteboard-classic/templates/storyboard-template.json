@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "title": "Working title",
+  "style": "editorial",
+  "hand": "stock",
+  "canvas": {"width": 1920, "height": 1080, "fps": 30},
+  "audio": {"narration": "audio/narration.wav", "duration": 0, "tail": 1.2},
+  "direction": {
+    "message": "The one thing the viewer should understand after watching.",
+    "metaphor": "The visual idea that carries the whole video (a seed that grows, a bridge being built, ...).",
+    "palette": "Which accent means what, kept the same in every scene (accent-0 = the problem, accent-1 = the solution ...).",
+    "recurring": "What comes back across scenes: a character, an object, a shape."
+  },
+  "scenes": [
+    {
+      "id": "hook",
+      "start": 0.0,
+      "end": 8.4,
+      "title": "The hook",
+      "intent": "What is drawn and why: the picture that makes this idea obvious, in one or two sentences.",
+      "composition": "Where things sit on the board and what is left empty; what arrives last.",
+      "beats": [
+        {"id": "draw", "word": 3, "note": "the drawing starts as this word is spoken"},
+        {"id": "title", "at": 5.2, "note": "or a plain time in seconds on the audio timeline"},
+        {"id": "accent", "word": 14, "lead": 0.2, "note": "lead = start this many seconds before the word"}
+      ]
+    }
+  ]
+}

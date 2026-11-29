@@ -1,0 +1,79 @@
+<style>
+  .label { font-family:var(--font-ar-body); font-size:40px; font-weight:700; color:var(--text); text-align:center; }
+  .dist-pos { position:absolute; left:400px; width:280px; top:810px; }
+  .time-pos { position:absolute; left:140px; width:160px; top:460px; }
+  .gate-label { position:absolute; font-family:var(--font-heading); font-size:32px; font-weight:700; color:var(--muted); }
+  .avg-label { position:absolute; left:200px; right:200px; top:650px; text-align:center;
+               font-family:var(--font-ar-heading); font-size:44px; font-weight:700; color:var(--accent-1); }
+  .radar-photo-stamp { position:absolute; left:390px; width:280px; top:1140px; text-align:center;
+                       font-family:var(--font-heading); font-size:42px; font-weight:800; color:var(--accent-2); }
+  .radar-photo-sub { position:absolute; left:390px; width:280px; top:1210px; text-align:center;
+                     font-family:var(--font-ar-body); font-size:28px; font-weight:700; color:var(--accent-3); }
+  .hero-deriv { position:absolute; left:120px; right:120px; top:1360px; text-align:center;
+                font-family:var(--font-ar-heading); font-size:78px; font-weight:900; color:var(--accent-0); }
+</style>
+
+<svg class="board">
+  <!-- Red string arriving from Scene 2 -->
+  <path id="c03-str-in" data-anim="pen-draw" data-anim-at="0.2" stroke="var(--accent-2)" stroke-width="5" stroke-dasharray="12 8" fill="none"
+        d="M540 0 L540 280"/>
+
+  <!-- Lime moon in top right corner -->
+  <circle id="c03-moon" data-anim="wash" data-anim-word="44" cx="880" cy="380" r="50" fill="var(--accent-4)" stroke="none"/>
+
+  <!-- Clock icon for time -->
+  <circle id="c03-time-clock" data-anim="pen-draw" data-anim-word="53" cx="220" cy="400" r="38" stroke="var(--text)" stroke-width="7" fill="none"/>
+  <line id="c03-clock-h1" data-anim="pen-draw" data-anim-word="53" x1="220" y1="400" x2="220" y2="375" stroke="var(--text)" stroke-width="6"/>
+  <line id="c03-clock-h2" data-anim="pen-draw" data-anim-word="53" x1="220" y1="400" x2="242" y2="400" stroke="var(--text)" stroke-width="6"/>
+
+  <!-- Purple bracket for average speed (placed ABOVE the label) -->
+  <path id="c03-bracket" data-anim="pen-draw" data-anim-word="59" stroke="var(--accent-1)" stroke-width="6" stroke-linecap="round" fill="none"
+        d="M220 635 C340 615 480 615 530 585 C580 615 720 615 840 635"/>
+
+  <!-- Distance Arrow -->
+  <line id="c03-dist-arr" data-anim="pen-draw" data-anim-word="48" x1="180" y1="785" x2="840" y2="785" stroke="var(--text)" stroke-width="6"/>
+  <path id="c03-arr-heads" data-anim="pen-draw" data-anim-word="48" stroke="var(--text)" stroke-width="6" stroke-linecap="round" fill="none"
+        d="M205 770 L180 785 L205 800 M815 770 L840 785 L815 800"/>
+
+  <!-- Toll gates at ends -->
+  <path id="c03-gate1" data-anim="pen-draw" data-anim-word="57" stroke="var(--text)" stroke-width="6" stroke-linecap="round" fill="none"
+        d="M160 850 L160 760 L195 760 L195 850 M195 790 L260 750"/>
+  <path id="c03-gate2" data-anim="pen-draw" data-anim-word="57" stroke="var(--text)" stroke-width="6" stroke-linecap="round" fill="none"
+        d="M740 850 L740 760 L775 760 L775 850 M740 790 L675 750"/>
+
+  <!-- Black night highway silhouette -->
+  <path id="c03-road" data-anim="wash" data-anim-word="44" d="M0 940 Q300 880 600 920 T1080 890 L1080 1450 L0 1450 Z" fill="var(--text)" stroke="none"/>
+  <path id="c03-lane" data-anim="pen-draw" data-anim-word="44" stroke="#FFFFFF" stroke-width="6" stroke-dasharray="24 18" fill="none"
+        d="M0 1150 Q540 1120 1080 1140"/>
+
+  <!-- Red Sports Car on road -->
+  <g id="c03-car" data-sketch="sports_car" data-at="240 910 440" data-anim="pen-draw" data-anim-word="46"></g>
+
+  <!-- Speed Radar on Pole (placed on right) -->
+  <g id="c03-radar" data-sketch="radar_device" data-at="770 700 240" data-anim="pen-draw" data-anim-word="68"></g>
+
+  <!-- HERO FLASH BURST (w71 «بالظبط») -->
+  <circle id="c03-flash-glow" data-anim="scale-pop" data-anim-word="71" cx="890" cy="820" r="130" fill="var(--accent-4)" fill-opacity="0.85" stroke="#FFFFFF" stroke-width="12"/>
+
+  <!-- Polaroid photo popping out of radar -->
+  <rect id="c03-photo-paper" data-anim="scale-pop" data-anim-word="71" x="370" y="1120" width="320" height="180" rx="12" fill="#FFFFFF" stroke="var(--text)" stroke-width="6"/>
+
+  <!-- Arrow pointing from photo to المشتقة -->
+  <path id="c03-arrow-deriv" data-anim="pen-draw" data-anim-word="76" stroke="var(--accent-0)" stroke-width="8" stroke-linecap="round" fill="none"
+        d="M530 1310 L530 1355 M515 1340 L530 1355 L545 1340"/>
+
+  <!-- Exit red string to Scene 4 -->
+  <path id="c03-red-out" data-anim="pen-draw" data-anim-at="32.3" stroke="var(--accent-2)" stroke-width="5" stroke-dasharray="12 8" fill="none"
+        d="M530 1460 L530 1920"/>
+</svg>
+
+<div class="label ar dist-pos" id="c03-dist-lbl" data-anim="pen-write" data-anim-word="48">المسافة</div>
+<div class="label ar time-pos" id="c03-time-lbl" data-anim="pen-write" data-anim-word="53">الزمن</div>
+<div class="gate-label en" id="c03-g1-lbl" style="left:150px; top:715px;" data-anim="pen-write" data-anim-word="57">10:00</div>
+<div class="gate-label en" id="c03-g2-lbl" style="left:730px; top:715px;" data-anim="pen-write" data-anim-word="57">10:20</div>
+
+<div class="avg-label ar" id="c03-avg-lbl" data-anim="pen-write" data-anim-word="57">متوسط السرعة (بين بوابتين)</div>
+<div class="radar-photo-stamp en" id="c03-stamp-speed" data-anim="pen-write" data-anim-word="71">⚡ 120 km/h</div>
+<div class="radar-photo-sub ar" id="c03-stamp-sub" data-anim="pen-write" data-anim-word="71">لحظة محددة بالظبط!</div>
+
+<h1 class="hero-deriv ar" id="c03-deriv-txt" data-anim="pen-write" data-anim-word="76" data-anim-duration="0.7" data-control="text" data-control-label="Derivative Hero">المشتقة</h1>

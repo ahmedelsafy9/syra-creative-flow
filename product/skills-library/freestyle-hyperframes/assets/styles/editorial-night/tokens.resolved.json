@@ -1,0 +1,52 @@
+{
+  "name": "Fear at Work - cinematic editorial (v4)",
+  "vars": {
+    "--bg": "#E9E3D5",
+    "--surface": "#F5F1E8",
+    "--text": "#17232B",
+    "--muted": "#7D8790",
+    "--stroke": "#D3CBB8",
+    "--on-accent": "#17232B",
+    "--accent-0": "#D99B48",
+    "--accent-1": "#B95151",
+    "--accent-2": "#2F4654",
+    "--accent-3": "#51697A",
+    "--accent-4": "#F3D9A6",
+    "--radius-card": "14px",
+    "--radius-pill": "999px",
+    "--stroke-width": "2px",
+    "--shadow": "0 24px 40px -18px rgba(23,35,43,0.45)",
+    "--font-heading": "\"Inter\", \"Alexandria\", sans-serif",
+    "--font-body": "\"Inter\", \"IBM Plex Sans Arabic\", sans-serif",
+    "--font-ar-heading": "\"Alexandria\", \"Inter\", sans-serif",
+    "--font-ar-body": "\"IBM Plex Sans Arabic\", \"Inter\", sans-serif",
+    "--font-mono": "\"JetBrains Mono\", monospace"
+  },
+  "body_font_family": "\"Inter\", \"IBM Plex Sans Arabic\", sans-serif",
+  "concrete_families": [
+    "Alexandria",
+    "IBM Plex Sans Arabic",
+    "Inter",
+    "JetBrains Mono"
+  ],
+  "motion": {
+    "ease": "power3.inOut",
+    "duration": 0.6,
+    "style": "cinematic"
+  },
+  "contrast": {
+    "text_on_bg": 12.51,
+    "text_on_surface": 14.2,
+    "accent_0_on_bg": 1.88,
+    "accent_1_on_bg": 3.77,
+    "accent_2_on_bg": 7.72,
+    "accent_3_on_bg": 4.49,
+    "accent_4_on_bg": 1.07,
+    "on_accent_on_accent_0": 6.66,
+    "on_accent_on_accent_1": 3.32,
+    "on_accent_on_accent_2": 1.62,
+    "on_accent_on_accent_3": 2.78,
+    "on_accent_on_accent_4": 11.65
+  },
+  "font_problems": []
+}

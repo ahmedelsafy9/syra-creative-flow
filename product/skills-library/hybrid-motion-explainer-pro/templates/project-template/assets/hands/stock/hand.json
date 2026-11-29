@@ -1,0 +1,30 @@
+{
+  "name": "stock",
+  "poses": {
+    "draw": {
+      "src": "draw.png",
+      "size": [
+        1024,
+        740
+      ],
+      "tip": [
+        0,
+        202
+      ]
+    }
+  },
+  "scale": 0.8,
+  "rotation": 6,
+  "swing": 0.5,
+  "lean": 3,
+  "shadow": {
+    "color": "rgba(0,0,0,0.24)",
+    "blur": 26,
+    "offset": [
+      16,
+      22
+    ]
+  },
+  "credit": "The user's own stock photo of a hand with a fountain pen (from their hand-whiteboard skill). The licence of the photo is the user's to check.",
+  "above": 369
+}

@@ -1,0 +1,8 @@
+{
+  "python": "<path to a Python 3.10-3.12 with faster-whisper, e.g. the CapRoughCut .venv312>",
+  "chrome": "<optional: chrome.exe path if QA can't find Chrome>",
+  "flow": {
+    "mcp_dir": "<folder of the local flow-mcp checkout, e.g. C:/Users/<you>/flow-mcp>"
+  },
+  "freesound_api_key": "<optional: your own key; a built-in one is used otherwise>"
+}

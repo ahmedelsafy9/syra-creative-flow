@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 320" fill="none"
+     stroke="var(--text, #141414)" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">
+  <!-- Red sports car with motion lines -->
+  <!-- Part: body -->
+  <g data-part="body" stroke="var(--accent-2, #C0261A)" stroke-width="8">
+    <!-- Main outline: hood, roof, trunk with light wash fill -->
+    <path d="M110 220 L130 180 C160 145 220 130 270 130 L360 130 C410 130 450 160 490 185 L535 200 C545 205 550 215 545 225 L110 225 Z" fill="var(--accent-2, #C0261A)" fill-opacity="0.25"/>
+    <!-- Headlight & taillight -->
+    <path d="M530 202 L540 215" stroke="var(--accent-4, #DCEB6A)" stroke-width="7"/>
+    <path d="M115 185 L122 205" stroke="var(--accent-2, #C0261A)" stroke-width="9"/>
+  </g>
+
+  <!-- Part: windows & details -->
+  <g data-part="windows" stroke="var(--text, #141414)" stroke-width="7">
+    <!-- Front and rear windshield / side windows -->
+    <path d="M265 142 L350 142 C380 142 410 160 435 180 L230 180 C240 160 252 148 265 142 Z" fill="var(--surface, #FFFFFF)" fill-opacity="0.6"/>
+    <line x1="340" y1="142" x2="335" y2="180"/>
+    <!-- Door line -->
+    <path d="M280 180 L280 220"/>
+  </g>
+
+  <!-- Part: wheels -->
+  <g data-part="wheels" stroke="var(--text, #141414)" stroke-width="8">
+    <!-- Wheel arches & tires -->
+    <circle cx="200" cy="225" r="38" fill="var(--text, #141414)"/>
+    <circle cx="200" cy="225" r="18" fill="var(--surface, #FFFFFF)"/>
+    <circle cx="460" cy="225" r="38" fill="var(--text, #141414)"/>
+    <circle cx="460" cy="225" r="18" fill="var(--surface, #FFFFFF)"/>
+  </g>
+
+  <!-- Part: motion lines -->
+  <g data-part="speed" stroke="var(--muted, #9A9A96)" stroke-width="6" stroke-dasharray="16 10">
+    <line x1="20" y1="170" x2="100" y2="170"/>
+    <line x1="40" y1="200" x2="110" y2="200"/>
+    <line x1="10" y1="230" x2="80" y2="230"/>
+  </g>
+</svg>

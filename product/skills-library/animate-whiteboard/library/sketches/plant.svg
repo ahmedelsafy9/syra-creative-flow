@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 500" fill="none" stroke="var(--text, #222)" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">
+  <!-- style piece: a labelled diagram. Each part is its own group, so each can start on the word that names it. -->
+  <g data-part="ground">
+    <path d="M30 344 C110 336 160 350 214 342 C270 335 320 348 372 340"/>
+  </g>
+  <g data-part="stem" stroke="var(--accent-1, #2a9d8f)">
+    <path d="M200 344 C196 280 210 220 198 150"/>
+  </g>
+  <g data-part="roots" stroke="var(--accent-0, #e4572e)">
+    <path d="M200 346 C198 384 204 416 196 460"/>
+    <path d="M198 368 C172 382 158 402 136 416"/>
+    <path d="M202 372 C228 386 240 404 266 420"/>
+    <path d="M198 408 C182 420 174 436 160 446"/>
+    <path d="M200 412 C216 424 224 438 238 450"/>
+  </g>
+  <g data-part="leaves" stroke="var(--accent-1, #2a9d8f)">
+    <path d="M202 264 C232 222 286 214 328 228 C304 270 246 286 202 264"/>
+    <path d="M202 264 C240 256 276 244 328 228"/>
+    <path d="M198 222 C166 184 112 178 72 194 C98 234 154 246 198 222"/>
+    <path d="M198 222 C160 216 122 206 72 194"/>
+  </g>
+  <g data-part="flower" stroke="var(--accent-0, #e4572e)">
+    <path d="M198 150 C176 148 164 130 174 112 C156 104 154 80 172 72 C168 52 190 40 204 54 C218 40 240 52 236 72 C254 82 250 106 232 112 C242 130 220 150 198 150"/>
+    <path d="M204 88 C192 88 188 104 200 110 C214 114 222 94 204 88"/>
+  </g>
+</svg>

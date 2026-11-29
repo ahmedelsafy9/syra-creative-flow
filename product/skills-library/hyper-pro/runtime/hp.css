@@ -1,0 +1,15 @@
+/* hp.css: base classes for hyper-pro scenes (shared by every scene) */
+.hp-root { position: absolute; inset: 0; overflow: hidden; }
+.hp-rig, .hp-layer { position: absolute; inset: 0; }
+.hp-layer > svg, svg.hp-full { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; }
+.hp-grain { position: absolute; inset: 0; background: url("grain.png") center / cover; mix-blend-mode: multiply; opacity: .35; pointer-events: none; z-index: 800; }
+.hp-vignette { position: absolute; inset: 0; pointer-events: none; z-index: 790;
+  background: radial-gradient(ellipse at 50% 50%, rgba(0,0,0,0) 55%, rgba(0,0,0,.45) 100%); }
+.hp-ar { direction: rtl; unicode-bidi: isolate; }
+.hp-en { direction: ltr; unicode-bidi: isolate; }
+.hp-line { position: absolute; margin: 0; white-space: nowrap; }
+.hp-hand { image-rendering: auto; }
+/* camera layers need bleed: a layer that moves must be bigger than the frame.
+   <svg class="hp-bleed" viewBox="-288 -162 2496 1404"> keeps 1 unit = 1 px and adds 15% on every side */
+svg.hp-bleed { position: absolute; left: -15%; top: -15%; width: 130%; height: 130%; overflow: visible; }
+.hp-layer.hp-bleed-box { inset: -15%; }

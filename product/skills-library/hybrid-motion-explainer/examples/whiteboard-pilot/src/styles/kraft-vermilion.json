@@ -1,0 +1,39 @@
+{
+  "name": "kraft-vermilion",
+  "origin": "this-video",
+  "description": "Brown kraft paper, espresso ink, vermilion for harm, indigo for the manager, mustard for light; Lalezar poster lettering and Aref Ruqaa handwriting.",
+  "theme": {
+    "bg": "#C9A97C",
+    "palette": {
+      "text": "#2B1D14",
+      "muted": "#7A5E43",
+      "surface": "#EBDBBD",
+      "bg": "#C9A97C",
+      "stroke": "#B08F64",
+      "accent-0": "#C8381F",
+      "accent-1": "#24357A",
+      "accent-2": "#E0A526",
+      "accent-3": "#3F6B4A",
+      "accent-4": "#F3E6CB"
+    },
+    "lineWidth": 6,
+    "wobble": 1.8,
+    "wobbleScale": 110,
+    "drawSpeed": 1300,
+    "writeSpeed": 1000,
+    "paper": "plain",
+    "paperLine": "#B9976A",
+    "strokeFont": "hand",
+    "displayFont": "Lalezar",
+    "arabicFont": "Aref Ruqaa",
+    "hand": "stock"
+  },
+  "direction": {
+    "surface": "kraft wrapping paper with its fibre showing (paper texture, multiply)",
+    "line": "espresso-brown marker, 6 px, slightly loose",
+    "colour": "vermilion = harm and fear; indigo = the manager and his decisions; bottle green = growth; mustard only as a highlight",
+    "typography": "Lalezar for the words that hit (titles, the key noun); Aref Ruqaa for labels, as if written in the margin",
+    "texture": "paper fibre + light grain; no gradients, no glow: everything looks put down by a marker or a brush",
+    "stock": "Open Peeps characters and Tabler icons drawn as line art; Fluent Emoji pictures traced by the pen, then painted in, in their own colours"
+  }
+}

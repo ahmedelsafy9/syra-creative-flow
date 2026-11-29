@@ -1,0 +1,59 @@
+<style>
+  .cam { position:absolute; left:0; top:0; width:1920px; height:1080px; transform-origin:960px 560px; }
+  .ttl { position:absolute; left:360px; width:1200px; top:52px; margin:0; text-align:center; font-family:var(--font-ar-heading); font-size:66px; font-weight:700; color:var(--text); }
+  .num { position:absolute; right:100px; top:56px; margin:0; font-family:var(--font-heading); font-size:50px; font-weight:700; color:var(--accent-0); }
+  .chip { position:absolute; margin:0; padding:8px 24px; border-radius:999px; font-family:var(--font-ar-body); font-size:34px; font-weight:600;
+          white-space:nowrap; background:var(--text); color:var(--surface); box-shadow:0 12px 26px -14px rgba(23,35,43,0.6); }
+  .chip.a { background:var(--accent-0); color:var(--text); }
+  .chip.r { background:var(--accent-1); color:var(--surface); }
+  .chip.l { background:var(--surface); color:var(--text); }
+</style>
+
+<!-- a three-panel comic strip, read right to left -->
+<div class="cam" id="c09-cam" data-anim="morph-to" data-anim-word="215" data-anim-duration="16" data-anim-props='{"scale":1.04}'>
+  <svg class="board">
+    <rect x="-100" y="-100" width="2120" height="1280" fill="var(--surface)"/>
+    <!-- panel frames and their colours -->
+    <rect id="c09-fill1" data-anim="fade-in" data-anim-word="219" x="1290" y="220" width="540" height="700" fill="var(--accent-2)" stroke="none"/>
+    <rect id="c09-fill2" data-anim="fade-in" data-anim-word="231" x="690" y="220" width="540" height="700" fill="var(--bg)" stroke="none"/>
+    <rect id="c09-fill3" data-anim="fade-in" data-anim-word="238" x="90" y="220" width="540" height="700" fill="var(--accent-3)" stroke="none"/>
+    <path id="c09-p1" data-anim="pen-draw" data-anim-word="219" data-anim-duration="0.6" stroke="var(--text)" stroke-width="10" fill="none" d="M1290 220 L1830 220 L1830 920 L1290 920 Z"/>
+    <path id="c09-p2" data-anim="pen-draw" data-anim-word="231" data-anim-duration="0.5" stroke="var(--text)" stroke-width="10" fill="none" d="M690 220 L1230 220 L1230 920 L690 920 Z"/>
+    <path id="c09-p3" data-anim="pen-draw" data-anim-word="238" data-anim-duration="0.35" stroke="var(--text)" stroke-width="10" fill="none" d="M90 220 L630 220 L630 920 L90 920 Z"/>
+
+    <!-- PANEL 1: the closed door, the presence leaking out under it -->
+    <rect id="c09-glass" data-anim="fade-in" data-anim-word="224" x="1464" y="364" width="192" height="150" fill="var(--accent-3)" stroke="none"/>
+    <path id="c09-sil" data-anim="fade-in" data-anim-word="224" data-anim-duration="1" fill="var(--text)" stroke="none" style="filter:blur(4px)"
+          d="M1530 514 C1530 460 1544 444 1560 444 C1576 444 1590 460 1590 514 Z M1546 428 C1546 408 1574 408 1574 428 C1574 446 1546 446 1546 428 Z"/>
+    <g id="c09-door" data-anim="pen-draw" data-anim-word="221" data-anim-duration="0.7" stroke="var(--surface)" stroke-width="7" fill="none"><path d="M1440 840 L1440 340 L1680 340 L1680 840"/><path d="M1460 360 L1660 360 L1660 518 L1460 518 Z"/><path d="M1460 548 L1660 548 L1660 820 L1460 820 Z"/></g>
+    <path id="c09-leak" data-anim="fade-in" data-anim-word="226" data-anim-duration="1.4" fill="var(--text)" fill-opacity="0.85" stroke="none" style="filter:blur(12px)"
+          d="M1440 830 C1400 860 1340 880 1300 900 L1820 900 C1780 880 1720 860 1680 830 Z"/>
+    <g id="c09-lock" data-anim="pen-draw" data-anim-word="229" data-anim-duration="0.3" stroke="var(--accent-1)" stroke-width="7" fill="var(--surface)"><path d="M1606 650 C1606 616 1650 616 1650 650"/><path d="M1592 650 L1664 650 L1664 704 L1592 704 Z"/><path d="M1628 668 L1628 688"/></g>
+
+    <!-- PANEL 2: a new idea, smashed -->
+    <ellipse id="c09-sh2" data-anim="fade-in" data-anim-word="233" cx="830" cy="858" rx="90" ry="12" fill="var(--text)" fill-opacity="0.3" style="filter:blur(6px)"/>
+    <g id="c09-sara" data-sketch="p_sara" data-at="770 440 120" data-anim="pen-draw" data-anim-word="233" data-anim-duration="0.6"></g>
+    <g id="c09-idea-w" data-anim="fade-out" data-anim-word="235" data-anim-duration="0.4">
+      <circle id="c09-glow" data-anim="fade-in" data-anim-word="234" cx="1010" cy="360" r="110" fill="var(--accent-4)" stroke="none" style="filter:blur(16px)"/>
+      <g id="c09-bulb" data-anim="pen-draw" data-anim-word="234" data-anim-duration="0.35" stroke="var(--text)" stroke-width="6" fill="var(--accent-0)"><path d="M980 430 C980 400 950 390 950 350 C950 314 976 290 1010 290 C1044 290 1070 314 1070 350 C1070 390 1040 400 1040 430 Z"/><path d="M986 446 L1034 446"/><path d="M992 462 L1028 462"/></g>
+    </g>
+    <g id="c09-shards" data-anim="pen-draw" data-anim-word="235" data-anim-duration="0.3" stroke="var(--accent-1)" stroke-width="7" fill="none"><path d="M960 330 L930 300"/><path d="M1010 300 L1010 260"/><path d="M1060 330 L1090 300"/><path d="M950 400 L910 410"/><path d="M1070 400 L1110 410"/><path d="M1000 440 L990 480"/><path d="M1030 440 L1050 470"/></g>
+
+    <!-- PANEL 3: the line between them, cut -->
+    <ellipse id="c09-sh3a" data-anim="fade-in" data-anim-word="239" cx="190" cy="858" rx="70" ry="10" fill="var(--text)" fill-opacity="0.35" style="filter:blur(6px)"/>
+    <g id="c09-omar" data-sketch="p_omar" data-at="140 520 100" data-anim="pen-draw" data-anim-word="239" data-anim-duration="0.5"></g>
+    <ellipse id="c09-sh3b" data-anim="fade-in" data-anim-word="241" cx="520" cy="858" rx="70" ry="10" fill="var(--text)" fill-opacity="0.35" style="filter:blur(6px)"/>
+    <g id="c09-boss" data-sketch="p_manager" data-at="470 530 100" data-anim="pen-draw" data-anim-word="241" data-anim-duration="0.5"></g>
+    <g id="c09-cans" data-anim="pen-draw" data-anim-word="243" data-anim-duration="0.4" stroke="var(--text)" stroke-width="5" fill="var(--surface)"><path d="M216 556 L246 548 L252 580 L222 588 Z"/><path d="M494 558 L464 550 L458 582 L488 590 Z"/><path d="M252 564 C300 600 330 610 350 600"/><path d="M458 566 C410 600 380 610 360 600"/></g>
+    <g id="c09-cut" data-anim="pen-draw" data-anim-word="244" data-anim-duration="0.25" stroke="var(--accent-1)" stroke-width="8" fill="none"><path d="M330 570 L380 630"/><path d="M380 570 L330 630"/></g>
+    <g id="c09-q" data-anim="pen-draw" data-anim-word="247" data-anim-duration="0.3" stroke="var(--accent-0)" stroke-width="8" fill="none"><path d="M170 440 C170 418 206 418 206 440 C206 458 188 460 188 478"/><path d="M188 494 L188 496"/></g>
+  </svg>
+  <p class="chip l" id="c09-c-vague" data-anim="scale-pop" data-anim-word="224" style="left:1340px; top:250px;">السلوك الغامض</p>
+  <p class="chip a" id="c09-c-door" data-anim="scale-pop" data-anim-word="230" style="left:1360px; top:850px;">سياسة الباب المغلق</p>
+  <p class="chip r" id="c09-c-reject" data-anim="scale-pop" data-anim-word="234" style="left:730px; top:250px;">رفض أي فكرة جديدة</p>
+  <p class="chip" id="c09-c-down" data-anim="scale-pop" data-anim-word="236" style="left:820px; top:850px;">وإحباط أصحابها</p>
+  <p class="chip l" id="c09-c-comm" data-anim="scale-pop" data-anim-word="240" style="left:150px; top:250px;">مفيش تواصل مستمر</p>
+  <p class="chip a" id="c09-c-plan" data-anim="scale-pop" data-anim-word="247" style="left:160px; top:850px;">بتخطط لإيه؟</p>
+</div>
+<p class="num" id="c09-num" data-anim="blur-in" data-anim-word="215">09</p>
+<h1 class="ttl ar" id="c09-ttl" data-anim="pen-write" data-anim-word="215" data-control="text" data-control-label="Title">سلوكيات بتسبب الخوف</h1>

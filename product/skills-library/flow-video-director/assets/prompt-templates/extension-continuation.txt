@@ -1,0 +1,14 @@
+Continuation prompt for Scene Builder "Extend" (prompt box: "What happens next?").
+Only what happens next. The model continues from the last frames of the clip being extended.
+
+---
+[He/She/They] continue[s] from the same pose without a reset and say[s], in [language]: "[exact words of the next audio segment]"
+
+[Next action and gesture, tied to the words. Where the hands end.]
+
+Same person, same [garment and colour], same room, same logo on the wall, same lighting. The camera stays static at the same framing.
+
+Avoid: a new pose at the start, clothing or face changes, camera movement, new objects, on-screen text.
+---
+
+Length: set "Extend Length" to the whole second at or above the audio segment ([N] s). Extend took 3 to 10 s on 2026-11-15; a longer segment needs two extensions or a new clip.

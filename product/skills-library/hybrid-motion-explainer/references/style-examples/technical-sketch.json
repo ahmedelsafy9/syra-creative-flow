@@ -1,0 +1,35 @@
+{
+  "name": "technical-sketch",
+  "extends": "technical",
+  "description": "Engineering sketch: pencil construction lines first, then ink; cross-hatched sections, dimension arrows.",
+  "theme": {
+    "lineWidth": 3.8,
+    "wobble": 0.5,
+    "strokeFont": "tech",
+    "drawSpeed": 1300
+  },
+  "direction": {
+    "use_for": [
+      "physics",
+      "engineering",
+      "mechanisms",
+      "exploded views",
+      "geometry"
+    ],
+    "line": "ruler-straight ink over light pencil construction (data-guide)",
+    "shading": "cross-hatching (data-hatch=\"45 10 cross\") on cut sections only",
+    "texture": "grid paper",
+    "complexity": "medium-high: show how it works, not what it looks like from far away",
+    "typography": "tech stroke font, capitals, dimension labels",
+    "handwriting": "equations in the tech font, written by the pen",
+    "animation": "guides, then outline, then sections, then arrows and labels",
+    "composition": "one large diagram, generous margins, arrows read left to right (right to left for Arabic)",
+    "asset_kinds": [
+      "icon",
+      "object"
+    ],
+    "asset_styles": [
+      "line"
+    ]
+  }
+}

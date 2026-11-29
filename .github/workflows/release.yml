@@ -66,6 +66,7 @@ jobs:
         working-directory: product/desktop
         run: |
           node scripts/bundle.mjs
+          node scripts/vendor.mjs
           npx electron-builder --win --config electron-builder.yml --publish never
 
       # Upload all three files to a draft in one go, check them, then publish it: the moment installed apps see it.

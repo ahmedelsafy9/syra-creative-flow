@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 640" fill="none"
+     stroke="var(--text, #17232B)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+  <!-- the manager: editorial proportions, long navy suit, muted-red tie, moustache -->
+  <g data-part="head">
+    <path d="M76 64 C74 40 86 30 100 30 C116 30 126 40 124 64 C122 86 112 98 100 98 C88 98 78 86 76 64 Z" fill="var(--surface, #F5F1E8)"/>
+    <path d="M73 60 C68 32 88 16 106 19 C124 22 134 38 127 60 C121 44 109 39 96 41 C85 43 77 50 73 60 Z" fill="var(--text, #17232B)"/>
+    <path d="M124 62 C131 60 131 74 123 76"/>
+    <path d="M87 58 L95 57 M106 57 L114 58"/>
+    <path d="M91 66 L93 66 M108 66 L110 66" stroke-width="5"/>
+    <path d="M91 81 C97 77 104 77 110 81 C104 84 97 84 91 81 Z" fill="var(--text, #17232B)"/>
+    <path d="M92 96 L92 110 M108 96 L108 110"/>
+  </g>
+  <g data-part="body">
+    <path d="M58 128 C70 110 130 110 142 128 C152 192 154 262 150 334 L50 334 C46 262 48 192 58 128 Z" fill="var(--text, #17232B)"/>
+    <path d="M86 112 L100 152 L114 112 C108 109 92 109 86 112 Z" fill="var(--surface, #F5F1E8)"/>
+    <path d="M100 120 L95 131 L100 180 L105 131 Z" fill="var(--accent-1, #B95151)" stroke="var(--accent-1, #B95151)"/>
+    <path d="M118 140 C130 200 132 270 128 330" stroke="var(--accent-2, #2F4654)" stroke-width="6"/>
+    <path d="M60 134 C46 192 44 244 50 302" stroke="var(--accent-2, #2F4654)"/>
+    <path d="M140 134 C154 192 156 244 150 302" stroke="var(--accent-2, #2F4654)"/>
+    <path d="M50 302 C42 306 44 322 54 320 C61 318 60 304 50 302 Z" fill="var(--surface, #F5F1E8)"/>
+    <path d="M150 302 C158 306 156 322 146 320 C139 318 140 304 150 302 Z" fill="var(--surface, #F5F1E8)"/>
+    <path d="M54 334 L58 600 L95 600 L99 352 L101 352 L105 600 L142 600 L146 334 Z" fill="var(--accent-2, #2F4654)"/>
+    <path d="M58 602 C46 608 48 622 64 622 L95 622 L95 602 Z" fill="var(--text, #17232B)"/>
+    <path d="M105 602 L105 622 L136 622 C152 622 154 608 142 602 Z" fill="var(--text, #17232B)"/>
+  </g>
+</svg>

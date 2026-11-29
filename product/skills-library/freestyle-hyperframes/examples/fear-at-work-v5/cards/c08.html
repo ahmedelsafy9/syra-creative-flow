@@ -1,0 +1,53 @@
+<style>
+  .cam { position:absolute; left:0; top:0; width:1920px; height:1080px; transform-origin:960px 240px; }
+  .chap { position:absolute; right:100px; top:36px; margin:0; text-align:right; font-family:var(--font-ar-heading); font-size:50px; font-weight:700; color:var(--surface); }
+  .chap b { color:var(--accent-0); font-family:var(--font-heading); font-weight:700; margin-left:18px; }
+  .chip { position:absolute; margin:0; padding:8px 26px; border-radius:999px; font-family:var(--font-ar-body); font-size:38px; font-weight:600;
+          white-space:nowrap; background:var(--text); color:var(--surface); box-shadow:0 12px 26px -14px rgba(0,0,0,0.6); }
+  .chip.a { background:var(--accent-0); color:var(--text); }
+  .giant { position:absolute; left:160px; width:1600px; top:70px; margin:0; text-align:center; line-height:1.2;
+           font-family:var(--font-ar-heading); font-size:250px; font-weight:700; color:var(--accent-0); }
+  .why { position:absolute; left:110px; width:560px; top:880px; margin:0; text-align:center; font-family:var(--font-ar-heading); font-size:84px; font-weight:700; color:var(--accent-1); }
+</style>
+
+<!-- the turn: in the dark, the manager raises a torch, and a giant slogan burns away the shadow -->
+<div class="cam" id="c08-cam" data-anim="morph-to" data-anim-word="208" data-anim-duration="2.4" data-anim-props='{"scale":1.08}'>
+  <svg class="board">
+    <defs>
+      <linearGradient id="c08-bgg" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="var(--text)"/><stop offset="1" stop-color="var(--accent-2)"/>
+      </linearGradient>
+      <radialGradient id="c08-burstg" cx="50%" cy="50%" r="50%">
+        <stop offset="0" stop-color="var(--accent-4)" stop-opacity="0.95"/><stop offset="0.45" stop-color="var(--accent-0)" stop-opacity="0.45"/><stop offset="1" stop-color="var(--accent-0)" stop-opacity="0"/>
+      </radialGradient>
+    </defs>
+    <rect x="-100" y="-100" width="2120" height="1280" fill="url(#c08-bgg)"/>
+    <rect x="-100" y="984" width="2120" height="200" fill="var(--text)"/>
+    <!-- shadow everywhere -->
+    <g id="c08-smoke" data-anim="morph-to" data-anim-word="203" data-anim-duration="2.6" data-anim-props='{"opacity":0.15,"scale":1.4,"svgOrigin":"1000 420"}'>
+      <path d="M-100 0 L2020 0 L2020 520 C1700 600 1400 460 1100 560 C800 660 400 480 -100 600 Z" fill="var(--text)" fill-opacity="0.75" style="filter:blur(34px)"/>
+      <path d="M1500 980 C1520 820 1640 700 1800 720 L2020 760 L2020 990 Z M-100 990 L-100 760 C60 720 200 800 260 980 Z" fill="var(--text)" fill-opacity="0.7" style="filter:blur(24px)"/>
+    </g>
+    <!-- the light of the slogan -->
+    <ellipse id="c08-burst" data-anim="fade-in" data-anim-word="202" data-anim-duration="1.8" cx="1000" cy="300" rx="1100" ry="700" fill="url(#c08-burstg)" stroke="none"/>
+    <rect id="c08-floorlit" data-anim="fade-in" data-anim-word="203" data-anim-duration="1.6" x="-100" y="984" width="2120" height="200" fill="var(--accent-0)" fill-opacity="0.3" stroke="none"/>
+    <!-- the manager turns around -->
+    <ellipse cx="900" cy="988" rx="150" ry="16" fill="var(--text)" fill-opacity="0.6" style="filter:blur(8px)"/>
+    <g id="c08-man" data-sketch="p_manager" data-at="820 470 160" data-anim="pen-draw" data-anim-word="194" data-anim-duration="1.0"></g>
+    <g id="c08-turn" data-anim="pen-draw" data-anim-word="197" data-anim-duration="0.35" stroke="var(--accent-0)" stroke-width="8" fill="none"><path d="M820 470 C780 420 830 370 900 370 C970 370 1010 420 990 470"/><path d="M966 452 L992 476 L1012 446"/></g>
+    <!-- and raises a torch -->
+    <path id="c08-arm" data-anim="pen-draw" data-anim-word="201" data-anim-duration="0.3" stroke="var(--text)" stroke-width="16" fill="none" d="M932 580 C970 540 1000 500 1012 460"/>
+    <path id="c08-flame" data-anim="fade-in" data-anim-word="201" data-anim-duration="0.6" fill="var(--accent-0)" stroke="var(--accent-4)" stroke-width="5" style="filter:blur(1px)"
+          d="M1012 452 C990 420 1000 390 1020 370 C1024 392 1040 400 1040 420 C1044 440 1030 452 1012 452 Z"/>
+    <!-- his team, lit by it -->
+    <ellipse cx="1500" cy="988" rx="190" ry="14" fill="var(--text)" fill-opacity="0.5" style="filter:blur(8px)"/>
+    <g id="c08-sara" data-sketch="p_sara" data-at="1360 660 110" data-anim="pen-draw" data-anim-word="204" data-anim-duration="0.6"></g>
+    <g id="c08-karim" data-sketch="p_karim" data-at="1540 652 112" data-anim="pen-draw" data-anim-follow data-anim-duration="0.6"></g>
+  </svg>
+  <p class="chip a" id="c08-c-fix" data-anim="scale-pop" data-anim-word="196" style="left:300px; top:520px;">يعدل سلوكه فوراً</p>
+  <p class="chip" id="c08-c-save" data-anim="scale-pop" data-anim-word="199" style="left:360px; top:600px;">لإنقاذ الوضع</p>
+  <p class="chip a" id="c08-c-slogan" data-anim="scale-pop" data-anim-word="202" style="left:1180px; top:540px;">شعار مهم جداً</p>
+  <h1 class="giant ar" id="c08-giant" data-anim="pen-write" data-anim-word="208" data-anim-duration="0.8" data-control="text" data-control-label="Slogan">لا تخف</h1>
+</div>
+<p class="why ar" id="c08-why" data-anim="pen-write" data-anim-word="210" data-control="text" data-control-label="Why">ليه بقى؟</p>
+<p class="chap ar" id="c08-chap" data-anim="blur-in" data-anim-word="194"><b>08</b>الحل</p>

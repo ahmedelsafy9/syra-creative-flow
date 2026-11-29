@@ -1,0 +1,29 @@
+{
+  "note": "Stock assets used in this project, with their licences. Created by assets.mjs use.",
+  "assets": [
+    {
+      "file": "src/sketches/sun.svg",
+      "asset_id": "tabler-sun",
+      "name": "sun (line icon)",
+      "source": "Tabler Icons 3.52.0 (@tabler/icons)",
+      "source_url": "https://github.com/tabler/tabler-icons",
+      "license": "MIT",
+      "license_url": "https://github.com/tabler/tabler-icons/blob/main/LICENSE",
+      "attribution": "Tabler Icons, Copyright (c) 2020-2026 Paweł Kuna, MIT License",
+      "attribution_required": true,
+      "technique": "centre-line"
+    },
+    {
+      "file": "src/sketches/peep.svg",
+      "asset_id": "peep-awe-long",
+      "name": "Amazed person (long curly hair)",
+      "source": "Open Peeps by Pablo Stanley (via the DiceBear open-peeps style definition, @dicebear/styles 10.6.0)",
+      "source_url": "https://www.openpeeps.com/",
+      "license": "CC0 1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "attribution": "Open Peeps by Pablo Stanley (CC0 1.0)",
+      "attribution_required": false,
+      "technique": "contour-trace"
+    }
+  ]
+}

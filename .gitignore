@@ -1,5 +1,5 @@
 # Read-only extracts and source archives (large, not ours to version)
-references/
+/references/
 *.zip
 backups/
 
@@ -14,3 +14,4 @@ release/
 .env.*
 .claude/settings.local.json
 mcp-token
+

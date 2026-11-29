@@ -1,0 +1,34 @@
+<template>
+  <style>
+    /* every selector starts with #{{ID}}- or .{{ID}}- : all scenes share one document when previewed */
+    .{{ID}}-surface { position: absolute; inset: -20%; background: var(--bg); }
+  </style>
+  <div id="root" class="hp-root" data-composition-id="{{ID}}" data-width="{{W}}" data-height="{{H}}">
+    <!-- the drawing surface is the only thing allowed to be there before the pen: data-hp-static -->
+    <div class="hp-rig" id="{{ID}}-rig">
+      <div class="hp-layer" data-depth="1">
+        <div class="{{ID}}-surface" data-hp-static></div>
+        <svg class="hp-bleed" viewBox="-288 -162 2496 1404">
+          <!-- line art: stroke it (fill optional); the pen draws every stroke, outlines fill-only shapes, then floods colour -->
+          <g id="{{ID}}-art"></g>
+        </svg>
+        <!-- text: written by the pen, multi-line allowed -->
+        <p class="hp-ar" id="{{ID}}-title" style="position:absolute; left:200px; top:120px; margin:0;"></p>
+        <!-- stock image / stock SVG file / video: hatched in by the pen -->
+        <!-- <img id="{{ID}}-photo" src="assets/xyz.webp" style="position:absolute; left:..; top:..; width:..px"> -->
+      </div>
+    </div>
+    <div class="hp-grain" data-layout-ignore data-hp-static></div>
+  </div>
+  <script>
+    (function () {
+      var S = HP.scene("{{ID}}");
+      // S.camera("#{{ID}}-rig", [{ t: 0, z: 1.15 }, { t: S.w(5), z: 1, ease: "power2.inOut" }]);
+      // S.draw("#{{ID}}-art", S.w(3), 1.4);                 // vector art (own or stock inline SVG)
+      // S.write("#{{ID}}-title", S.w(7), 0.8);              // a text block
+      // S.say("#{{ID}}-line", [S.w(9), S.w(10), S.w(11)]);   // word by word on the voice
+      // S.sketch("#{{ID}}-photo", S.w(12), 1.6);            // raster / stock / video hatched in by the pen
+      S.done();                                              // schedules the pen, audits that nothing appears without it
+    })();
+  </script>
+</template>

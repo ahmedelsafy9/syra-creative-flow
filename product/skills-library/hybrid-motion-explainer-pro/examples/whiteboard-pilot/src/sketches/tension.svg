@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 300" fill="none" stroke="var(--accent-0)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M20 60 L60 20 L95 62 L130 22 L165 64"/>
+  <path d="M735 64 L770 22 L805 62 L840 20 L880 60"/>
+  <path d="M40 250 L80 210 L115 252 L150 212"/>
+  <path d="M750 212 L785 252 L820 210 L860 250"/>
+  <path d="M450 290 L450 262" stroke="var(--text)"/><path d="M420 284 L432 258" stroke="var(--text)"/><path d="M480 284 L468 258" stroke="var(--text)"/>
+</svg>

@@ -1,0 +1,79 @@
+{
+  "scene_id": "w3_source",
+  "theme": "kraft-vermilion",
+  "composition": "Read right to left: the manager (right) with his negative practices (a card above), an indigo arrow to the frightened team (left).",
+  "family": "line-drawing",
+  "keyframe": 15.5,
+  "layers": [
+    {
+      "id": "natural",
+      "type": "handwrite",
+      "text": "نتاج طبيعي",
+      "x": 1520,
+      "y": 190,
+      "size": 70,
+      "font": "Aref Ruqaa",
+      "fontWeight": 700,
+      "color": "var(--accent-1)",
+      "align": "center",
+      "dir": "rtl"
+    },
+    {
+      "id": "card",
+      "type": "rect",
+      "x": 1170,
+      "y": 250,
+      "width": 560,
+      "height": 150,
+      "fill": "var(--accent-4)",
+      "radius": 14,
+      "stroke": "var(--text)",
+      "lineWidth": 4
+    },
+    {
+      "id": "practices",
+      "type": "handwrite",
+      "text": "ممارسات سلبية",
+      "x": 1450,
+      "y": 355,
+      "size": 84,
+      "font": "Lalezar",
+      "fontWeight": 400,
+      "color": "var(--accent-0)",
+      "align": "center",
+      "dir": "rtl"
+    },
+    {
+      "id": "boss",
+      "type": "sketch",
+      "svg": "cast/boss_serious.svg",
+      "x": 1330,
+      "y": 450,
+      "width": 280
+    },
+    {
+      "id": "arrow",
+      "type": "sketch",
+      "svg": "curve_arrow.svg",
+      "x": 790,
+      "y": 580,
+      "width": 460
+    },
+    {
+      "id": "nour",
+      "type": "sketch",
+      "svg": "cast/nour_fear.svg",
+      "x": 520,
+      "y": 530,
+      "width": 200
+    },
+    {
+      "id": "karim",
+      "type": "sketch",
+      "svg": "cast/karim_fear.svg",
+      "x": 280,
+      "y": 545,
+      "width": 200
+    }
+  ]
+}

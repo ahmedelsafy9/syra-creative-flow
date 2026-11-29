@@ -1,0 +1,47 @@
+<style>
+  .cam { position:absolute; left:0; top:0; width:1920px; height:1080px; transform-origin:980px 120px; }
+  .chap { position:absolute; right:100px; top:36px; margin:0; text-align:right; font-family:var(--font-ar-heading); font-size:56px; font-weight:700; color:var(--text); }
+  .chip { position:absolute; margin:0; padding:8px 26px; border-radius:999px; font-family:var(--font-ar-body); font-size:38px; font-weight:600;
+          white-space:nowrap; background:var(--text); color:var(--surface); box-shadow:0 12px 26px -14px rgba(23,35,43,0.6); }
+  .chip.a { background:var(--accent-0); color:var(--text); }
+  .chip.r { background:var(--accent-1); color:var(--surface); }
+  .chip.l { background:var(--surface); color:var(--text); }
+  .deep { position:absolute; left:660px; width:600px; top:440px; margin:0; text-align:center; font-family:var(--font-ar-heading); font-size:62px; font-weight:700; color:var(--surface); }
+</style>
+
+<!-- an iceberg: the camera starts on the small tip, then pulls back to show what lies under the water -->
+<div class="cam" style="transform:scale(1.4)"><div class="cam" id="c04-cam" data-anim="morph-to" data-anim-word="81" data-anim-duration="2" data-anim-props='{"scale":0.7143}'>
+  <svg class="board">
+    <defs>
+      <linearGradient id="c04-skyg" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="var(--surface)"/><stop offset="1" stop-color="var(--bg)"/>
+      </linearGradient>
+      <linearGradient id="c04-seag" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="var(--accent-3)"/><stop offset="1" stop-color="var(--text)"/>
+      </linearGradient>
+    </defs>
+    <rect x="-200" y="-200" width="2320" height="622" fill="url(#c04-skyg)"/>
+    <rect x="-200" y="420" width="2320" height="800" fill="url(#c04-seag)"/>
+    <path d="M-200 420 C200 410 600 430 960 420 C1320 410 1700 430 2120 420" stroke="var(--surface)" stroke-width="5" fill="none"/>
+    <!-- the tip: the manager's own fear of change -->
+    <path id="c04-tip" data-anim="pen-draw" data-anim-word="72" data-anim-duration="0.5" stroke="var(--text)" stroke-width="6" fill="var(--surface)"
+          d="M800 420 L860 300 L920 330 L980 230 L1040 300 L1100 280 L1160 420"/>
+    <g id="c04-man" data-sketch="p_manager" data-at="950 45 60" data-anim="pen-draw" data-anim-word="73" data-anim-duration="0.6"></g>
+    <path id="c04-strike" data-anim="pen-draw" data-anim-word="80" data-anim-duration="0.3" stroke="var(--accent-1)" stroke-width="10" fill="none" d="M760 150 L1440 400"/>
+    <!-- below the water: the employees' fear -->
+    <path id="c04-mass" data-anim="pen-draw" data-anim-word="82" data-anim-duration="0.8" stroke="var(--surface)" stroke-width="6" fill="var(--accent-3)"
+          d="M800 424 C700 520 560 640 520 800 C480 960 640 1060 960 1060 C1280 1060 1440 960 1400 800 C1360 640 1220 520 1160 424"/>
+    <path d="M560 1060 C700 1100 1220 1100 1360 1060" stroke="none" fill="var(--text)" fill-opacity="0.5" style="filter:blur(20px)"/>
+    <g id="c04-i-you" data-anim="pen-draw" data-anim-word="86" data-anim-duration="0.35" stroke="var(--surface)" stroke-width="5" fill="var(--text)"><path d="M700 640 C700 590 716 576 736 576 C756 576 772 590 772 640 Z"/><path d="M720 560 C720 540 752 540 752 560 C752 580 720 580 720 560 Z"/></g>
+    <g id="c04-i-office" data-anim="pen-draw" data-anim-word="88" data-anim-duration="0.35" stroke="var(--surface)" stroke-width="5" fill="none"><path d="M700 800 L700 700 L780 700 L780 800 Z"/><path d="M716 720 L732 720"/><path d="M748 720 L764 720"/><path d="M716 744 L732 744"/><path d="M748 744 L764 744"/><path d="M730 800 L730 776 L750 776 L750 800"/></g>
+    <g id="c04-i-time" data-anim="pen-draw" data-anim-word="90" data-anim-duration="0.35" stroke="var(--accent-0)" stroke-width="6" fill="none"><path d="M904 860 L1016 860"/><path d="M904 1000 L1016 1000"/><path d="M916 860 C916 910 1004 910 1004 930 C1004 950 916 950 916 1000"/><path d="M1004 860 C1004 910 916 910 916 930 C916 950 1004 950 1004 1000"/></g>
+  </svg>
+  <p class="chip" id="c04-c-not" data-anim="scale-pop" data-anim-word="72" style="left:520px; top:180px;">مش خوفك كمدير</p>
+  <p class="chip a" id="c04-c-dev" data-anim="scale-pop" data-anim-word="77" style="left:1190px; top:240px;">التطوير</p>
+  <p class="chip a" id="c04-c-chg" data-anim="scale-pop" data-anim-word="79" style="left:1190px; top:320px;">التغيير</p>
+  <p class="deep ar" id="c04-deep" data-anim="pen-write" data-anim-word="83" data-control="text" data-control-label="Employees fear">خوف الموظفين</p>
+  <p class="chip l" id="c04-c-you" data-anim="scale-pop" data-anim-word="86" style="left:800px; top:582px;">منك</p>
+  <p class="chip l" id="c04-c-place" data-anim="scale-pop" data-anim-word="89" style="left:800px; top:722px;">ومن بيئة العمل</p>
+  <p class="chip a" id="c04-c-future" data-anim="scale-pop" data-anim-word="92" style="left:1040px; top:900px;">وعلى مستقبلهم</p>
+</div></div>
+<p class="chap ar" id="c04-chap" data-anim="pen-write" data-anim-word="68" data-control="text" data-control-label="Title">المقصود بالخوف</p>

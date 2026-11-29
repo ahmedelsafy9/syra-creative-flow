@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 330 570" fill="none"
+     stroke="var(--text, #141414)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+  <!-- the same student, now confident: smiling, one arm raised -->
+  <g data-part="head">
+    <path d="M120 150 C112 100 140 66 182 70 C226 74 246 110 240 152 C236 196 210 226 178 226 C146 226 126 196 120 150 Z" fill="var(--surface, #fff)"/>
+    <path d="M114 136 C104 84 148 42 198 50 C240 56 262 98 248 140 C236 112 210 100 184 104 C160 108 134 110 114 136 Z" fill="var(--text, #141414)" fill-opacity="0.92"/>
+    <path d="M241 146 C258 142 262 168 242 174"/>
+    <path d="M154 150 C158 142 168 142 172 150"/>
+    <path d="M196 148 C200 140 210 140 214 148"/>
+    <path d="M160 184 C170 204 198 206 210 184" fill="var(--surface, #fff)"/>
+  </g>
+  <g data-part="body">
+    <path d="M118 262 C140 244 222 244 244 262 C266 302 270 380 262 444 L100 444 C92 380 96 302 118 262 Z" fill="var(--accent-1, #7B2D8E)" fill-opacity="0.88"/>
+    <path d="M150 250 L181 280 L212 250" stroke="var(--surface, #fff)"/>
+    <path d="M244 270 C276 240 292 200 300 150"/>
+    <circle cx="302" cy="134" r="16" fill="var(--surface, #fff)"/>
+    <path d="M120 276 C98 320 96 370 110 410"/>
+    <path d="M116 444 C112 486 110 516 108 546 L152 546 C156 514 166 484 180 464 C194 484 206 514 210 546 L254 546 C252 514 250 484 246 444 Z" fill="var(--text, #141414)" fill-opacity="0.85"/>
+    <path d="M100 548 C90 556 94 566 110 566 L158 566"/>
+    <path d="M204 566 L252 566 C266 566 266 554 252 548"/>
+  </g>
+</svg>

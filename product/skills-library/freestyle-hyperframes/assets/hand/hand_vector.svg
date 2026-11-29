@@ -1,0 +1,98 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="-140 -20 700 1120" width="700" height="1120">
+<!-- Hand-with-marker stock for animate-whiteboard. The marker tip is at (0,0); the pen points straight up
+     and the hand hangs below/right. The builder rotates the whole group (board.pen_rotate) and scales it. -->
+<g id="wbh">
+<defs>
+  <linearGradient id="wbh-skin" gradientUnits="userSpaceOnUse" x1="-80" y1="80" x2="420" y2="1000">
+    <stop offset="0" stop-color="#F8D9C2"/><stop offset="0.55" stop-color="#EDBB9C"/><stop offset="1" stop-color="#D99A78"/>
+  </linearGradient>
+  <linearGradient id="wbh-skin2" x1="0" y1="0" x2="1" y2="0">
+    <stop offset="0" stop-color="#E9AE8E"/><stop offset="0.45" stop-color="#F7D3BB"/><stop offset="1" stop-color="#E2A585"/>
+  </linearGradient>
+  <linearGradient id="wbh-thumb" x1="0" y1="0" x2="1" y2="0">
+    <stop offset="0" stop-color="#E3A180"/><stop offset="0.5" stop-color="#F3C8AC"/><stop offset="1" stop-color="#DB9B7A"/>
+  </linearGradient>
+  <linearGradient id="wbh-barrel" x1="0" y1="0" x2="1" y2="0">
+    <stop offset="0" stop-color="#050506"/><stop offset="0.28" stop-color="#2E2E34"/><stop offset="0.42" stop-color="#55555D"/>
+    <stop offset="0.6" stop-color="#18181B"/><stop offset="1" stop-color="#030304"/>
+  </linearGradient>
+  <linearGradient id="wbh-collar" x1="0" y1="0" x2="1" y2="0">
+    <stop offset="0" stop-color="#111113"/><stop offset="0.4" stop-color="#4A4A50"/><stop offset="1" stop-color="#0B0B0C"/>
+  </linearGradient>
+  <radialGradient id="wbh-nail" cx="0.4" cy="0.35" r="0.7">
+    <stop offset="0" stop-color="#FFF1EC"/><stop offset="0.6" stop-color="#F5CFC3"/><stop offset="1" stop-color="#E2A797"/>
+  </radialGradient>
+  <filter id="wbh-blur" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="16"/></filter>
+  <filter id="wbh-soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="5"/></filter>
+  <g id="wbh-sil">
+    <path d="M44 352 C70 322 98 300 122 294 C160 298 200 326 230 368 C254 404 264 448 268 490 C276 570 318 672 372 772 L470 1060 L230 1100 C214 990 186 880 148 790 C110 700 56 616 28 548 C10 496 16 404 44 352 Z"/>
+    <path d="M-16 456 C-54 376 -80 268 -74 190 C-72 156 -52 142 -32 146 C-12 151 -1 180 5 212 C16 270 34 336 58 398 Z"/>
+    <path d="M-22 114 C-28 94 -19 74 -3 72 C13 70 26 80 29 93 C42 140 62 194 84 240 C98 268 116 290 138 304 L84 404 L48 346 C30 290 12 226 -2 172 Z"/>
+    <rect x="-19" y="62" width="38" height="610" rx="10"/>
+  </g>
+</defs>
+
+<!-- soft shadow on the board, light from the top-left -->
+<use href="#wbh-sil" fill="#000" opacity="0.16" filter="url(#wbh-blur)" transform="translate(30 36)"/>
+
+<!-- curled middle + ring fingers, behind everything else of the hand -->
+<path d="M30 300 C2 286 -40 292 -58 316 C-74 340 -64 366 -40 372 C-14 378 18 368 40 356 Z" fill="url(#wbh-skin)"/>
+<path d="M-50 330 C-58 342 -56 356 -44 362" fill="none" stroke="#B9785A" stroke-width="2.4" stroke-linecap="round" opacity="0.7"/>
+<path d="M40 372 C14 368 -26 378 -40 400 C-52 420 -42 442 -20 446 C4 450 30 440 48 428 Z" fill="url(#wbh-skin)"/>
+<path d="M-34 410 C-40 420 -38 432 -28 438" fill="none" stroke="#B9785A" stroke-width="2.2" stroke-linecap="round" opacity="0.6"/>
+
+<!-- back of the hand + wrist, running off the bottom-right -->
+<path d="M44 352 C70 322 98 300 122 294 C160 298 200 326 230 368 C254 404 264 448 268 490 C276 570 318 672 372 772 L470 1060 L230 1100 C214 990 186 880 148 790 C110 700 56 616 28 548 C10 496 16 404 44 352 Z" fill="url(#wbh-skin)"/>
+<!-- knuckles and tendons -->
+<ellipse cx="124" cy="316" rx="20" ry="13" fill="#FFE6D4" opacity="0.75" transform="rotate(20 124 316)"/>
+<ellipse cx="170" cy="336" rx="18" ry="12" fill="#FFE6D4" opacity="0.6" transform="rotate(32 170 336)"/>
+<ellipse cx="208" cy="370" rx="15" ry="10" fill="#FFE6D4" opacity="0.5" transform="rotate(45 208 370)"/>
+<ellipse cx="236" cy="414" rx="12" ry="9" fill="#FFE6D4" opacity="0.4" transform="rotate(58 236 414)"/>
+<path d="M128 336 C150 430 176 560 214 680" fill="none" stroke="#D69A79" stroke-width="5" stroke-linecap="round" opacity="0.35"/>
+<path d="M172 356 C190 450 214 560 250 680" fill="none" stroke="#D69A79" stroke-width="4" stroke-linecap="round" opacity="0.3"/>
+<path d="M210 392 C226 470 248 560 280 660" fill="none" stroke="#D69A79" stroke-width="3.5" stroke-linecap="round" opacity="0.25"/>
+<!-- darker pinky edge -->
+<path d="M230 368 C254 404 264 448 268 490 C276 570 318 672 372 772 L470 1060 L430 1066 L330 780 C286 680 250 580 246 492 C244 450 238 410 230 368 Z" fill="#C98463" opacity="0.35"/>
+
+<!-- thumb, pinching from the left -->
+<path d="M-16 456 C-54 376 -80 268 -74 190 C-72 156 -52 142 -32 146 C-12 151 -1 180 5 212 C16 270 34 336 58 398 Z" fill="url(#wbh-skin)"/>
+<path d="M-52 196 C-56 182 -50 168 -40 166 C-30 165 -26 176 -26 190 C-27 204 -34 212 -42 211 C-48 210 -51 204 -52 196 Z" fill="url(#wbh-nail)" stroke="#D59A88" stroke-width="1.6"/>
+<path d="M-60 276 C-50 284 -36 286 -24 282" fill="none" stroke="#B9785A" stroke-width="2.4" stroke-linecap="round" opacity="0.7"/>
+<path d="M-44 230 C-40 300 -22 380 6 440" fill="none" stroke="#FFE3CF" stroke-width="7" stroke-linecap="round" opacity="0.45"/>
+
+<!-- the marker: felt nib (takes the ink colour), collar, barrel, cap -->
+<g id="wbh-marker">
+  <path d="M0 0 C-4 3 -8 10 -8 18 L8 18 C8 10 4 3 0 0 Z" fill="var(--wb-pen-color, #141414)"/>
+  <path d="M-9 17 L9 17 L18 60 L-18 60 Z" fill="url(#wbh-collar)"/>
+  <rect x="-20" y="58" width="40" height="12" rx="3" fill="#2B2B2F"/>
+  <rect x="-19" y="68" width="38" height="610" rx="9" fill="url(#wbh-barrel)"/>
+  <rect x="-9" y="86" width="5" height="570" rx="2.5" fill="#FFFFFF" opacity="0.12"/>
+  <!-- the ink-colour band, like a real marker's colour code -->
+  <rect x="-19" y="604" width="38" height="52" rx="4" fill="var(--wb-pen-color, #141414)"/>
+  <rect x="-19" y="604" width="38" height="52" rx="4" fill="url(#wbh-barrel)" opacity="0.45"/>
+  <!-- wordmark down the barrel -->
+  <circle cx="-3" cy="452" r="5" fill="#E83E8C"/>
+  <circle cx="5" cy="462" r="5" fill="#2CC7D9"/>
+  <text x="0" y="0" transform="translate(-8 478) rotate(90)" font-family="Poppins, Inter, sans-serif" font-weight="700"
+        font-size="25" letter-spacing="1" fill="#FFFFFF">zedny</text>
+</g>
+
+<!-- index finger lying along the barrel, over it -->
+<!-- shadow the finger casts on the barrel -->
+<path d="M-22 130 C-10 190 10 250 34 320" fill="none" stroke="#000" stroke-width="14" stroke-linecap="round" opacity="0.28" filter="url(#wbh-soft)"/>
+<!-- the finger: wide, and it flares into the knuckle so it grows out of the hand -->
+<path d="M-22 114 C-28 94 -19 74 -3 72 C13 70 26 80 29 93 C42 140 62 194 84 240 C98 268 116 290 138 304 C160 318 176 334 180 352 L84 404 L48 346 C30 290 12 226 -2 172 C-10 150 -18 132 -22 114 Z" fill="url(#wbh-skin)"/>
+<!-- underside shade along the barrel side, light along the top -->
+<path d="M-20 122 C-8 180 12 250 40 330" fill="none" stroke="#C98463" stroke-width="7" stroke-linecap="round" opacity="0.45"/>
+<path d="M18 104 C34 160 56 222 84 270 C100 296 120 312 146 322" fill="none" stroke="#FFEADC" stroke-width="9" stroke-linecap="round" opacity="0.55"/>
+<!-- knuckle on top of the finger's base -->
+<ellipse cx="122" cy="314" rx="24" ry="15" fill="#FFE6D4" opacity="0.7" transform="rotate(25 122 314)"/>
+<!-- nail -->
+<path d="M-15 110 C-18 94 -12 82 -2 80 C10 78 17 89 17 103 C17 119 9 129 0 129 C-8 129 -13 121 -15 110 Z" fill="url(#wbh-nail)" stroke="#D59A88" stroke-width="1.6"/>
+<path d="M-10 94 C-7 89 -2 87 3 88" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" opacity="0.85"/>
+<!-- joint creases -->
+<path d="M8 196 C20 192 34 186 46 176" fill="none" stroke="#B9785A" stroke-width="2.6" stroke-linecap="round" opacity="0.6"/>
+<path d="M12 206 C24 202 36 197 48 188" fill="none" stroke="#B9785A" stroke-width="1.6" stroke-linecap="round" opacity="0.4"/>
+<path d="M44 286 C60 282 76 274 88 262" fill="none" stroke="#B9785A" stroke-width="2.2" stroke-linecap="round" opacity="0.5"/>
+</g>
+</svg>

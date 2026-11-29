@@ -1,0 +1,103 @@
+<template>
+  <style>
+    .s01-surface { position: absolute; inset: -20%; background:
+      radial-gradient(ellipse at 28% 22%, rgba(255,240,212,.38), transparent 58%),
+      repeating-linear-gradient(97deg, rgba(90,60,30,.05) 0 2px, transparent 2px 9px), var(--bg); }
+    #s01-head { right: 110px; top: 54px; font-size: 72px; }
+    #s01-c1 { left: 110px; top: 196px; font-size: 54px; color: var(--plum); }
+    #s01-c2 { left: 110px; top: 292px; font-size: 44px; color: var(--teal); }
+    #s01-c3 { left: 110px; top: 380px; font-size: 46px; }
+    #s01-hero { left: 110px; top: 470px; font-size: 196px; line-height: 1.2; color: var(--plum); }
+  </style>
+  <div id="root" class="hp-root" data-composition-id="s01" data-width="1920" data-height="1080">
+    <div class="hp-rig" id="s01-rig">
+      <div class="hp-layer" data-depth="1">
+        <div class="s01-surface" data-hp-static></div>
+        <svg class="hp-bleed" viewBox="-288 -162 2496 1404" stroke-linecap="round" stroke-linejoin="round">
+          <!-- ambitions climb, challenges block them -->
+          <g id="s01-amb" fill="none">
+            <path d="M150 990 L300 880 L380 935 L560 760" stroke="#1E6E74" stroke-width="9"/>
+            <path d="M512 758 L562 756 L556 806" stroke="#1E6E74" stroke-width="9"/>
+            <path d="M640 1005 L640 900 L790 900 L790 1005 M640 935 L790 935" stroke="#8E2C48" stroke-width="7"/>
+            <path d="M830 1005 L830 868 L960 868 L960 1005 M830 904 L960 904" stroke="#8E2C48" stroke-width="7"/>
+            <path d="M660 905 L690 930 M700 905 L730 930 M740 905 L770 930 M850 873 L880 898 M890 873 L920 898" stroke="#2B1D14" stroke-width="3"/>
+          </g>
+          <!-- the ghost, behind the tower -->
+          <g id="s01-ghost" stroke="#2B1D14" stroke-width="5">
+            <path d="M700 770 C690 600 712 430 780 330 C832 256 900 226 960 226 C1052 226 1110 290 1132 380 C1158 486 1150 640 1146 770 Q1112 808 1080 772 Q1048 808 1016 772 Q984 808 952 772 Q920 808 888 772 Q856 808 824 772 Q792 808 760 772 Q730 808 700 770 Z" fill="#F3E6CF" fill-opacity=".92"/>
+            <path d="M712 470 C660 446 626 400 628 344 M616 330 L628 344 L640 322" fill="none"/>
+            <path d="M876 352 L926 372 M1024 352 L974 372" fill="none" stroke-width="7"/>
+            <path d="M900 418 a26 36 0 1 0 0.1 0 Z M1002 418 a26 36 0 1 0 0.1 0 Z" fill="#2B1D14"/>
+            <path d="M951 500 C928 500 920 526 922 546 C924 568 938 578 951 578 C966 578 980 568 982 546 C984 526 974 500 951 500 Z" fill="#8E2C48"/>
+            <path d="M760 600 L790 640 M780 560 L820 610 M800 690 L830 730" fill="none" stroke-width="3"/>
+          </g>
+          <!-- the company tower -->
+          <g id="s01-tower" stroke="#2B1D14" stroke-width="5">
+            <path d="M1060 1012 L1060 332 L1175 268 L1290 332 L1290 1012 Z" fill="#D8BC94"/>
+            <path d="M1175 268 L1175 196 M1150 224 L1200 224" fill="none"/>
+            <path d="M1175 186 a10 10 0 1 0 0.1 0 Z" fill="#8E2C48"/>
+            <path d="M1094 344 L1256 344 L1256 432 L1094 432 Z" fill="#F0D49A"/>
+            <g fill="#E9C489" stroke-width="3">
+              <rect x="1084" y="470" width="36" height="44"/><rect x="1136" y="470" width="36" height="44"/><rect x="1188" y="470" width="36" height="44"/><rect x="1240" y="470" width="36" height="44"/>
+              <rect x="1084" y="540" width="36" height="44"/><rect x="1136" y="540" width="36" height="44"/><rect x="1188" y="540" width="36" height="44"/><rect x="1240" y="540" width="36" height="44"/>
+              <rect x="1084" y="610" width="36" height="44"/><rect x="1136" y="610" width="36" height="44"/><rect x="1188" y="610" width="36" height="44"/><rect x="1240" y="610" width="36" height="44"/>
+              <rect x="1084" y="680" width="36" height="44"/><rect x="1136" y="680" width="36" height="44"/><rect x="1188" y="680" width="36" height="44"/><rect x="1240" y="680" width="36" height="44"/>
+              <rect x="1084" y="750" width="36" height="44"/><rect x="1136" y="750" width="36" height="44"/><rect x="1188" y="750" width="36" height="44"/><rect x="1240" y="750" width="36" height="44"/>
+              <rect x="1084" y="820" width="36" height="44"/><rect x="1136" y="820" width="36" height="44"/><rect x="1188" y="820" width="36" height="44"/><rect x="1240" y="820" width="36" height="44"/>
+            </g>
+            <path d="M1150 1012 L1150 930 L1200 930 L1200 1012" fill="#8E2C48"/>
+            <path d="M1282 360 L1290 352 M1282 400 L1290 392 M1282 440 L1290 432 M1282 900 L1290 892 M1282 940 L1290 932 M1282 980 L1290 972" fill="none" stroke-width="3"/>
+            <path d="M1010 1012 L1340 1012" fill="none"/>
+          </g>
+          <!-- the manager at his desk, unaware -->
+          <g id="s01-man" stroke="#2B1D14" stroke-width="4" fill="none">
+            <path d="M1175 361 a14 14 0 1 0 0.1 0 Z" fill="#F3E6CF"/>
+            <path d="M1154 364 L1196 364 M1161 364 C1161 346 1189 346 1189 364"/>
+            <path d="M1148 426 C1148 398 1202 398 1202 426"/>
+            <path d="M1108 420 L1242 420 M1212 420 L1222 398 L1240 398"/>
+          </g>
+          <!-- the projects stop: windows crossed out -->
+          <g id="s01-xs" stroke="#8E2C48" stroke-width="6" fill="none">
+            <path d="M1084 470 L1120 514 M1120 470 L1084 514"/><path d="M1188 540 L1224 584 M1224 540 L1188 584"/>
+            <path d="M1136 610 L1172 654 M1172 610 L1136 654"/><path d="M1240 680 L1276 724 M1276 680 L1240 724"/>
+            <path d="M1084 750 L1120 794 M1120 750 L1084 794"/><path d="M1188 820 L1224 864 M1224 820 L1188 864"/>
+          </g>
+          <!-- unnoticed: the ghost's hand over the office -->
+          <path id="s01-reach" d="M1080 470 C1060 400 1080 330 1130 318 C1170 308 1210 316 1238 300" fill="none" stroke="#2B1D14" stroke-width="6" stroke-dasharray="1 0"/>
+        </svg>
+        <p class="kr-head hp-ar" id="s01-head">وسط كل الطموحات والتحديات</p>
+        <p class="kr-body hp-ar" id="s01-c1">يوقف كل المشاريع والخطط</p>
+        <p class="kr-body hp-ar" id="s01-c2">من غير ما تاخد بالك!</p>
+        <p class="kr-body hp-ar" id="s01-c3">الشبح ده اسمه</p>
+        <p class="kr-head hp-ar" id="s01-hero">الخوف</p>
+      </div>
+    </div>
+    <div class="hp-grain" data-layout-ignore data-hp-static></div>
+  </div>
+  <script>
+    (function () {
+      var S = HP.scene("s01");
+      S.camera("#s01-rig", [
+        { t: 0, x: 300, y: -170, z: 1.28 },
+        { t: S.w(3, 0.45), x: 300, y: -170, z: 1.28 },
+        { t: S.w(4, -0.1), x: -250, y: 150, z: 1.18, ease: "power2.inOut" },
+        { t: S.w(6, -0.05), x: 200, y: 20, z: 1.12, ease: "power2.inOut" },
+        { t: S.w(12, -0.1), x: 40, y: -10, z: 1.0, ease: "power2.inOut" },
+        { t: S.w(24, -0.2), x: -30, y: 0, z: 1.02, ease: "sine.inOut" },
+        { t: S.dur, x: -40, y: 0, z: 1.03, ease: "sine.inOut" }
+      ]);
+      S.say("#s01-head", [S.w(0), S.w(1), S.w(2), S.w(3)]);
+      S.draw("#s01-amb", S.w(4), 1.0);
+      S.draw("#s01-tower", S.w(6), 1.35);
+      S.draw("#s01-man", S.w(9), 0.7);
+      S.draw("#s01-ghost", S.w(12), 1.1);
+      S.draw("#s01-xs", S.w(14), 0.5);
+      S.say("#s01-c1", [S.w(15), S.w(15, 0.25), S.w(16), S.w(17)]);
+      S.draw("#s01-reach", S.w(18), 0.45);
+      S.say("#s01-c2", [S.w(19), S.w(20), S.w(21), S.w(22)]);
+      S.say("#s01-c3", [S.w(24), S.w(25), S.w(26)]);
+      S.write("#s01-hero", S.w(27, -0.1), 0.4);
+      S.done();
+    })();
+  </script>
+</template>

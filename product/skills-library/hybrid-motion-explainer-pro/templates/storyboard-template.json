@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "title": "Working title",
+  "style": "editorial",
+  "hand": "stock",
+  "canvas": {"width": 1920, "height": 1080, "fps": 30},
+  "audio": {"narration": "audio/narration.wav", "duration": 0, "tail": 1.2},
+  "direction": {
+    "message": "The one thing the viewer should understand after watching.",
+    "audience": "Who watches and what they already know.",
+    "metaphor": "The visual idea that carries the whole video (a seed that grows, a bridge being built, ...).",
+    "palette": "Which accent means what, kept the same in every scene (accent-0 = the problem, accent-1 = the solution ...).",
+    "recurring": "What comes back across scenes: a character, an object, a shape.",
+    "identity": "What every scene shares (line, hand, typography, transitions). Scenes may change treatment, never this."
+  },
+  "scenes": [
+    {
+      "id": "hook",
+      "start": 0.0,
+      "end": 8.4,
+      "title": "The hook",
+      "narration": "The exact words spoken in this scene (copied from the transcript, never rewritten).",
+      "objective": "What the viewer learns or feels here.",
+      "terms": ["key term"],
+      "key": true,
+      "concepts": [
+        {"idea": "Concept A in one sentence", "scores": {"clarity": 5, "originality": 3, "impact": 4, "metaphor": 4, "relevance": 5, "feasibility": 4, "complexity": 3, "consistency": 5, "effort": 3}, "chosen": true, "why": "Why it beat the others."},
+        {"idea": "Concept B", "scores": {"clarity": 4, "originality": 4, "impact": 3, "metaphor": 3, "relevance": 4, "feasibility": 3, "complexity": 4, "consistency": 4, "effort": 2}},
+        {"idea": "Concept C", "scores": {"clarity": 3, "originality": 5, "impact": 4, "metaphor": 5, "relevance": 3, "feasibility": 2, "complexity": 5, "consistency": 3, "effort": 1}}
+      ],
+      "treatment": "Scene style: e.g. scientific illustration with hatching / character scene / diagram / handwritten equation.",
+      "intent": "What is drawn and why: the picture that makes this idea obvious, in one or two sentences.",
+      "assets": [{"sketch": "plant", "source": "original"}, {"sketch": "explainer", "source": "stock"}],
+      "composition": "Where things sit on the board and what is left empty; what arrives last.",
+      "camera": "static / slow push to x,y / travel to the second board.",
+      "sequence": "Drawing order: outline, then parts as they are named, then labels, then the hero.",
+      "technique": "pen outline + hatching; labels written; arrow drawn on the cause word.",
+      "transition": "slide left 0.6 s / fade / erase and redraw / camera travel.",
+      "beats": [
+        {"id": "draw", "word": 3, "note": "the drawing starts as this word is spoken"},
+        {"id": "title", "at": 5.2, "note": "or a plain time in seconds on the audio timeline"},
+        {"id": "accent", "word": 14, "lead": 0.2, "note": "lead = start this many seconds before the word"}
+      ]
+    }
+  ]
+}

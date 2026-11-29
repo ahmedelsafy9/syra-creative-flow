@@ -1,0 +1,48 @@
+<style>
+  .cam { position:absolute; left:0; top:0; width:1920px; height:1080px; transform-origin:960px 560px; }
+  .chap { position:absolute; right:100px; top:36px; margin:0; text-align:right; font-family:var(--font-ar-heading); font-size:50px; font-weight:700; color:var(--surface); }
+  .chap b { color:var(--accent-0); font-family:var(--font-heading); font-weight:700; margin-left:18px; }
+  .case { position:absolute; top:190px; width:520px; height:780px; margin:0; background:var(--surface); border-radius:22px; overflow:hidden;
+          box-shadow:0 40px 60px -30px rgba(0,0,0,0.75); }
+  .case .hd { position:absolute; left:0; right:0; top:0; height:120px; background:var(--accent-2); }
+  .case .n { position:absolute; right:30px; top:6px; margin:0; font-family:var(--font-heading); font-size:92px; font-weight:700; color:var(--accent-0); line-height:1.1; }
+  .cap { position:absolute; top:830px; width:440px; margin:0; text-align:center; line-height:1.4;
+         font-family:var(--font-ar-heading); font-size:40px; font-weight:700; color:var(--text); }
+</style>
+
+<!-- three case cards dealt onto a dark table; each pops in when it is named, the earlier ones dim -->
+<div class="cam" id="c06-cam" data-anim="morph-to" data-anim-word="135" data-anim-duration="15" data-anim-props='{"scale":1.05}'>
+  <svg class="board">
+    <defs>
+      <radialGradient id="c06-tableg" cx="50%" cy="50%" r="70%">
+        <stop offset="0" stop-color="var(--accent-2)"/><stop offset="1" stop-color="var(--text)"/>
+      </radialGradient>
+    </defs>
+    <rect x="-100" y="-100" width="2120" height="1280" fill="url(#c06-tableg)"/>
+  </svg>
+  <div class="case" id="c06-k1" data-anim="scale-pop" data-anim-word="139" style="left:1300px;"><div class="hd"></div><p class="n en">1</p></div>
+  <div class="case" id="c06-k2" data-anim="scale-pop" data-anim-word="151" style="left:700px;"><div class="hd"></div><p class="n en">2</p></div>
+  <div class="case" id="c06-k3" data-anim="scale-pop" data-anim-word="157" style="left:100px;"><div class="hd"></div><p class="n en">3</p></div>
+  <svg class="board">
+    <!-- 1: the manager, blindfolded: no real picture of performance or obstacles -->
+    <g id="c06-boss1" data-anim="pen-draw" data-anim-word="141" data-anim-duration="0.5" stroke="var(--text)" stroke-width="6" fill="var(--text)"><path d="M1470 680 C1480 590 1640 590 1650 680 Z"/><path d="M1520 480 C1520 430 1600 430 1600 480 C1600 530 1520 540 1520 480 Z"/></g>
+    <g id="c06-blind" data-anim="pen-draw" data-anim-word="143" data-anim-duration="0.3" stroke="var(--accent-1)" stroke-width="5" fill="var(--accent-1)"><path d="M1512 462 L1608 462 L1610 486 L1510 486 Z"/><path d="M1608 470 L1650 450"/><path d="M1608 478 L1646 500"/></g>
+    <g id="c06-obst" data-anim="pen-draw" data-anim-word="148" data-anim-duration="0.4" stroke="var(--accent-2)" stroke-width="6" fill="none"><path d="M1340 760 L1340 700 L1440 700 L1440 760"/><path d="M1350 715 L1430 715"/><path d="M1386 640 C1386 626 1406 626 1406 640 C1406 654 1386 654 1386 640 Z"/><path d="M1396 656 L1396 690 L1380 720"/><path d="M1396 690 L1410 720"/><path d="M1396 668 L1420 650"/></g>
+    <!-- 2: the decision table, locked; the team left outside -->
+    <g id="c06-table" data-anim="pen-draw" data-anim-word="152" data-anim-duration="0.5" stroke="var(--text)" stroke-width="6" fill="var(--stroke)"><path d="M790 540 C790 480 1130 480 1130 540 C1130 600 790 600 790 540 Z"/><path d="M830 470 L870 470"/><path d="M1050 470 L1090 470"/><path d="M830 612 L870 612"/><path d="M1050 612 L1090 612"/></g>
+    <g id="c06-lock" data-anim="pen-draw" data-anim-word="153" data-anim-duration="0.3" stroke="var(--accent-1)" stroke-width="6" fill="var(--surface)"><path d="M930 530 C930 494 990 494 990 530"/><path d="M916 530 L1004 530 L1004 580 L916 580 Z"/></g>
+    <g id="c06-out" data-anim="pen-draw" data-anim-word="155" data-anim-duration="0.4" stroke="var(--text)" stroke-width="5" fill="var(--accent-3)"><path d="M780 770 C780 720 796 708 816 708 C836 708 852 720 852 770 Z"/><path d="M800 690 C800 672 832 672 832 690 C832 708 800 708 800 690 Z"/><path d="M1070 770 C1070 720 1086 708 1106 708 C1126 708 1142 720 1142 770 Z"/><path d="M1090 690 C1090 672 1122 672 1122 690 C1122 708 1090 708 1090 690 Z"/><path d="M880 660 C900 640 1020 640 1040 660"/></g>
+    <!-- 3: criticised through a megaphone in front of everyone -->
+    <path id="c06-spot" data-anim="fade-in" data-anim-word="159" data-anim-duration="0.6" fill="var(--accent-1)" fill-opacity="0.35" stroke="none" style="filter:blur(10px)" d="M300 320 L400 320 L470 760 L230 760 Z"/>
+    <g id="c06-mega" data-anim="pen-draw" data-anim-word="158" data-anim-duration="0.4" stroke="var(--text)" stroke-width="6" fill="var(--surface)"><path d="M560 470 L470 500 L470 560 L560 590 Z"/><path d="M470 506 L440 506 L440 554 L470 554"/><path d="M420 520 L380 500"/><path d="M420 530 L370 530"/><path d="M420 540 L380 560"/></g>
+    <g id="c06-target" data-anim="pen-draw" data-anim-word="159" data-anim-duration="0.4" stroke="var(--text)" stroke-width="5" fill="var(--accent-3)"><path d="M310 760 C310 650 330 630 350 630 C370 630 390 650 390 760 Z"/><path d="M330 606 C330 584 370 584 370 606 C370 628 330 628 330 606 Z"/></g>
+    <g id="c06-watch" data-anim="pen-draw" data-anim-word="161" data-anim-duration="0.4" stroke="var(--text)" stroke-width="4" fill="var(--text)"><path d="M150 760 C150 700 162 690 178 690 C194 690 206 700 206 760 Z"/><path d="M166 672 C166 658 190 658 190 672 C190 686 166 686 166 672 Z"/><path d="M470 760 C470 700 482 690 498 690 C514 690 526 700 526 760 Z"/><path d="M486 672 C486 658 510 658 510 672 C510 686 486 686 486 672 Z"/></g>
+    <!-- the earlier cards step back -->
+    <rect id="c06-dim1" data-anim="fade-in" data-anim-word="151" x="1300" y="190" width="520" height="780" rx="22" fill="var(--text)" fill-opacity="0.45" stroke="none"/>
+    <rect id="c06-dim2" data-anim="fade-in" data-anim-word="157" x="700" y="190" width="520" height="780" rx="22" fill="var(--text)" fill-opacity="0.45" stroke="none"/>
+  </svg>
+  <p class="cap ar" id="c06-c1" data-anim="pen-write" data-anim-word="146" style="left:1340px;" data-control="text" data-control-label="Example 1">عدم حصول المدير على معلومات كافية</p>
+  <p class="cap ar" id="c06-c2" data-anim="pen-write" data-anim-word="156" style="left:740px;" data-control="text" data-control-label="Example 2">عدم إشراك الموظفين في اتخاذ القرارات</p>
+  <p class="cap ar" id="c06-c3" data-anim="pen-write" data-anim-word="160" style="left:140px;" data-control="text" data-control-label="Example 3">توجيه انتقادات قدام بعضهم</p>
+</div>
+<p class="chap ar" id="c06-chap" data-anim="blur-in" data-anim-word="135"><b>06</b>أمثلة للممارسات السلبية</p>

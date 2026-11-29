@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 600" fill="none"
+     stroke="var(--text, #141414)" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">
+  <!-- Detective Zezo smiling, holding case folder under arm -->
+  <!-- Part: coat & body -->
+  <g data-part="coat" stroke="var(--accent-3, #1FA387)" stroke-width="9">
+    <path d="M120 440 C120 380 180 340 250 340 C320 340 380 380 380 440" fill="var(--accent-3, #1FA387)" fill-opacity="0.25"/>
+    <path d="M170 360 L120 440 C110 490 105 550 100 580"/>
+    <path d="M330 360 L380 440 C390 490 395 550 400 580"/>
+    <!-- Collar & lapels -->
+    <path d="M190 340 L160 410 L220 410 L250 470 L280 410 L340 410 L310 340" stroke="var(--text, #141414)" stroke-width="8" fill="var(--bg, #FDFDFB)"/>
+    <!-- Buttons -->
+    <circle cx="250" cy="510" r="6" fill="var(--text, #141414)"/>
+    <circle cx="250" cy="550" r="6" fill="var(--text, #141414)"/>
+  </g>
+
+  <!-- Part: head & big smile -->
+  <g data-part="head" stroke="var(--text, #141414)">
+    <path d="M165 240 C160 310 190 355 250 355 C310 355 340 310 335 240" fill="var(--bg, #FDFDFB)"/>
+    <!-- Ears -->
+    <path d="M165 255 C150 255 150 280 165 285"/>
+    <path d="M335 255 C350 255 350 280 335 285"/>
+    <!-- Hair -->
+    <path d="M155 240 C145 170 200 130 250 130 C300 130 355 170 345 240 C335 180 300 160 250 160 C200 160 165 190 155 240 Z" fill="var(--text, #141414)"/>
+    <!-- Big joyful smile -->
+    <path d="M210 305 Q250 345 290 305" stroke-width="8"/>
+    <path d="M215 310 Q250 340 285 310" stroke="var(--accent-2, #C0261A)" stroke-width="4"/>
+    <!-- Round glasses over both eyes -->
+    <circle cx="205" cy="245" r="26" stroke-width="7"/>
+    <circle cx="295" cy="245" r="26" stroke-width="7"/>
+    <path d="M231 245 Q250 238 269 245" stroke-width="7"/>
+    <!-- Happy eyes: curved arcs inside glasses -->
+    <path d="M192 245 Q205 233 218 245" stroke-width="6"/>
+    <path d="M282 245 Q295 233 308 245" stroke-width="6"/>
+  </g>
+
+  <!-- Part: folder held under arm -->
+  <g data-part="props" stroke="var(--text, #141414)" stroke-width="7">
+    <!-- Dossier under left arm -->
+    <path d="M90 420 L180 400 L195 530 L105 550 Z" fill="var(--surface, #FFFFFF)"/>
+    <path d="M100 450 L180 435" stroke="var(--accent-0, #7A1414)" stroke-width="5"/>
+    <!-- Stamp "تم" on folder corner -->
+    <rect x="115" y="470" width="40" height="25" rx="4" stroke="var(--accent-2, #C0261A)" stroke-width="4"/>
+    <!-- Arm holding folder -->
+    <path d="M170 380 C185 410 170 480 150 510" stroke-width="8"/>
+    <!-- Magnifying glass hanging from pocket -->
+    <circle cx="310" cy="460" r="20" stroke="var(--accent-0, #7A1414)" stroke-width="6"/>
+    <line x1="310" y1="440" x2="310" y2="420" stroke-width="5"/>
+  </g>
+</svg>

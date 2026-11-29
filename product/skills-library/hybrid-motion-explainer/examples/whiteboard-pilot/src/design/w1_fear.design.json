@@ -1,0 +1,61 @@
+{
+  "scene_id": "w1_fear",
+  "theme": "kraft-vermilion",
+  "composition": "Fear sits on top of the team and threatens the project: the team (right), الخوف written above them, arrows pressing down; a seedling for the project (left).",
+  "family": "line-drawing",
+  "keyframe": 5.3,
+  "layers": [
+    {
+      "id": "crowd",
+      "type": "sketch",
+      "svg": "icons/users.svg",
+      "x": 1130,
+      "y": 420,
+      "width": 520
+    },
+    {
+      "id": "fear_word",
+      "type": "handwrite",
+      "text": "الخوف",
+      "x": 1390,
+      "y": 330,
+      "size": 170,
+      "font": "Lalezar",
+      "fontWeight": 400,
+      "color": "var(--accent-0)",
+      "align": "center",
+      "dir": "rtl"
+    },
+    {
+      "id": "press",
+      "type": "sketch",
+      "svg": "press_arrows.svg",
+      "x": 1170,
+      "y": 352,
+      "width": 440
+    },
+    {
+      "id": "seed",
+      "type": "image",
+      "src": "assets/stock/seedling.svg",
+      "x": 330,
+      "y": 400,
+      "width": 330,
+      "height": 330,
+      "trace": true
+    },
+    {
+      "id": "project_word",
+      "type": "handwrite",
+      "text": "مشروع",
+      "x": 495,
+      "y": 840,
+      "size": 88,
+      "font": "Aref Ruqaa",
+      "fontWeight": 700,
+      "color": "var(--text)",
+      "align": "center",
+      "dir": "rtl"
+    }
+  ]
+}

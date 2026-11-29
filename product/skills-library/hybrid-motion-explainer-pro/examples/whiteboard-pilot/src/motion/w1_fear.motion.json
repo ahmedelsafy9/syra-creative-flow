@@ -1,0 +1,63 @@
+{
+  "scene_id": "w1_fear",
+  "events": [
+    {
+      "time": {
+        "word": 0
+      },
+      "target": "crowd",
+      "action": "draw",
+      "duration": 1.1
+    },
+    {
+      "time": {
+        "word": 7,
+        "lead": 0.1
+      },
+      "target": "fear_word",
+      "action": "write"
+    },
+    {
+      "time": {
+        "word": 9
+      },
+      "target": "press",
+      "action": "draw",
+      "duration": 0.45
+    },
+    {
+      "time": {
+        "word": 12
+      },
+      "target": "seed",
+      "action": "paint",
+      "duration": 0.45,
+      "traceDuration": 0.45
+    },
+    {
+      "time": {
+        "word": 15,
+        "lead": 0.05
+      },
+      "target": "project_word",
+      "action": "write"
+    }
+  ],
+  "camera": [],
+  "effects": [
+    {
+      "type": "paper",
+      "opacity": 0.55,
+      "blend": "multiply"
+    },
+    {
+      "type": "grain",
+      "opacity": 0.05
+    },
+    {
+      "type": "vignette",
+      "strength": 0.22,
+      "color": "#3A2614"
+    }
+  ]
+}

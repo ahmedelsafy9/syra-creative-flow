@@ -9,6 +9,8 @@ interface SettingsView {
   directorSeenAt: string | null;
   skills: { id: string; title: string; description: string; category: string; version: string; on: boolean }[];
   skillProblems: { folder: string; problem: string }[];
+  /** What the installed app set up in Claude at its last start (absent in development runs). */
+  setup?: { at: string; claude?: { claude: "found" | "missing"; flow: string; googleFlow: string; problems: string[] } } | null;
 }
 
 /** In the prototype (simulation) Settings shows the same page with sample data and saves nothing. */
@@ -19,6 +21,9 @@ const SAMPLE: SettingsView = {
   skills: [],
   skillProblems: [],
 };
+
+/** What the app's start-up setup did for each of Claude's connections, in plain words. */
+const CONNECT: Record<string, string> = { added: "connected", updated: "reconnected", ok: "connected", left: "connected (your own setup)", skipped: "not shipped", failed: "couldn't be connected" };
 
 const HELPERS = [
   { name: "SYRA Studio", what: "Builds, previews and renders the video. Its own MCP server; open SYRA Studio first." },
@@ -80,8 +85,23 @@ export function SettingsScreen() {
             <span className="k">Claude</span>
             <span>{view.directorSeenAt ? `Connected · last call ${timeAgo(view.directorSeenAt)}` : "Not connected yet"}</span>
           </div>
+          {view.setup?.claude && (
+            <div className="status-row">
+              <span className="k">Set up by the app</span>
+              <span>
+                {view.setup.claude.claude === "missing"
+                  ? "Claude Code isn't installed on this PC: install it and sign in, then reopen SYRA Creative Flow."
+                  : `SYRA Creative Flow ${CONNECT[view.setup.claude.flow] ?? view.setup.claude.flow} · Google Flow ${CONNECT[view.setup.claude.googleFlow] ?? view.setup.claude.googleFlow}`}
+              </span>
+            </div>
+          )}
+          {view.setup?.claude?.problems.map((p) => (
+            <p key={p} className="help" style={{ color: "var(--fail)" }}>
+              {p}
+            </p>
+          ))}
           <div className="field" style={{ marginTop: 14 }}>
-            <label>Run this once in PowerShell</label>
+            <label>{view.setup?.claude?.flow === "ok" || view.setup?.claude?.flow === "added" || view.setup?.claude?.flow === "updated" ? "Done by the app. To connect by hand instead, run this in PowerShell" : "Run this once in PowerShell"}</label>
             <span style={{ display: "flex", gap: 6, alignItems: "flex-start" }}>
               <code dir="ltr" style={{ background: "rgba(255, 255, 255, 0.07)", padding: "8px 10px", borderRadius: 8, fontSize: 12, overflowWrap: "anywhere", flex: 1 }}>{view.connectCommand}</code>
               <button type="button" className="btn quiet small" aria-label="Copy command" onClick={() => void copy(view.connectCommand)}>

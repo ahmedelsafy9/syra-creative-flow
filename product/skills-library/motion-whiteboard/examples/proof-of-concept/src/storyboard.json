@@ -1,0 +1,236 @@
+{
+  "version": 1,
+  "title": "Whiteboard animation: proof of concept",
+  "style": "editorial",
+  "hand": "stock",
+  "canvas": {
+    "width": 1920,
+    "height": 1080,
+    "fps": 30
+  },
+  "audio": {
+    "narration": "audio/narration.wav",
+    "duration": 68.557,
+    "tail": 1.8
+  },
+  "scenes": [
+    {
+      "id": "idea",
+      "start": 0.0,
+      "end": 9.5,
+      "title": "1 · A simple drawing",
+      "intent": "An idea that grows: a light bulb whose filament is a sprout. One object, drawn from many paths, colour arriving after the line.",
+      "beats": [
+        {
+          "id": "glass",
+          "at": 0.8,
+          "note": "the pen starts just before: great explanation"
+        },
+        {
+          "id": "sprout",
+          "word": 7,
+          "note": "with a pen"
+        },
+        {
+          "id": "rays",
+          "word": 15,
+          "lead": 0.35,
+          "note": "bright"
+        },
+        {
+          "id": "glow",
+          "word": 16,
+          "note": "idea: the bulb lights up"
+        }
+      ]
+    },
+    {
+      "id": "path",
+      "start": 9.5,
+      "end": 19.5,
+      "title": "2 · The hand follows the path",
+      "intent": "A pale dashed guide appears, then the pen traces it exactly: a wide curve, a loop, sharp zigzags, a closing spiral.",
+      "beats": [
+        {
+          "id": "guide",
+          "word": 17,
+          "lead": 0.3,
+          "note": "Now watch the pen"
+        },
+        {
+          "id": "curve",
+          "word": 21,
+          "note": "It follows every curve"
+        },
+        {
+          "id": "loop",
+          "word": 25,
+          "note": "every loop"
+        },
+        {
+          "id": "turn",
+          "word": 28,
+          "note": "every sharp turn"
+        },
+        {
+          "id": "spiral",
+          "word": 31,
+          "note": "and it never leaves the line"
+        }
+      ]
+    },
+    {
+      "id": "office",
+      "start": 19.5,
+      "end": 34.4,
+      "title": "3 · A complex illustration",
+      "intent": "A workplace built in layers, each object landing on the word that names it.",
+      "beats": [
+        {
+          "id": "room",
+          "word": 37,
+          "lead": 0.2,
+          "note": "Then the scene fills in"
+        },
+        {
+          "id": "desk",
+          "word": 42,
+          "note": "a desk"
+        },
+        {
+          "id": "screen",
+          "word": 44,
+          "note": "a screen"
+        },
+        {
+          "id": "lamp",
+          "word": 46,
+          "note": "a lamp"
+        },
+        {
+          "id": "plant",
+          "word": 48,
+          "note": "a plant"
+        },
+        {
+          "id": "window",
+          "word": 50,
+          "note": "a window on the city"
+        },
+        {
+          "id": "person",
+          "word": 55,
+          "note": "and someone hard at work"
+        }
+      ]
+    },
+    {
+      "id": "words",
+      "start": 34.4,
+      "end": 47.0,
+      "title": "4 · Typography",
+      "intent": "Handwriting in four voices: script, a display title, print labels with a formula, and Arabic revealed right to left.",
+      "beats": [
+        {
+          "id": "written",
+          "at": 34.62,
+          "note": "the word appears while it is being said (written: 34.62-35.50)"
+        },
+        {
+          "id": "typed",
+          "at": 36.15,
+          "note": "typed (spoken 35.76-36.30): written just after, then struck out"
+        },
+        {
+          "id": "title",
+          "word": 65,
+          "note": "A title"
+        },
+        {
+          "id": "label",
+          "word": 67,
+          "note": "A label"
+        },
+        {
+          "id": "formula",
+          "word": 69,
+          "note": "A formula"
+        },
+        {
+          "id": "arabic",
+          "word": 71,
+          "note": "Even Arabic, from right to left"
+        }
+      ]
+    },
+    {
+      "id": "change",
+      "start": 47.0,
+      "end": 54.4,
+      "title": "5 · Transition",
+      "intent": "The bulb from scene 1 comes back and its lines flow into a rocket: the idea changes, the drawing changes with it.",
+      "beats": [
+        {
+          "id": "morph",
+          "word": 81,
+          "lead": 0.15,
+          "note": "changes"
+        },
+        {
+          "id": "speed",
+          "word": 83,
+          "note": "the drawing changes with it"
+        },
+        {
+          "id": "caption",
+          "at": 51.5
+        }
+      ]
+    },
+    {
+      "id": "sync",
+      "start": 54.4,
+      "end": 70.4,
+      "title": "6 · Audio synchronisation",
+      "intent": "One, two, three: each numeral starts on its spoken word. Then the voice itself becomes a line.",
+      "beats": [
+        {
+          "id": "one",
+          "word": 87
+        },
+        {
+          "id": "two",
+          "word": 88
+        },
+        {
+          "id": "three",
+          "word": 89
+        },
+        {
+          "id": "wave",
+          "word": 90,
+          "note": "Each mark lands"
+        },
+        {
+          "id": "ticks",
+          "word": 93,
+          "note": "exactly on its word"
+        },
+        {
+          "id": "voice",
+          "word": 101,
+          "lead": 0.8
+        },
+        {
+          "id": "becomes",
+          "word": 102
+        },
+        {
+          "id": "drawing",
+          "word": 104,
+          "lead": 0.15
+        }
+      ]
+    }
+  ]
+}

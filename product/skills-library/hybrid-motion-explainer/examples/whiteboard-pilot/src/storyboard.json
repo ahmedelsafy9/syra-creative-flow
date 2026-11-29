@@ -1,0 +1,227 @@
+{
+  "version": 1,
+  "title": "Whiteboard pilot v3: where fear at work comes from",
+  "style": "kraft-vermilion",
+  "hand": "stock",
+  "canvas": {
+    "width": 1920,
+    "height": 1080,
+    "fps": 30
+  },
+  "audio": {
+    "narration": "audio/narration.wav",
+    "duration": 44.8,
+    "tail": 0.7
+  },
+  "direction": {
+    "message": "Fear at work is the natural product of the manager's own practices, and it costs the company its output, its growth and the trust between both sides.",
+    "metaphor": "Cause and effect drawn on one sheet of kraft paper: practices -> fear -> a falling chart -> a broken bridge between manager and employee.",
+    "palette": "kraft paper and espresso ink; vermilion = harm and fear; indigo = the manager and his decisions; bottle green = growth.",
+    "recurring": "The same Open Peeps manager and team; vermilion for every mark of harm; Lalezar for the words that hit.",
+    "identity": "A whiteboard on kraft paper: the stock hand with its pen draws, writes or paints every single element, stock pictures included."
+  },
+  "scenes": [
+    {
+      "id": "w1_fear",
+      "start": 0.0,
+      "end": 5.62,
+      "narration": "قبل ما نعرف مع بعض إيه أسباب الخوف اللي بيسيطر على الموظفين وبيهدد نجاح أي مشروع",
+      "treatment": "hand-drawn: icon line art + painted stock picture + handwriting",
+      "objective": "Fear sits on top of the team and threatens the project: the team (right), الخوف written above them, arrows pressing down; a seedling for the project (left).",
+      "composition": "Fear sits on top of the team and threatens the project: the team (right), الخوف written above them, arrows pressing down; a seedling for the project (left).",
+      "camera": "static",
+      "sequence": "see motion blueprint",
+      "transition": "none",
+      "beats": [
+        {
+          "id": "start",
+          "word": 0
+        }
+      ]
+    },
+    {
+      "id": "w2_question",
+      "start": 5.62,
+      "end": 8.9,
+      "narration": "تعالى نعرف سوا إيه هو الخوف في بيئة العمل",
+      "treatment": "written words: the question written word by word",
+      "objective": "A clean sheet: the question written by the hand word by word as it is spoken, الخوف larger and in vermilion.",
+      "composition": "A clean sheet: the question written by the hand word by word as it is spoken, الخوف larger and in vermilion.",
+      "camera": "slow push-in",
+      "sequence": "see motion blueprint",
+      "transition": "slide-left",
+      "beats": [
+        {
+          "id": "start",
+          "word": 17
+        }
+      ]
+    },
+    {
+      "id": "w3_source",
+      "start": 8.9,
+      "end": 16.1,
+      "narration": "ببساطة هو نتاج طبيعي لشوية ممارسات سلبية بيقوم بيها المدير في علاقته بموظفين شركته",
+      "treatment": "hand-drawn cause and effect: label card, manager, arrow, team",
+      "objective": "Read right to left: the manager (right) with his negative practices (a card above), an indigo arrow to the frightened team (left).",
+      "composition": "Read right to left: the manager (right) with his negative practices (a card above), an indigo arrow to the frightened team (left).",
+      "camera": "slow drift right to left",
+      "sequence": "see motion blueprint",
+      "transition": "slide-up",
+      "beats": [
+        {
+          "id": "start",
+          "word": 27
+        }
+      ]
+    },
+    {
+      "id": "w4_examples",
+      "start": 16.1,
+      "end": 31.9,
+      "narration": "الممارسات دي لها أمثلة كثيرة، زي مثلاً عدم حصول المدير على معلومات كافية حول أداء الموظف والعوائق اللي بيواجهها عدم إشراك الموظفين في اتخاذ القرارات أو توجيه انتقادات للموظفين قدام بعضهم البعض",
+      "treatment": "three illustrated cards, the camera visits each as it is drawn",
+      "objective": "Three cards painted in right to left, one per practice, each with a stock picture or icon drawn by the hand and a written label; the camera moves to each card while it is drawn and pulls back to show all three.",
+      "composition": "Three cards painted in right to left, one per practice, each with a stock picture or icon drawn by the hand and a written label; the camera moves to each card while it is drawn and pulls back to show all three.",
+      "camera": "travel card to card, then pull back",
+      "sequence": "see motion blueprint",
+      "transition": "slide-left",
+      "beats": [
+        {
+          "id": "start",
+          "word": 42
+        }
+      ],
+      "key": true,
+      "concepts": [
+        {
+          "idea": "Three cards on the sheet, one per practice (eye-off icon, user-x icon, a megaphone picture), the camera visiting each as the hand draws it, then all three together.",
+          "scores": {
+            "clarity": 5,
+            "originality": 4,
+            "impact": 4,
+            "metaphor": 4,
+            "relevance": 5,
+            "feasibility": 5,
+            "complexity": 4,
+            "consistency": 5,
+            "effort": 3
+          },
+          "chosen": true,
+          "why": "Each example gets its own drawn picture on its words, the camera travel keeps a 16 s list alive, and the pull-back shows the three as one pattern."
+        },
+        {
+          "idea": "A single office scene where the three practices happen one after another to the same employee.",
+          "scores": {
+            "clarity": 4,
+            "originality": 4,
+            "impact": 4,
+            "metaphor": 3,
+            "relevance": 4,
+            "feasibility": 3,
+            "complexity": 4,
+            "consistency": 4,
+            "effort": 2
+          }
+        },
+        {
+          "idea": "A written checklist of the three practices, each ticked in vermilion.",
+          "scores": {
+            "clarity": 4,
+            "originality": 2,
+            "impact": 2,
+            "metaphor": 1,
+            "relevance": 5,
+            "feasibility": 5,
+            "complexity": 2,
+            "consistency": 4,
+            "effort": 5
+          }
+        }
+      ]
+    },
+    {
+      "id": "w5_climate",
+      "start": 31.9,
+      "end": 39.0,
+      "narration": "كل ده هيخلق جو متوتر وبالتالي هيجي الخوف اللي هيؤثر على الإنتاج بشكل سلبي",
+      "treatment": "painted stock pictures + handwriting: the climate and its cost",
+      "objective": "جو متوتر written big with tension marks around it, a frightened face painted in under it (right), a falling chart painted in on the left with الإنتاج written under it.",
+      "composition": "جو متوتر written big with tension marks around it, a frightened face painted in under it (right), a falling chart painted in on the left with الإنتاج written under it.",
+      "camera": "push-in toward the chart",
+      "sequence": "see motion blueprint",
+      "transition": "fade",
+      "beats": [
+        {
+          "id": "start",
+          "word": 71
+        }
+      ]
+    },
+    {
+      "id": "w6_bridge",
+      "start": 39.0,
+      "end": 46.0,
+      "narration": "ومش هيحصل أي تطوير لإن الاحترام والثقة مفقودين بين الطرفين سواء المدير أو الموظف",
+      "treatment": "hand-drawn metaphor: the broken bridge between the two sides",
+      "objective": "A growth arrow crossed out (top right), then two cliffs and a bridge broken in the middle: الاحترام and الثقة written on the broken halves, the manager on the right cliff, the employee on the left.",
+      "composition": "A growth arrow crossed out (top right), then two cliffs and a bridge broken in the middle: الاحترام and الثقة written on the broken halves, the manager on the right cliff, the employee on the left.",
+      "camera": "starts close on the growth arrow, pulls back to the bridge",
+      "sequence": "see motion blueprint",
+      "transition": "slide-up",
+      "beats": [
+        {
+          "id": "start",
+          "word": 85
+        }
+      ],
+      "key": true,
+      "concepts": [
+        {
+          "idea": "A bridge broken in the middle between two cliffs: respect and trust are the missing planks; the manager and the employee stand on either side.",
+          "scores": {
+            "clarity": 5,
+            "originality": 4,
+            "impact": 5,
+            "metaphor": 5,
+            "relevance": 5,
+            "feasibility": 4,
+            "complexity": 4,
+            "consistency": 5,
+            "effort": 3
+          },
+          "chosen": true,
+          "why": "\"بين الطرفين\" is literally a gap between two sides; the broken bridge shows that both lose, which is the closing message."
+        },
+        {
+          "idea": "A handshake that does not meet, the hands frozen apart.",
+          "scores": {
+            "clarity": 4,
+            "originality": 3,
+            "impact": 4,
+            "metaphor": 4,
+            "relevance": 4,
+            "feasibility": 4,
+            "complexity": 3,
+            "consistency": 4,
+            "effort": 3
+          }
+        },
+        {
+          "idea": "Two empty jars labelled respect and trust.",
+          "scores": {
+            "clarity": 4,
+            "originality": 3,
+            "impact": 2,
+            "metaphor": 3,
+            "relevance": 4,
+            "feasibility": 5,
+            "complexity": 2,
+            "consistency": 3,
+            "effort": 4
+          }
+        }
+      ]
+    }
+  ]
+}

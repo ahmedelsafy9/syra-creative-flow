@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 650" fill="none"
+     stroke="var(--text, #141414)" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">
+  <!-- Door to the City of Calculus with skyline inside -->
+  <!-- Part: arch & frame -->
+  <g data-part="frame" stroke="var(--accent-0, #7A1414)" stroke-width="9">
+    <!-- Grand archway with interior night wash -->
+    <path d="M140 180 C140 100 360 100 360 180 L360 540 L140 540 Z" fill="var(--text, #141414)" stroke="none"/>
+    <path d="M120 540 L120 180 C120 70 380 70 380 180 L380 540"/>
+    <path d="M100 540 L400 540" stroke-width="12"/>
+    <!-- Keystone on arch -->
+    <path d="M235 65 L265 65 L270 95 L230 95 Z" stroke="var(--text, #141414)" stroke-width="7" fill="var(--bg, #FDFDFB)"/>
+  </g>
+
+  <!-- Part: city skyline inside door -->
+  <g data-part="skyline" stroke="var(--muted, #9A9A96)" stroke-width="6">
+    <!-- Crescent moon inside door -->
+    <path d="M300 150 C290 150 280 160 280 170 C280 180 290 190 300 190 C292 185 292 165 300 150 Z" fill="var(--accent-4, #DCEB6A)" stroke="none"/>
+    <!-- Buildings -->
+    <path d="M150 520 L150 380 L180 380 L180 330 L220 330 L220 400 L250 400 L250 290 L280 290 L280 430 L320 430 L320 360 L350 360 L350 520" stroke="var(--accent-3, #1FA387)"/>
+  </g>
+
+  <!-- Part: open door leaf -->
+  <g data-part="door" stroke="var(--text, #141414)" stroke-width="8">
+    <!-- Door swung open outward -->
+    <path d="M380 180 L440 220 L440 540 L380 540 Z" fill="var(--accent-3, #1FA387)" fill-opacity="0.25"/>
+    <line x1="410" y1="200" x2="410" y2="540" stroke-dasharray="8 6"/>
+    <!-- Brass handle -->
+    <circle cx="395" cy="380" r="8" stroke="var(--accent-4, #DCEB6A)" stroke-width="6" fill="var(--accent-4, #DCEB6A)"/>
+  </g>
+
+  <!-- Part: steps & doormat -->
+  <g data-part="steps" stroke="var(--text, #141414)">
+    <rect x="70" y="540" width="360" height="40" rx="8" stroke-width="7" fill="var(--accent-4, #DCEB6A)" fill-opacity="0.3"/>
+    <rect x="40" y="580" width="420" height="40" rx="10" stroke-width="8"/>
+  </g>
+</svg>

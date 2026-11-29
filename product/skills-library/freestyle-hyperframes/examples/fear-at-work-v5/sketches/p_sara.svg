@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 620" fill="none"
+     stroke="var(--text, #17232B)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+  <!-- Sara: hair bun, steel-blue blouse, navy skirt -->
+  <g data-part="head">
+    <path d="M66 70 C64 46 76 36 90 36 C106 36 116 46 114 70 C112 92 102 102 90 102 C78 102 68 92 66 70 Z" fill="var(--surface, #F5F1E8)"/>
+    <path d="M62 74 C56 40 78 22 96 24 C116 26 124 46 118 76 C112 54 102 46 90 46 C78 46 68 56 62 74 Z" fill="var(--text, #17232B)"/>
+    <path d="M78 28 C72 8 108 6 104 28 Z" fill="var(--text, #17232B)"/>
+    <path d="M80 70 L82 70 M98 70 L100 70" stroke-width="5"/>
+    <path d="M84 100 L84 114 M96 100 L96 114"/>
+  </g>
+  <g data-part="body">
+    <path d="M50 134 C60 116 120 116 130 134 C138 178 140 222 136 262 L44 262 C40 222 42 178 50 134 Z" fill="var(--accent-3, #51697A)"/>
+    <path d="M78 118 L90 136 L102 118"/>
+    <path d="M112 140 C122 180 124 220 120 258" stroke="var(--accent-2, #2F4654)" stroke-width="6"/>
+    <path d="M52 140 C40 186 40 228 46 286"/>
+    <path d="M128 140 C140 186 140 228 134 286"/>
+    <path d="M46 286 C38 290 40 304 50 302 C57 300 56 288 46 286 Z" fill="var(--surface, #F5F1E8)"/>
+    <path d="M134 286 C142 290 140 304 130 302 C123 300 124 288 134 286 Z" fill="var(--surface, #F5F1E8)"/>
+    <path d="M44 262 L36 384 L144 384 L136 262 Z" fill="var(--text, #17232B)"/>
+    <path d="M66 384 L68 584 L84 584 L84 384 Z" fill="var(--surface, #F5F1E8)"/>
+    <path d="M96 384 L96 584 L112 584 L114 384 Z" fill="var(--surface, #F5F1E8)"/>
+    <path d="M68 586 C56 592 58 604 72 604 L86 604 L86 586 Z" fill="var(--text, #17232B)"/>
+    <path d="M96 586 L96 604 L110 604 C124 604 126 592 114 586 Z" fill="var(--text, #17232B)"/>
+  </g>
+</svg>

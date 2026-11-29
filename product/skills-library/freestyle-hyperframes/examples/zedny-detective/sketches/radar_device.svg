@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 600" fill="none"
+     stroke="var(--text, #141414)" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">
+  <!-- Speed radar on pole with flash lens -->
+  <!-- Part: pole -->
+  <g data-part="pole" stroke="var(--muted, #9A9A96)" stroke-width="9">
+    <line x1="200" y1="260" x2="200" y2="580"/>
+    <line x1="170" y1="580" x2="230" y2="580"/>
+  </g>
+
+  <!-- Part: radar box -->
+  <g data-part="box" stroke="var(--accent-2, #C0261A)" stroke-width="8">
+    <!-- Red housing outline with fill -->
+    <rect x="130" y="100" width="140" height="160" rx="16" stroke="var(--accent-2, #C0261A)" fill="var(--accent-2, #C0261A)" fill-opacity="0.2"/>
+    <!-- Sun hood visor over lens -->
+    <path d="M120 100 Q200 80 280 100" stroke-width="8"/>
+    <!-- Warning stripe / badge -->
+    <line x1="130" y1="230" x2="270" y2="230" stroke="var(--text, #141414)" stroke-width="5"/>
+  </g>
+
+  <!-- Part: lens & flash -->
+  <g data-part="lens" stroke="var(--text, #141414)">
+    <!-- Big radar camera lens -->
+    <circle cx="200" cy="165" r="38" stroke="var(--text, #141414)" stroke-width="7" fill="var(--text, #141414)"/>
+    <circle cx="200" cy="165" r="24" stroke="var(--accent-3, #1FA387)" stroke-width="5" fill="var(--text, #141414)"/>
+    <circle cx="192" cy="157" r="6" fill="var(--surface, #FFFFFF)"/>
+    <!-- Flash strobe unit above lens -->
+    <rect x="175" y="70" width="50" height="30" rx="6" stroke="var(--accent-4, #DCEB6A)" stroke-width="6" fill="var(--accent-4, #DCEB6A)" fill-opacity="0.4"/>
+    <!-- Flash burst rays -->
+    <path d="M160 55 L145 40" stroke="var(--accent-4, #DCEB6A)" stroke-width="6"/>
+    <path d="M200 50 L200 30" stroke="var(--accent-4, #DCEB6A)" stroke-width="6"/>
+    <path d="M240 55 L255 40" stroke="var(--accent-4, #DCEB6A)" stroke-width="6"/>
+  </g>
+</svg>

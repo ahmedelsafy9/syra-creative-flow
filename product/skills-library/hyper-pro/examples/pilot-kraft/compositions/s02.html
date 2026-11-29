@@ -1,0 +1,64 @@
+<template>
+  <style>
+    .s02-surface { position: absolute; inset: -20%; background:
+      radial-gradient(ellipse at 70% 25%, rgba(255,240,212,.35), transparent 60%),
+      repeating-linear-gradient(83deg, rgba(90,60,30,.05) 0 2px, transparent 2px 11px), var(--bg); }
+    #s02-so { right: 120px; top: 70px; font-size: 40px; color: var(--ink); opacity: .85; }
+    #s02-lab { right: 120px; top: 150px; font-size: 48px; color: var(--teal); }
+    #s02-n1 { right: 120px; top: 240px; font-size: 92px; }
+    #s02-n2 { right: 120px; top: 380px; font-size: 92px; }
+    .s02-cv { position: absolute; left: 420px; width: 520px; text-align: center; margin: 0; white-space: nowrap; }
+    #s02-t1 { top: 250px; font-family: var(--font-ar-head); font-weight: 700; font-size: 92px; line-height: 1.5; color: var(--cream); }
+    #s02-t2 { top: 380px; font-family: var(--font-ar-head); font-weight: 700; font-size: 168px; line-height: 1.45; color: var(--ochre); }
+    #s02-t3 { top: 700px; font-family: var(--font-ar-body); font-weight: 600; font-size: 50px; line-height: 1.45; color: var(--cream); }
+  </style>
+  <div id="root" class="hp-root" data-composition-id="s02" data-width="1920" data-height="1080">
+    <div class="hp-rig" id="s02-rig">
+      <div class="hp-layer" data-depth="1">
+        <div class="s02-surface" data-hp-static></div>
+        <svg class="hp-bleed" viewBox="-288 -162 2496 1404" stroke-linecap="round" stroke-linejoin="round">
+          <path id="s02-rule" d="M1800 232 L1560 232" stroke="#1E6E74" stroke-width="5" fill="none"/>
+          <!-- the book: shadow hatching, page block, cover, spine, ribbon -->
+          <g id="s02-book" stroke="#2B1D14" stroke-width="5">
+            <path d="M968 186 L1000 214 L1000 980 L410 980 L380 952" fill="none" stroke-width="4"/>
+            <path d="M1000 260 L1016 276 M1000 340 L1016 356 M1000 420 L1016 436 M1000 500 L1016 516 M1000 580 L1016 596 M1000 660 L1016 676 M1000 740 L1016 756 M1000 820 L1016 836 M1000 900 L1016 916" fill="none" stroke-width="3"/>
+            <path d="M968 186 L968 952 L380 952 L380 170 L952 170 Z" fill="#F3E6CF"/>
+            <path d="M380 170 L952 170 L952 940 L380 940 Z" fill="#1E6E74"/>
+            <path d="M380 170 L430 170 L430 940 L380 940 Z" fill="#164F54"/>
+            <path d="M470 220 L910 220 M470 900 L910 900" fill="none" stroke="#D9902F" stroke-width="4"/>
+            <path d="M860 940 L860 1030 L880 1012 L900 1030 L900 940" fill="#8E2C48"/>
+          </g>
+        </svg>
+        <p class="kr-body hp-ar" id="s02-so">علشان كده</p>
+        <p class="kr-body hp-ar" id="s02-lab">المؤلفان</p>
+        <p class="kr-head hp-ar" id="s02-n1">كاثلين رايان</p>
+        <p class="kr-head hp-ar" id="s02-n2">و دانيال أوستريتش</p>
+        <p class="s02-cv hp-ar" id="s02-t1">إبعاد شبح</p>
+        <p class="s02-cv hp-ar" id="s02-t2">الخوف</p>
+        <p class="s02-cv hp-ar" id="s02-t3">عن بيئة العمل</p>
+      </div>
+    </div>
+    <div class="hp-grain" data-layout-ignore data-hp-static></div>
+  </div>
+  <script>
+    (function () {
+      var S = HP.scene("s02");
+      S.camera("#s02-rig", [
+        { t: 0, x: 160, y: 0, z: 1.06 },
+        { t: S.w(35, 0.3), x: 140, y: 0, z: 1.06, ease: "sine.inOut" },
+        { t: S.w(36, 0.5), x: 30, y: 10, z: 1.0, ease: "power2.inOut" },
+        { t: S.dur, x: 40, y: 14, z: 1.03, ease: "sine.inOut" }
+      ]);
+      S.say("#s02-so", [S.w(28, 0.15), S.w(29)]);
+      S.say("#s02-lab", [S.w(30)]);
+      S.draw("#s02-rule", S.w(30, 0.4), 0.25);
+      S.say("#s02-n1", [S.w(31), S.w(32)]);
+      S.say("#s02-n2", [S.w(33), S.w(34), S.w(35)]);
+      S.draw("#s02-book", S.w(36), 1.0);
+      S.say("#s02-t1", [S.w(38), S.w(39)]);
+      S.write("#s02-t2", S.w(40), 0.45);
+      S.say("#s02-t3", [S.w(41), S.w(42), S.w(43)]);
+      S.done();
+    })();
+  </script>
+</template>

@@ -1,0 +1,76 @@
+<style>
+  .badge-title { position:absolute; left:70px; right:70px; top:315px; text-align:center;
+                 font-family:var(--font-ar-heading); font-size:68px; font-weight:800; color:var(--accent-0); }
+  .math-line { position:absolute; left:120px; right:120px; top:460px; text-align:center;
+               font-family:var(--font-heading); font-size:72px; font-weight:700; color:var(--text); }
+  .math-line .exp { color:var(--accent-1); font-weight:800; font-size:52px; vertical-align:super; }
+  .steps-col { position:absolute; left:140px; width:450px; top:660px; text-align:right; }
+  .step-row { display:flex; align-items:center; justify-content:flex-start; margin:16px 0; }
+  .step-num { width:52px; height:52px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center;
+              font-family:var(--font-heading); font-size:32px; font-weight:800; color:#FFFFFF; margin-left:18px; }
+  .num-purple { background:var(--accent-1); }
+  .num-red { background:var(--accent-2); }
+  .num-teal { background:var(--accent-3); }
+  .step-txt { font-family:var(--font-ar-body); font-size:38px; font-weight:700; color:var(--text); }
+  .math-line-step { position:absolute; left:120px; right:120px; top:960px; text-align:center;
+                    font-family:var(--font-heading); font-size:64px; font-weight:700; color:var(--text); }
+  .math-result { position:absolute; left:120px; right:120px; top:1130px; text-align:center;
+                 font-family:var(--font-heading); font-size:80px; font-weight:900; color:var(--accent-0); }
+</style>
+
+<svg class="board">
+  <!-- Red string arriving from Scene 4 -->
+  <path id="c05-str-in" data-anim="pen-draw" data-anim-at="0.2" stroke="var(--accent-2)" stroke-width="5" stroke-dasharray="12 8" fill="none"
+        d="M540 0 L540 280"/>
+
+  <!-- Ornamental Title Badge -->
+  <g id="c05-badge" data-sketch="det_badge" data-at="240 270 600" data-anim="pen-draw" data-anim-word="106" data-anim-duration="1.0"></g>
+
+  <!-- Lime highlighter swipe on title on w124 -->
+  <rect id="c05-title-hl" data-anim="wash" data-anim-word="124" x="320" y="315" width="440" height="70" rx="10" fill="var(--accent-4)" fill-opacity="0.45" stroke="none"/>
+
+  <!-- The Elevator around the exponent -->
+  <g id="c05-elev" data-sketch="elevator_box" data-at="650 420 160" data-anim="pen-draw" data-anim-word="118"></g>
+
+  <!-- Purple path of exponent riding down on right side -->
+  <path id="c05-arrow-down" data-anim="pen-draw" data-anim-word="130" stroke="var(--accent-1)" stroke-width="7" stroke-linecap="round" stroke-dasharray="10 8" fill="none"
+        d="M710 520 C730 600 700 750 670 940"/>
+
+  <!-- Lime highlight behind final result 2x -->
+  <rect id="c05-res-hl" data-anim="wash" data-anim-word="154" x="340" y="1120" width="400" height="90" rx="14" fill="var(--accent-4)" fill-opacity="0.4" stroke="none"/>
+
+  <!-- Teal Checkmark Thunk next to solved result -->
+  <path id="c05-solved-chk" data-anim="scale-pop" data-anim-word="154" stroke="var(--accent-3)" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" fill="none"
+        d="M750 1150 L785 1185 L850 1120"/>
+
+  <!-- Exit red string to Scene 6 -->
+  <path id="c05-red-out" data-anim="pen-draw" data-anim-at="66.1" stroke="var(--accent-2)" stroke-width="5" stroke-dasharray="12 8" fill="none"
+        d="M540 1250 L540 1920"/>
+</svg>
+
+<h1 class="badge-title ar" id="c05-title" data-anim="pen-write" data-anim-word="106" data-control="text" data-control-label="Power Rule Title">قاعدة القوة</h1>
+<div class="math-line en" id="c05-math-l1" data-anim="pen-write" data-anim-word="112">f(x) = x<span class="exp" id="c05-exp2">2</span></div>
+
+<div class="steps-col ar" id="c05-steps">
+  <div class="step-row" id="c05-row1" data-anim="pen-write" data-anim-word="130">
+    <div class="step-num num-purple">١</div>
+    <div class="step-txt">ننزّل الأس قدام x</div>
+  </div>
+  <div class="step-row" id="c05-row2" data-anim="pen-write" data-anim-word="131">
+    <div class="step-num num-red">٢</div>
+    <div class="step-txt">نضربه في معامل x</div>
+  </div>
+  <div class="step-row" id="c05-row3" data-anim="pen-write" data-anim-word="137">
+    <div class="step-num num-teal">٣</div>
+    <div class="step-txt">نقلّل الأس واحد (−1)</div>
+  </div>
+</div>
+
+<div class="math-line-step en" id="c05-math-l2">
+  <span id="c05-l2-1" data-anim="pen-write" data-anim-word="141">f′(x) = </span>
+  <span id="c05-l2-2" data-anim="pen-write" data-anim-word="143" style="color:var(--accent-2); font-weight:800;">2</span>
+  <span id="c05-l2-3" data-anim="pen-write" data-anim-word="145">·x</span>
+  <sup id="c05-l2-4" data-anim="pen-write" data-anim-word="147"><span style="color:var(--accent-1)">2</span><span style="color:var(--accent-3)">−1</span></sup>
+</div>
+
+<div class="math-result en" id="c05-math-l3" data-anim="pen-write" data-anim-word="154" data-control="text" data-control-label="Result 2x">f′(x) = 2x</div>

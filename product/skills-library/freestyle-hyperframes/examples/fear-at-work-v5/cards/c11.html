@@ -1,0 +1,76 @@
+<style>
+  .world { position:absolute; left:-1920px; top:0; width:3840px; height:1080px; }
+  .half { position:absolute; top:0; width:1920px; height:1080px; }
+  .ttl { position:absolute; left:360px; width:1200px; top:52px; margin:0; text-align:center; font-family:var(--font-ar-heading); font-size:62px; font-weight:700; color:var(--text); }
+  .num { position:absolute; right:100px; top:56px; margin:0; font-family:var(--font-heading); font-size:50px; font-weight:700; color:var(--accent-0); }
+  .chip { position:absolute; margin:0; padding:8px 24px; border-radius:999px; font-family:var(--font-ar-body); font-size:36px; font-weight:600;
+          white-space:nowrap; background:var(--text); color:var(--surface); box-shadow:0 12px 26px -14px rgba(23,35,43,0.6); }
+  .chip.a { background:var(--accent-0); color:var(--text); }
+  .chip.r { background:var(--accent-1); color:var(--surface); }
+  .chip.l { background:var(--surface); color:var(--text); }
+  .card-lbl { position:absolute; left:860px; width:200px; top:190px; margin:0; text-align:center; font-family:var(--font-ar-heading); font-size:40px; font-weight:700; color:var(--accent-1); }
+  .big { position:absolute; left:240px; width:1440px; top:950px; margin:0; text-align:center; font-family:var(--font-ar-heading); font-size:64px; font-weight:700; color:var(--surface); }
+</style>
+
+<div class="world" id="c11-world" data-anim="morph-to" data-anim-word="327" data-anim-duration="1.5" data-anim-props='{"x":1920}'>
+
+  <!-- RIGHT HALF: trust is a house of cards -->
+  <div class="half" style="left:1920px">
+    <svg class="board">
+      <rect x="0" y="0" width="1920" height="1080" fill="var(--bg)"/>
+      <g id="c11-table" data-anim="pen-draw" data-anim-word="302" data-anim-duration="0.5" stroke="var(--text)" stroke-width="8" fill="var(--accent-2)"><path d="M560 800 L1360 800 L1360 830 L560 830 Z"/><path d="M620 830 L620 1000"/><path d="M1300 830 L1300 1000"/></g>
+      <g id="c11-l1" data-anim="morph-to" data-anim-word="326" data-anim-duration="0.8" data-anim-props='{"y":40,"rotation":-8,"svgOrigin":"960 800","opacity":0.5}'>
+        <g id="c11-r1" data-anim="pen-draw" data-anim-word="304" data-anim-duration="0.45" stroke="var(--text)" stroke-width="6" fill="var(--surface)"><path d="M700 800 L760 620 L820 800"/><path d="M840 800 L900 620 L960 800"/><path d="M980 800 L1040 620 L1100 800"/><path d="M1120 800 L1180 620 L1240 800"/></g>
+      </g>
+      <g id="c11-l2" data-anim="morph-to" data-anim-word="326" data-anim-duration="0.8" data-anim-props='{"y":150,"rotation":22,"svgOrigin":"960 620","opacity":0.4}'>
+        <g id="c11-r2" data-anim="pen-draw" data-anim-follow stroke="var(--text)" stroke-width="6" fill="var(--surface)"><path d="M720 620 L1220 620"/><path d="M770 620 L830 440 L890 620"/><path d="M910 620 L970 440 L1030 620"/><path d="M1050 620 L1110 440 L1170 620"/></g>
+      </g>
+      <g id="c11-l3" data-anim="morph-to" data-anim-word="326" data-anim-duration="0.8" data-anim-props='{"y":330,"x":-160,"rotation":-70,"svgOrigin":"960 440","opacity":0.4}'>
+        <g id="c11-r3" data-anim="pen-draw" data-anim-follow stroke="var(--text)" stroke-width="6" fill="var(--surface)"><path d="M800 440 L1120 440"/><path d="M860 440 L920 260 L980 440"/><path d="M940 440 L1000 260 L1060 440"/></g>
+      </g>
+      <!-- one card pulled out and hidden -->
+      <g id="c11-hide" data-anim="morph-to" data-anim-word="317" data-anim-duration="0.8" data-anim-props='{"x":-900,"y":60,"rotation":-20}'>
+        <path id="c11-card" data-anim="pen-draw" data-anim-word="316" data-anim-duration="0.3" stroke="var(--accent-1)" stroke-width="6" fill="var(--accent-0)" d="M1250 700 L1310 520 L1340 530 L1280 710 Z"/>
+      </g>
+      <ellipse cx="380" cy="1004" rx="110" ry="14" fill="var(--text)" fill-opacity="0.3" style="filter:blur(6px)"/>
+      <g id="c11-omar" data-sketch="p_omar" data-at="300 640 110" data-anim="pen-draw" data-anim-word="308" data-anim-duration="0.6"></g>
+      <ellipse cx="1560" cy="1004" rx="110" ry="14" fill="var(--text)" fill-opacity="0.3" style="filter:blur(6px)"/>
+      <g id="c11-sara" data-sketch="p_sara" data-at="1500 640 110" data-anim="pen-draw" data-anim-word="310" data-anim-duration="0.6"></g>
+    </svg>
+    <p class="num" id="c11-num" data-anim="blur-in" data-anim-word="302">11</p>
+    <h1 class="ttl ar" id="c11-ttl" data-anim="pen-write" data-anim-word="312" data-control="text" data-control-label="Title">سلوك سلبي تاني</h1>
+    <p class="card-lbl ar" id="c11-trust" data-anim="blur-in" data-anim-word="305">الثقة</p>
+    <p class="chip r" id="c11-c-harm" data-anim="scale-pop" data-anim-word="305" style="left:140px; top:260px;">ضرر كبير للموظفين</p>
+    <p class="chip a" id="c11-c-hide" data-anim="scale-pop" data-anim-word="317" style="left:120px; top:560px;">حجب المعلومات عن المدير</p>
+    <p class="chip l" id="c11-c-lead" data-anim="scale-pop" data-anim-word="323" style="left:1280px; top:300px;">المدير لا يجيد القيادة</p>
+  </div>
+
+  <!-- LEFT HALF: everyone on his own island -->
+  <div class="half" style="left:0">
+    <svg class="board">
+      <defs>
+        <linearGradient id="c11-seag" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="var(--accent-3)"/><stop offset="1" stop-color="var(--text)"/>
+        </linearGradient>
+      </defs>
+      <rect x="0" y="0" width="1920" height="700" fill="var(--bg)"/>
+      <rect x="0" y="700" width="1920" height="380" fill="url(#c11-seag)"/>
+      <path id="c11-storm" data-anim="fade-in" data-anim-word="342" data-anim-duration="2" fill="var(--text)" fill-opacity="0.45" stroke="none" style="filter:blur(30px)"
+            d="M-100 -100 L2020 -100 L2020 260 C1600 330 1300 220 960 300 C620 380 300 240 -100 320 Z"/>
+      <g id="c11-isles" data-anim="pen-draw" data-anim-word="328" data-anim-duration="0.6" stroke="var(--text)" stroke-width="6" fill="var(--stroke)"><path d="M1400 780 C1440 740 1760 740 1800 780 C1760 820 1440 820 1400 780 Z"/><path d="M760 780 C800 740 1120 740 1160 780 C1120 820 800 820 760 780 Z"/><path d="M120 780 C160 740 480 740 520 780 C480 820 160 820 120 780 Z"/></g>
+      <g id="c11-omar2" data-sketch="p_omar" data-at="1540 400 110" data-anim="pen-draw" data-anim-word="330" data-anim-duration="0.6"></g>
+      <g id="c11-box" data-anim="pen-draw" data-anim-word="332" data-anim-duration="0.3" stroke="var(--text)" stroke-width="6" fill="var(--accent-0)"><path d="M1540 500 L1660 500 L1660 590 L1540 590 Z"/><path d="M1540 500 L1562 478 L1682 478 L1660 500"/><path d="M1682 478 L1682 568 L1660 590"/></g>
+      <g id="c11-karim" data-sketch="p_karim" data-at="900 400 110" data-anim="pen-draw" data-anim-word="334" data-anim-duration="0.6"></g>
+      <path id="c11-shield" data-anim="pen-draw" data-anim-word="335" data-anim-duration="0.3" stroke="var(--accent-2)" stroke-width="6" fill="var(--accent-3)"
+            d="M1060 500 C1040 508 1020 508 1000 500 L1000 570 C1000 610 1024 634 1030 642 C1036 634 1060 610 1060 570 Z"/>
+      <g id="c11-sara2" data-sketch="p_sara" data-at="260 400 110" data-anim="pen-draw" data-anim-word="337" data-anim-duration="0.6"></g>
+      <g id="c11-blame" data-anim="pen-draw" data-anim-word="338" data-anim-duration="0.3" stroke="var(--accent-1)" stroke-width="10" fill="none"><path d="M880 520 C700 470 560 470 420 500"/><path d="M450 478 L418 500 L452 520"/></g>
+      <g id="c11-bolts" data-anim="pen-draw" data-anim-word="345" data-anim-duration="0.35" stroke="var(--accent-0)" stroke-width="8" fill="none"><path d="M640 180 L600 260 L650 260 L600 350"/><path d="M1300 160 L1260 240 L1310 240 L1260 330"/></g>
+      <rect id="c11-band" data-anim="fade-in" data-anim-word="342" x="0" y="930" width="1920" height="110" fill="var(--text)" fill-opacity="0.8" stroke="none"/>
+    </svg>
+    <p class="chip a" id="c11-c-self" data-anim="scale-pop" data-anim-word="333" style="left:1430px; top:300px;">مصلحته الشخصية</p>
+    <p class="chip l" id="c11-c-def" data-anim="scale-pop" data-anim-word="336" style="left:800px; top:300px;">الدفاع عن نفسه</p>
+    <p class="chip r" id="c11-c-blame" data-anim="scale-pop" data-anim-word="339" style="left:140px; top:300px;">إلقاء اللوم على زميله</p>
+    <p class="big ar" id="c11-big" data-anim="pen-write" data-anim-word="343" data-control="text" data-control-label="Conflict">بيئة من التربص والصراعات</p>
+  </div>
+</div>

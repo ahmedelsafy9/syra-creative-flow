@@ -1,7 +1,7 @@
 // SYRA Creative Flow as a desktop app. One window, the Flow Server running inside the app, and a tray icon that keeps
 // it running when the window is closed, so Claude can still reach it. Quit from the tray to stop it.
 
-import { createWriteStream, mkdirSync } from "node:fs";
+import { createWriteStream, existsSync, mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { app, BrowserWindow, dialog, Menu, nativeImage, shell, Tray } from "electron";
@@ -18,6 +18,9 @@ const iconDir = app.isPackaged ? join(process.resourcesPath, "icons") : join(her
 // defaultPaths() reads these when it is called, so the server finds the bundled skills and app.
 process.env.SYRA_FLOW_SKILLS ??= join(resources, "skills");
 process.env.SYRA_FLOW_WEB ??= app.isPackaged ? join(resources, "web") : join(resources, "web", "dist");
+// The installed app sets up the user's Claude: the skills it ships, and the Google Flow MCP it runs with its own Node.
+if (app.isPackaged) process.env.SYRA_FLOW_SKILLS_LIBRARY ??= join(resources, "skills-library");
+const googleFlowCli = join(resources, app.isPackaged ? "google-flow-mcp" : join("vendor", "google-flow-mcp"), "dist", "cli.js");
 
 app.setAppUserModelId("com.syra.creativeflow");
 // Electron's own browser data (cache, storage) goes in a subfolder, apart from SYRA's settings, token and skills.
@@ -91,7 +94,8 @@ async function start() {
       },
     });
   }
-  const own = () => startFlowServer({ paths, port, log, pickFolders, updates }).then((flow) => void (stopServer = flow.stop));
+  const setup = app.isPackaged ? { googleFlow: existsSync(googleFlowCli) ? { command: process.execPath, args: [googleFlowCli], env: { ELECTRON_RUN_AS_NODE: "1" } } : undefined } : undefined;
+  const own = () => startFlowServer({ paths, port, log, pickFolders, updates, setup }).then((flow) => void (stopServer = flow.stop));
   if (await alreadyRunning(baseUrl)) {
     log(`Another SYRA Creative Flow is already running on ${baseUrl}; this window shows it.`);
     watchOther(own, log);

@@ -1,0 +1,50 @@
+{
+  "version": 1,
+  "canvas": { "format": "9:16", "width": 1080, "height": 1920, "fps": 30 },
+  "board": {
+    "texture": "none",
+    "ink": "rough",
+    "wobble": 4,
+    "draw_speed": 2200,
+    "write_speed": 1600,
+    "tail": 1.2,
+    "safe_area": { "top": 180, "bottom": 260, "left": 60, "right": 60 },
+    "pen_file": "assets/stock_hand/hand_stock.svg",
+    "pen_rotate": 8,
+    "pen_scale": 0.8
+  },
+  "cards": [
+    {
+      "id": "c01", "start": 0.0, "end": 8.3, "enter": "none", "exit": "pan-up",
+      "intent": "A new case: Detective Zezo with magnifying glass investigates how a function changes at one exact point vs two points crossed out."
+    },
+    {
+      "id": "c02", "start": 7.4, "end": 18.6, "enter": "pan-up", "exit": "pan-up",
+      "intent": "The suspect's file: police dossier card with mugshot d for calculus, tree branch of mathematics, stopwatch snapping to instantaneous rate of change."
+    },
+    {
+      "id": "c03", "start": 17.7, "end": 33.2, "enter": "pan-up", "exit": "pan-up",
+      "intent": "The highway at night: black road silhouette + lime moon, red sports car, distance & time, toll gates (average), then speed radar FLASH and 120 km/h photo -> المشتقة."
+    },
+    {
+      "id": "c04", "start": 32.3, "end": 45.9, "enter": "pan-up", "exit": "pan-up",
+      "intent": "The laser clue: axes, curve, radar fires red laser tangent line touching point; slope triangle; notebook formula المشتقة = ميل المماس."
+    },
+    {
+      "id": "c05", "start": 45.0, "end": 67.0, "enter": "pan-up", "exit": "pan-up",
+      "intent": "Power rule on x^2: elevator around exponent 2, rides down in front, numbered circle cards 1, 2, 3; result 2x with solved checkmark."
+    },
+    {
+      "id": "c06", "start": 66.1, "end": 82.8, "enter": "pan-up", "exit": "pan-up",
+      "intent": "Case file #2 quiz: x^3, magnifying glass 'you are the detective', 2s stopwatch timer silence, 3 rides elevator down, result 3x^2, stamp 'تم الحل' thunk."
+    },
+    {
+      "id": "c07", "start": 81.9, "end": 89.8, "enter": "pan-up", "exit": "pan-up",
+      "intent": "Evidence board recap: two pinned polaroids joined by red string (1 radar tangent, 2 power rule elevator), Detective Zezo nodding."
+    },
+    {
+      "id": "c08", "start": 88.9, "end": 98.6, "enter": "pan-up", "exit": "none",
+      "intent": "Welcome to the City of Calculus: open arched door on glowing step, city skyline behind, stack of case files, smiling detective inspecting curve under lens."
+    }
+  ]
+}

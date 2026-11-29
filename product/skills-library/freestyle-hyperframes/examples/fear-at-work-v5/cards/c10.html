@@ -1,0 +1,81 @@
+<style>
+  .world { position:absolute; left:-1920px; top:0; width:3840px; height:1080px; }
+  .half { position:absolute; top:0; width:1920px; height:1080px; }
+  .ttl { position:absolute; left:360px; width:1200px; top:52px; margin:0; text-align:center; font-family:var(--font-ar-heading); font-size:66px; font-weight:700; color:var(--text); }
+  .num { position:absolute; right:100px; top:56px; margin:0; font-family:var(--font-heading); font-size:50px; font-weight:700; color:var(--accent-0); }
+  .chip { position:absolute; margin:0; padding:8px 24px; border-radius:999px; font-family:var(--font-ar-body); font-size:36px; font-weight:600;
+          white-space:nowrap; background:var(--text); color:var(--surface); box-shadow:0 12px 26px -14px rgba(23,35,43,0.6); }
+  .chip.a { background:var(--accent-0); color:var(--text); }
+  .chip.r { background:var(--accent-1); color:var(--surface); }
+  .chip.l { background:var(--surface); color:var(--text); }
+</style>
+
+<div class="world" id="c10-world" data-anim="morph-to" data-anim-word="281" data-anim-duration="1.5" data-anim-props='{"x":1920}'>
+
+  <!-- RIGHT HALF: unfair hiring -->
+  <div class="half" style="left:1920px">
+    <svg class="board">
+      <rect x="0" y="0" width="1920" height="900" fill="var(--surface)"/>
+      <rect x="0" y="898" width="1920" height="182" fill="var(--stroke)"/>
+      <path d="M0 900 L1920 900" stroke="var(--text)" stroke-width="3"/>
+      <!-- justice, tipped -->
+      <g id="c10-scale-g" data-anim="morph-to" data-anim-word="258" data-anim-duration="1" data-anim-props='{"rotation":14,"svgOrigin":"1660 220"}'>
+        <g id="c10-scale" data-anim="pen-draw" data-anim-word="257" data-anim-duration="0.4" stroke="var(--text)" stroke-width="6" fill="var(--accent-0)"><path d="M1540 220 L1780 220"/><path d="M1540 220 L1515 290"/><path d="M1540 220 L1565 290"/><path d="M1500 290 C1508 318 1572 318 1580 290 Z"/><path d="M1780 220 L1755 290"/><path d="M1780 220 L1805 290"/><path d="M1740 290 C1748 318 1812 318 1820 290 Z"/></g>
+      </g>
+      <path d="M1660 220 L1660 400 M1610 400 L1710 400" stroke="var(--text)" stroke-width="6"/>
+      <!-- the wrong fit: a square block jammed into a round hole -->
+      <ellipse cx="520" cy="900" rx="200" ry="34" fill="var(--text)"/>
+      <g id="c10-peg-g" data-anim="morph-to" data-anim-word="263" data-anim-duration="0.5" data-anim-props='{"y":60,"rotation":-6,"svgOrigin":"520 860"}'>
+        <g id="c10-peg" data-anim="pen-draw" data-anim-word="260" data-anim-duration="0.45" stroke="var(--text)" stroke-width="8" fill="var(--accent-1)"><path d="M380 600 L660 600 L660 870 L380 870 Z"/><path d="M380 600 L430 560 L710 560 L660 600"/><path d="M710 560 L710 830 L660 870"/></g>
+      </g>
+      <!-- the stairs (hard work) and the elevator (connections) -->
+      <path id="c10-stairs" data-anim="pen-draw" data-anim-word="266" data-anim-duration="0.45" stroke="var(--text)" stroke-width="6" fill="var(--stroke)"
+            d="M880 900 L880 820 L960 820 L960 740 L1040 740 L1040 660 L1120 660 L1120 580 L1200 580 L1200 500 L1280 500 L1280 420 L1380 420 L1380 900 Z"/>
+      <path id="c10-job" data-anim="fade-in" data-anim-word="266" fill="var(--accent-0)" stroke="var(--text)" stroke-width="6" d="M1290 290 L1370 290 L1370 420 L1290 420 Z"/>
+      <g id="c10-shaft" data-anim="pen-draw" data-anim-word="267" data-anim-duration="0.3" stroke="var(--text)" stroke-width="6" fill="none"><path d="M1420 900 L1420 250"/><path d="M1560 900 L1560 250"/><path d="M1420 250 L1560 250"/></g>
+      <g id="c10-lift-g" data-anim="morph-to" data-anim-word="268" data-anim-duration="0.7" data-anim-props='{"y":-560}'>
+        <path id="c10-lift" data-anim="pen-draw" data-anim-follow stroke="var(--text)" stroke-width="5" fill="var(--accent-0)" d="M1430 760 L1550 760 L1550 896 L1430 896 Z"/>
+        <path id="c10-rider" data-anim="fade-in" data-anim-word="267" d="M1470 896 C1470 836 1478 824 1490 824 C1502 824 1510 836 1510 896 Z M1478 808 C1478 794 1502 794 1502 808 C1502 822 1478 822 1478 808 Z" fill="var(--muted)" stroke="var(--text)" stroke-width="4"/>
+      </g>
+      <g id="c10-karim" data-sketch="p_karim" data-at="1000 362 90" data-anim="pen-draw" data-anim-word="274" data-anim-duration="0.8"></g>
+      <g id="c10-steam" data-anim="pen-draw" data-anim-word="275" data-anim-duration="0.3" stroke="var(--accent-1)" stroke-width="6" fill="none"><path d="M1024 360 C1010 344 1030 330 1016 314"/><path d="M1046 352 C1032 336 1056 322 1042 304"/><path d="M1068 360 C1054 344 1074 330 1060 314"/></g>
+    </svg>
+    <p class="num" id="c10-num" data-anim="blur-in" data-anim-word="252">10</p>
+    <h1 class="ttl ar" id="c10-ttl1" data-anim="pen-write" data-anim-word="252" data-control="text" data-control-label="Title 1">سوء الاختيار والتوظيف</h1>
+    <p class="chip l" id="c10-c-just" data-anim="scale-pop" data-anim-word="258" style="left:1540px; top:440px;">غياب العدالة</p>
+    <p class="chip r" id="c10-c-wrong" data-anim="scale-pop" data-anim-word="263" style="left:280px; top:470px;">ناس غير مناسبة في أماكنها</p>
+    <p class="chip a" id="c10-c-wasta" data-anim="scale-pop" data-anim-word="267" style="left:1590px; top:600px;">الواسطة</p>
+    <p class="chip" id="c10-c-whim" data-anim="scale-pop" data-anim-word="269" style="left:1590px; top:680px;">أو الأهواء</p>
+    <p class="chip r" id="c10-c-angry" data-anim="scale-pop" data-anim-word="275" style="left:820px; top:250px;">غضب المجتهدين</p>
+    <p class="chip l" id="c10-c-right" data-anim="scale-pop" data-anim-word="277" style="left:880px; top:940px;">وأصحاب الحق في الوظيفة</p>
+  </div>
+
+  <!-- LEFT HALF: decisions by chance -->
+  <div class="half" style="left:0">
+    <svg class="board">
+      <rect x="0" y="0" width="1920" height="900" fill="var(--bg)"/>
+      <rect x="0" y="898" width="1920" height="182" fill="var(--muted)" fill-opacity="0.45"/>
+      <path d="M0 900 L1920 900" stroke="var(--text)" stroke-width="3"/>
+      <!-- the dartboard of decisions -->
+      <g id="c10-board" data-anim="pen-draw" data-anim-word="283" data-anim-duration="0.5" stroke="var(--text)" stroke-width="6" fill="var(--surface)"><path d="M1300 260 C1390 260 1450 330 1450 410 C1450 490 1390 560 1300 560 C1210 560 1150 490 1150 410 C1150 330 1210 260 1302 262"/><path d="M1300 310 C1356 310 1400 354 1400 410 C1400 466 1356 510 1300 510 C1244 510 1200 466 1200 410 C1200 354 1244 310 1302 312"/></g>
+      <circle id="c10-bull" data-anim="fade-in" data-anim-word="283" cx="1300" cy="410" r="40" fill="var(--accent-0)" stroke="var(--text)" stroke-width="5"/>
+      <!-- the manager, blindfolded, throwing -->
+      <ellipse cx="680" cy="904" rx="130" ry="14" fill="var(--text)" fill-opacity="0.3" style="filter:blur(6px)"/>
+      <g id="c10-man" data-sketch="p_manager" data-at="600 420 150" data-anim="pen-draw" data-anim-word="287" data-anim-duration="0.9"></g>
+      <g id="c10-blind" data-anim="pen-draw" data-anim-word="288" data-anim-duration="0.25" stroke="var(--accent-1)" stroke-width="5" fill="var(--accent-1)"><path d="M656 460 L712 460 L714 476 L654 476 Z"/><path d="M712 466 L740 452"/><path d="M712 472 L738 488"/></g>
+      <g id="c10-darts-g" data-anim="morph-to" data-anim-word="290" data-anim-duration="0.6" data-anim-props='{"x":560,"y":-200}'>
+        <g id="c10-darts" data-anim="pen-draw" data-anim-word="289" data-anim-duration="0.3" stroke="var(--accent-1)" stroke-width="6" fill="none"><path d="M760 640 L840 620"/><path d="M830 612 L846 618 L834 630"/><path d="M740 720 L820 712"/><path d="M810 704 L826 712 L812 722"/><path d="M770 560 L846 572"/><path d="M836 562 L852 572 L838 582"/></g>
+      </g>
+      <!-- wrong information, and impressions -->
+      <g id="c10-papers" data-anim="pen-draw" data-anim-word="292" data-anim-duration="0.4" stroke="var(--text)" stroke-width="5" fill="var(--surface)"><path d="M1560 620 L1700 600 L1720 740 L1580 760 Z"/><path d="M1590 650 L1690 636"/><path d="M1594 680 L1694 666"/><path d="M1598 710 L1670 700"/></g>
+      <g id="c10-paperx" data-anim="pen-draw" data-anim-follow stroke="var(--accent-1)" stroke-width="9" fill="none"><path d="M1550 590 L1730 770"/><path d="M1730 590 L1550 770"/></g>
+      <path id="c10-haze" data-anim="fade-in" data-anim-word="296" data-anim-duration="1" fill="var(--accent-3)" fill-opacity="0.4" stroke="none" style="filter:blur(14px)"
+            d="M220 380 C160 380 150 300 220 290 C210 220 320 200 360 260 C400 200 520 210 530 280 C600 290 590 380 520 380 Z"/>
+      <g id="c10-bubble" data-anim="pen-draw" data-anim-word="296" data-anim-duration="0.4" stroke="var(--text)" stroke-width="5" stroke-dasharray="14 10" fill="none"><path d="M220 380 C160 380 150 300 220 290 C210 220 320 200 360 260 C400 200 520 210 530 280 C600 290 590 380 520 380 Z"/><path d="M560 430 C560 418 576 418 576 430 C576 442 560 442 560 430 Z"/><path d="M610 470 L611 471"/></g>
+    </svg>
+    <h1 class="ttl ar" id="c10-ttl2" data-anim="pen-write" data-anim-word="285" data-control="text" data-control-label="Title 2">العشوائية في القرارات</h1>
+    <p class="chip r" id="c10-c-info" data-anim="scale-pop" data-anim-word="293" style="left:1520px; top:800px;">معلومات غلط</p>
+    <p class="chip l" id="c10-c-imp" data-anim="scale-pop" data-anim-word="298" style="left:200px; top:420px;">انطباعات مش حقيقية ولا دقيقة</p>
+    <p class="chip" id="c10-c-rand" data-anim="scale-pop" data-anim-word="283" style="left:1110px; top:600px;">عدم اتخاذ القرارات المناسبة</p>
+  </div>
+</div>

@@ -1,0 +1,34 @@
+{
+  "_doc": "src/visual_narrative.json. The story module's output: every spoken word belongs to exactly one segment; each segment says what is visually explained and which scene shows it. Gate A checks coverage.",
+  "version": 1,
+  "source": "audio/words.json",
+  "objective": "What the viewer understands at the end, in one sentence.",
+  "concepts": [
+    {
+      "id": "origin",
+      "words": [
+        25,
+        38
+      ],
+      "kind": "cause-effect | comparison | sequence | transformation | abstract | definition | list | question",
+      "visual": "what must be seen",
+      "emphasis": [
+        "ممارسات",
+        "المدير"
+      ],
+      "stays_in_narration": "what is NOT drawn on purpose"
+    }
+  ],
+  "segments": [
+    {
+      "id": "p3_lamp",
+      "words": [
+        25,
+        38
+      ],
+      "text": "the spoken words, copied, never rewritten",
+      "scene": "p3_lamp",
+      "treatment": "layered editorial illustration"
+    }
+  ]
+}

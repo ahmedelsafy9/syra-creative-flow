@@ -4,3 +4,5 @@ release/
 *.log
 .env
 .env.*
+# The Google Flow MCP shipped with the app keeps its built code
+!/vendor/google-flow-mcp/dist/

@@ -1,0 +1,40 @@
+{
+  "_doc": "<project>/assets.json: every asset a scene uses, with where it came from and the terms. scripts/assets.mjs register / use write it; gate C refuses image layers that are not listed.",
+  "assets": [
+    {
+      "file": "assets/pilot/desk_lamp.svg",
+      "asset_id": "desk_lamp",
+      "format": "svg",
+      "dimensions": [
+        800,
+        600
+      ],
+      "transparency": true,
+      "layers": [
+        "vector, own file per layer"
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "intended_motion": "static; its light is a separate cone + glow layer",
+      "source": "Original vector illustration",
+      "source_url": null,
+      "license": "Original (this project)",
+      "license_url": null,
+      "attribution": null,
+      "attribution_required": false,
+      "created_by": "original"
+    },
+    {
+      "file": "src/sketches/cast/*.svg",
+      "name": "Open Peeps cast",
+      "source": "Open Peeps by Pablo Stanley via DiceBear",
+      "source_url": "https://www.openpeeps.com/",
+      "license": "CC0 1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "attribution_required": false,
+      "created_by": "stock"
+    }
+  ]
+}

@@ -1,0 +1,514 @@
+[
+ {
+  "i": 0,
+  "text": "Every",
+  "start": 0,
+  "end": 0.28,
+  "prob": 0.782
+ },
+ {
+  "i": 1,
+  "text": "green",
+  "start": 0.28,
+  "end": 0.5,
+  "prob": 0.943
+ },
+ {
+  "i": 2,
+  "text": "leaf",
+  "start": 0.5,
+  "end": 0.72,
+  "prob": 0.997
+ },
+ {
+  "i": 3,
+  "text": "is",
+  "start": 0.72,
+  "end": 0.92,
+  "prob": 0.997
+ },
+ {
+  "i": 4,
+  "text": "a",
+  "start": 0.92,
+  "end": 1.04,
+  "prob": 0.995
+ },
+ {
+  "i": 5,
+  "text": "tiny",
+  "start": 1.04,
+  "end": 1.22,
+  "prob": 0.992
+ },
+ {
+  "i": 6,
+  "text": "kitchen.",
+  "start": 1.22,
+  "end": 1.56,
+  "prob": 0.988
+ },
+ {
+  "i": 7,
+  "text": "Inside",
+  "start": 2.466,
+  "end": 2.72,
+  "prob": 0.985,
+  "heard": 2.32
+ },
+ {
+  "i": 8,
+  "text": "it,",
+  "start": 2.72,
+  "end": 2.94,
+  "prob": 0.996
+ },
+ {
+  "i": 9,
+  "text": "packed",
+  "start": 3.32,
+  "end": 3.52,
+  "prob": 0.983
+ },
+ {
+  "i": 10,
+  "text": "layers",
+  "start": 3.52,
+  "end": 3.8,
+  "prob": 0.997
+ },
+ {
+  "i": 11,
+  "text": "of",
+  "start": 3.8,
+  "end": 4.04,
+  "prob": 0.999
+ },
+ {
+  "i": 12,
+  "text": "cells",
+  "start": 4.04,
+  "end": 4.24,
+  "prob": 0.998
+ },
+ {
+  "i": 13,
+  "text": "hold",
+  "start": 4.24,
+  "end": 4.56,
+  "prob": 0.994
+ },
+ {
+  "i": 14,
+  "text": "chloroplasts,",
+  "start": 4.56,
+  "end": 5.48,
+  "prob": 0.994
+ },
+ {
+  "i": 15,
+  "text": "the",
+  "start": 5.855,
+  "end": 5.92,
+  "prob": 0.987,
+  "heard": 5.8
+ },
+ {
+  "i": 16,
+  "text": "green",
+  "start": 5.92,
+  "end": 6.12,
+  "prob": 0.992
+ },
+ {
+  "i": 17,
+  "text": "engines",
+  "start": 6.12,
+  "end": 6.44,
+  "prob": 0.996
+ },
+ {
+  "i": 18,
+  "text": "that",
+  "start": 6.44,
+  "end": 6.66,
+  "prob": 0.998
+ },
+ {
+  "i": 19,
+  "text": "catch",
+  "start": 6.66,
+  "end": 6.92,
+  "prob": 0.997
+ },
+ {
+  "i": 20,
+  "text": "sunlight.",
+  "start": 6.92,
+  "end": 7.36,
+  "prob": 0.985
+ },
+ {
+  "i": 21,
+  "text": "Light",
+  "start": 8.3,
+  "end": 8.46,
+  "prob": 0.977
+ },
+ {
+  "i": 22,
+  "text": "comes",
+  "start": 8.46,
+  "end": 8.72,
+  "prob": 0.998
+ },
+ {
+  "i": 23,
+  "text": "in",
+  "start": 8.72,
+  "end": 8.88,
+  "prob": 0.998
+ },
+ {
+  "i": 24,
+  "text": "from",
+  "start": 8.88,
+  "end": 9.04,
+  "prob": 0.998
+ },
+ {
+  "i": 25,
+  "text": "the",
+  "start": 9.04,
+  "end": 9.16,
+  "prob": 1
+ },
+ {
+  "i": 26,
+  "text": "sun.",
+  "start": 9.16,
+  "end": 9.4,
+  "prob": 0.812
+ },
+ {
+  "i": 27,
+  "text": "Water",
+  "start": 10.291,
+  "end": 10.5,
+  "prob": 0.993,
+  "heard": 10.22
+ },
+ {
+  "i": 28,
+  "text": "rises",
+  "start": 10.5,
+  "end": 10.82,
+  "prob": 0.998
+ },
+ {
+  "i": 29,
+  "text": "from",
+  "start": 10.82,
+  "end": 11.08,
+  "prob": 0.999
+ },
+ {
+  "i": 30,
+  "text": "the",
+  "start": 11.08,
+  "end": 11.2,
+  "prob": 1
+ },
+ {
+  "i": 31,
+  "text": "roots.",
+  "start": 11.2,
+  "end": 11.46,
+  "prob": 0.997
+ },
+ {
+  "i": 32,
+  "text": "Carbon",
+  "start": 12.34,
+  "end": 12.58,
+  "prob": 0.986
+ },
+ {
+  "i": 33,
+  "text": "dioxide",
+  "start": 12.58,
+  "end": 12.88,
+  "prob": 0.995
+ },
+ {
+  "i": 34,
+  "text": "enters",
+  "start": 12.88,
+  "end": 13.42,
+  "prob": 0.998
+ },
+ {
+  "i": 35,
+  "text": "from",
+  "start": 13.42,
+  "end": 13.68,
+  "prob": 0.998
+ },
+ {
+  "i": 36,
+  "text": "the",
+  "start": 13.68,
+  "end": 13.82,
+  "prob": 1
+ },
+ {
+  "i": 37,
+  "text": "air.",
+  "start": 13.82,
+  "end": 14.04,
+  "prob": 1
+ },
+ {
+  "i": 38,
+  "text": "Outcome",
+  "start": 14.84,
+  "end": 15.2,
+  "prob": 0.968
+ },
+ {
+  "i": 39,
+  "text": "sugar",
+  "start": 15.2,
+  "end": 15.48,
+  "prob": 0.946
+ },
+ {
+  "i": 40,
+  "text": "and",
+  "start": 15.48,
+  "end": 15.7,
+  "prob": 0.957
+ },
+ {
+  "i": 41,
+  "text": "oxygen.",
+  "start": 15.7,
+  "end": 16.02,
+  "prob": 0.989
+ },
+ {
+  "i": 42,
+  "text": "Scientists",
+  "start": 17.001,
+  "end": 17.36,
+  "prob": 0.975,
+  "heard": 16.9
+ },
+ {
+  "i": 43,
+  "text": "write",
+  "start": 17.36,
+  "end": 17.76,
+  "prob": 0.992
+ },
+ {
+  "i": 44,
+  "text": "it",
+  "start": 17.76,
+  "end": 17.88,
+  "prob": 0.999
+ },
+ {
+  "i": 45,
+  "text": "as",
+  "start": 17.88,
+  "end": 18,
+  "prob": 0.99
+ },
+ {
+  "i": 46,
+  "text": "one",
+  "start": 18,
+  "end": 18.18,
+  "prob": 0.929
+ },
+ {
+  "i": 47,
+  "text": "equation.",
+  "start": 18.18,
+  "end": 18.54,
+  "prob": 0.978
+ },
+ {
+  "i": 48,
+  "text": "And",
+  "start": 19.503,
+  "end": 19.6,
+  "prob": 0.985,
+  "heard": 19.4
+ },
+ {
+  "i": 49,
+  "text": "in",
+  "start": 19.6,
+  "end": 19.7,
+  "prob": 0.997
+ },
+ {
+  "i": 50,
+  "text": "Arabic,",
+  "start": 19.7,
+  "end": 19.98,
+  "prob": 0.948
+ },
+ {
+  "i": 51,
+  "text": "it",
+  "start": 20.513,
+  "end": 20.58,
+  "prob": 0.984,
+  "heard": 20.46
+ },
+ {
+  "i": 52,
+  "text": "is",
+  "start": 20.58,
+  "end": 20.7,
+  "prob": 0.995
+ },
+ {
+  "i": 53,
+  "text": "called",
+  "start": 20.7,
+  "end": 20.94,
+  "prob": 0.992
+ },
+ {
+  "i": 54,
+  "text": "the",
+  "start": 20.94,
+  "end": 21.1,
+  "prob": 0.792
+ },
+ {
+  "i": 55,
+  "text": "building",
+  "start": 21.1,
+  "end": 21.3,
+  "prob": 0.63
+ },
+ {
+  "i": 56,
+  "text": "of",
+  "start": 21.3,
+  "end": 21.5,
+  "prob": 1
+ },
+ {
+  "i": 57,
+  "text": "light.",
+  "start": 21.5,
+  "end": 21.72,
+  "prob": 0.991
+ },
+ {
+  "i": 58,
+  "text": "So",
+  "start": 22.628,
+  "end": 22.78,
+  "prob": 0.996,
+  "heard": 22.58
+ },
+ {
+  "i": 59,
+  "text": "the",
+  "start": 22.78,
+  "end": 22.88,
+  "prob": 0.997
+ },
+ {
+  "i": 60,
+  "text": "next",
+  "start": 22.88,
+  "end": 23.06,
+  "prob": 1
+ },
+ {
+  "i": 61,
+  "text": "time",
+  "start": 23.06,
+  "end": 23.38,
+  "prob": 0.999
+ },
+ {
+  "i": 62,
+  "text": "you",
+  "start": 23.38,
+  "end": 23.54,
+  "prob": 0.999
+ },
+ {
+  "i": 63,
+  "text": "see",
+  "start": 23.54,
+  "end": 23.74,
+  "prob": 0.998
+ },
+ {
+  "i": 64,
+  "text": "a",
+  "start": 23.74,
+  "end": 23.84,
+  "prob": 0.997
+ },
+ {
+  "i": 65,
+  "text": "leaf,",
+  "start": 23.84,
+  "end": 24.04,
+  "prob": 0.999
+ },
+ {
+  "i": 66,
+  "text": "remember,",
+  "start": 24.44,
+  "end": 24.68,
+  "prob": 0.996
+ },
+ {
+  "i": 67,
+  "text": "it",
+  "start": 25.281,
+  "end": 25.36,
+  "prob": 0.997,
+  "heard": 25.22
+ },
+ {
+  "i": 68,
+  "text": "is",
+  "start": 25.36,
+  "end": 25.46,
+  "prob": 0.999
+ },
+ {
+  "i": 69,
+  "text": "cooking",
+  "start": 25.46,
+  "end": 25.68,
+  "prob": 0.997
+ },
+ {
+  "i": 70,
+  "text": "with",
+  "start": 25.68,
+  "end": 25.92,
+  "prob": 0.999
+ },
+ {
+  "i": 71,
+  "text": "sunlight.",
+  "start": 25.92,
+  "end": 26.16,
+  "prob": 0.994
+ }
+]

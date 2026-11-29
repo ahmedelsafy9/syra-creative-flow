@@ -1,0 +1,50 @@
+{
+  "name": "colored-pencil",
+  "extends": "sketchbook",
+  "description": "Warm coloured-pencil look: soft graphite line, colour laid in with scribbles, friendly and handmade.",
+  "theme": {
+    "bg": "#F7F1E3",
+    "lineWidth": 3.2,
+    "wobble": 2.2,
+    "wobbleScale": 110,
+    "paper": "plain",
+    "drawSpeed": 1150,
+    "palette": {
+      "text": "#45403A",
+      "muted": "#A49A88",
+      "surface": "#F7F1E3",
+      "bg": "#F7F1E3",
+      "accent-0": "#D9643A",
+      "accent-1": "#5C8F5A",
+      "accent-2": "#E8B33E",
+      "accent-3": "#5872A8",
+      "accent-4": "#F1D9C4"
+    }
+  },
+  "direction": {
+    "use_for": [
+      "primary school",
+      "stories",
+      "everyday life",
+      "emotions",
+      "history for children"
+    ],
+    "line": "soft graphite, a little loose",
+    "shading": "data-scribble for colour (semi-transparent fills so strokes layer like pencil)",
+    "texture": "plain warm paper",
+    "complexity": "medium: characters and scenes with a few telling details",
+    "typography": "hand stroke font; Playpen Sans Arabic for Arabic",
+    "handwriting": "short labels, written",
+    "animation": "outline first, colour scribbled in afterwards on its own beat",
+    "composition": "one scene per idea, characters large, room around them",
+    "asset_kinds": [
+      "character",
+      "object",
+      "icon"
+    ],
+    "asset_styles": [
+      "hand-drawn",
+      "line"
+    ]
+  }
+}

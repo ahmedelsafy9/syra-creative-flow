@@ -1,0 +1,14 @@
+{
+ "scene_id": "s02",
+ "duration": 6.3,
+ "visual_start": "empty cream page, a single black rule",
+ "events": [
+  {"cue": "w30", "target": "authors ribbon", "action": "wipe in from the right", "dur": 0.4, "ease": "power3.out"},
+  {"cue": "w31", "target": "name 1", "action": "words rise, synced to each spoken word", "ease": "back.out(1.7)"},
+  {"cue": "w38", "target": "book title line 1", "action": "pen writes it", "dur": 0.6},
+  {"cue": "w40", "target": "الخوف", "action": "scale pop + red glow pulse", "dur": 0.5, "ease": "back.out(2)"}
+ ],
+ "camera": [{"cue": "start", "z": 1.15}, {"cue": "w38", "z": 1.0, "ease": "power2.inOut"}],
+ "effects": [{"cue": "w40", "kind": "light sweep across the title"}],
+ "transition_out": {"type": "wipeleft", "dur": 0.5}
+}

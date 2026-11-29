@@ -1,0 +1,5 @@
+# Python 3.10+
+faster-whisper>=1.1.0
+numpy>=1.24
+# only for the QA contact sheets
+opencv-python>=4.8

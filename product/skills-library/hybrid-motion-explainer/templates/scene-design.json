@@ -1,0 +1,138 @@
+{
+  "_doc": "src/design/<scene>.design.json: what is on the board, designed as a still before anything moves (gate C). Coordinates: board pixels on a 1920x1080 board, x/y = top-left of the layer box (handwrite: x = centre, y = baseline). Layers are listed back to front (the stacking); the motion file says when the pen puts each one down. WHITEBOARD RULE: every layer is something the hand can put down (sketch, image, handwrite, kinetic, equation, rect, ellipse, path, shadow, glow, cone), everything is on the board (no depth), and a layer kept from the previous scene is marked \"carried\": true. \"theme\" is this video's own style (src/styles/<name>.json). This example is scene 4 of the whiteboard pilot.",
+  "scene_id": "w4_examples",
+  "theme": "kraft-vermilion",
+  "composition": "Three cards painted in right to left, one per practice, each with a stock picture or icon drawn by the hand and a written label; the camera moves to each card while it is drawn and pulls back to show all three.",
+  "family": "mixed",
+  "keyframe": 31.6,
+  "layers": [
+    {
+      "id": "examples",
+      "type": "handwrite",
+      "text": "أمثلة كثيرة",
+      "x": 960,
+      "y": 205,
+      "size": 96,
+      "font": "Lalezar",
+      "fontWeight": 400,
+      "color": "var(--text)",
+      "align": "center",
+      "dir": "rtl"
+    },
+    {
+      "id": "cardA",
+      "type": "rect",
+      "x": 1290,
+      "y": 275,
+      "width": 520,
+      "height": 640,
+      "fill": "var(--accent-4)",
+      "radius": 18,
+      "stroke": "var(--text)",
+      "lineWidth": 4
+    },
+    {
+      "id": "cardB",
+      "type": "rect",
+      "x": 700,
+      "y": 275,
+      "width": 520,
+      "height": 640,
+      "fill": "var(--accent-4)",
+      "radius": 18,
+      "stroke": "var(--text)",
+      "lineWidth": 4
+    },
+    {
+      "id": "cardC",
+      "type": "rect",
+      "x": 110,
+      "y": 275,
+      "width": 520,
+      "height": 640,
+      "fill": "var(--accent-4)",
+      "radius": 18,
+      "stroke": "var(--text)",
+      "lineWidth": 4
+    },
+    {
+      "id": "eye",
+      "type": "sketch",
+      "svg": "icons/eye_off.svg",
+      "x": 1400,
+      "y": 325,
+      "width": 300
+    },
+    {
+      "id": "labelA",
+      "type": "handwrite",
+      "text": "معلومات ناقصة",
+      "x": 1550,
+      "y": 725,
+      "size": 72,
+      "font": "Aref Ruqaa",
+      "fontWeight": 700,
+      "color": "var(--text)",
+      "align": "center",
+      "dir": "rtl"
+    },
+    {
+      "id": "subA",
+      "type": "handwrite",
+      "text": "الأداء؟ العوائق؟",
+      "x": 1550,
+      "y": 845,
+      "size": 54,
+      "font": "Aref Ruqaa",
+      "fontWeight": 700,
+      "color": "var(--muted)",
+      "align": "center",
+      "dir": "rtl"
+    },
+    {
+      "id": "userx",
+      "type": "sketch",
+      "svg": "icons/user_x.svg",
+      "x": 810,
+      "y": 325,
+      "width": 300
+    },
+    {
+      "id": "labelB",
+      "type": "handwrite",
+      "text": "بعيد عن القرار",
+      "x": 960,
+      "y": 725,
+      "size": 72,
+      "font": "Aref Ruqaa",
+      "fontWeight": 700,
+      "color": "var(--text)",
+      "align": "center",
+      "dir": "rtl"
+    },
+    {
+      "id": "mega",
+      "type": "image",
+      "src": "assets/stock/megaphone.svg",
+      "x": 210,
+      "y": 315,
+      "width": 320,
+      "height": 320,
+      "trace": true
+    },
+    {
+      "id": "labelC",
+      "type": "handwrite",
+      "text": "نقد قدام الكل",
+      "x": 370,
+      "y": 725,
+      "size": 72,
+      "font": "Aref Ruqaa",
+      "fontWeight": 700,
+      "color": "var(--accent-0)",
+      "align": "center",
+      "dir": "rtl"
+    }
+  ],
+  "_layer_fields": "id, type, role, carried, x, y, width, height, rotation, scale, opacity; sketch: svg, only, ink, weight; image: src, trace (SVG: the pen outlines it first), keepLines; handwrite/equation: text, font, fontWeight, size, color, align, dir, maxWidth; kinetic: text, font, fontWeight, size, color, dir, maxWidth, lineHeight, emphasis {word: {color, scale}}, breaks [word indexes]; painted areas: fill (colour or gradient), stroke, lineWidth, radius, d, points, blur, brightness, blend, shadow {color, blur, offset}, flicker"
+}

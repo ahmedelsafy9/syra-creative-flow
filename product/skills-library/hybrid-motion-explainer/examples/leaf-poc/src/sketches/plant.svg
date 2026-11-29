@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 800" fill="none" stroke="var(--text)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+  <!-- A young plant in soil: the diagram's subject. Soil, stem, leaves, roots. -->
+  <path data-part="soil" data-wash fill="var(--accent-2)" fill-opacity="0.22" stroke="none" d="M0 500 C150 492 450 508 600 500 V790 H0 Z"/>
+  <g data-part="soil"><path d="M0 500 C150 492 450 508 600 500"/></g>
+  <g data-part="plant">
+    <path d="M300 500 C294 420 308 320 300 170"/>
+    <path d="M299 336 C250 286 192 258 136 254 C168 304 236 334 299 336 Z" fill="var(--accent-4)"/>
+    <path d="M299 336 C250 300 200 278 150 262" stroke-width="3"/>
+    <path d="M302 262 C350 214 410 186 466 180 C438 232 372 262 302 262 Z" fill="var(--accent-4)"/>
+    <path d="M302 262 C350 230 400 205 450 190" stroke-width="3"/>
+    <path d="M300 172 C312 130 336 104 370 90 C366 130 340 160 300 172 Z" fill="var(--accent-4)"/>
+    <path d="M300 172 C318 138 340 116 362 100" stroke-width="3"/>
+  </g>
+  <g data-part="roots" stroke-width="4">
+    <path d="M300 500 C292 560 262 606 228 664"/>
+    <path d="M300 502 C310 568 342 620 384 678"/>
+    <path d="M300 506 C300 580 296 646 302 726"/>
+    <path d="M266 590 C246 608 220 618 192 624"/>
+    <path d="M330 586 C356 600 380 606 408 604"/>
+    <path d="M300 640 C320 660 330 680 336 700"/>
+  </g>
+</svg>

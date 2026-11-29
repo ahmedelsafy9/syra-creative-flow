@@ -1,0 +1,8 @@
+{
+  "name": "animate-whiteboard",
+  "private": true,
+  "type": "commonjs",
+  "dependencies": {
+    "hyperframes": "0.9.15"
+  }
+}

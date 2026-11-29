@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" fill="none" stroke="var(--text, #222)" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">
+  <!-- style piece: an idea. One long line for the glass, then the details a hand adds after it. -->
+  <g data-part="glass">
+    <path d="M160 272 C156 240 118 222 108 172 C96 112 142 62 200 60 C260 58 306 112 292 174 C282 222 246 240 240 272"/>
+  </g>
+  <g data-part="base">
+    <path d="M156 274 C184 281 216 281 244 273"/>
+    <path d="M160 302 C186 309 214 309 240 301"/>
+    <path d="M170 330 C188 336 212 336 230 329"/>
+    <path d="M188 354 C196 359 206 359 213 353"/>
+  </g>
+  <g data-part="filament">
+    <path d="M178 270 L164 186 L188 210 L202 182 L218 210 L238 186 L222 270"/>
+  </g>
+  <g data-part="rays" stroke="var(--accent-0, #e4572e)">
+    <path d="M200 38 L200 12"/>
+    <path d="M124 60 L108 38"/>
+    <path d="M276 60 L292 38"/>
+    <path d="M72 122 L46 110"/>
+    <path d="M328 122 L354 110"/>
+  </g>
+</svg>

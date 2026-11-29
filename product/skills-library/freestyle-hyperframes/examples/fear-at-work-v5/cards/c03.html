@@ -1,0 +1,53 @@
+<style>
+  .layer { position:absolute; left:0; top:0; width:1920px; height:1080px; transform-origin:900px 700px; }
+  .chap { position:absolute; right:100px; top:36px; margin:0; text-align:right; font-family:var(--font-ar-heading); font-size:50px; font-weight:700; color:var(--surface); }
+  .chap b { color:var(--accent-0); font-family:var(--font-heading); font-weight:700; margin-left:18px; }
+  .chip { position:absolute; margin:0; padding:8px 26px; border-radius:999px; font-family:var(--font-ar-body); font-size:38px; font-weight:600;
+          white-space:nowrap; background:var(--text); color:var(--surface); box-shadow:0 12px 26px -14px rgba(23,35,43,0.6); }
+  .chip.a { background:var(--accent-0); color:var(--text); }
+  .chip.r { background:var(--accent-1); color:var(--surface); }
+</style>
+
+<!-- a puppet show: the shadow works the team on strings while the company behind goes dark -->
+<div class="layer" id="c03-cam" data-anim="morph-to" data-anim-word="55" data-anim-duration="6" data-anim-props='{"scale":1.07}'>
+  <svg class="board">
+    <defs>
+      <linearGradient id="c03-skyg" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="var(--accent-3)"/><stop offset="1" stop-color="var(--accent-2)"/>
+      </linearGradient>
+    </defs>
+    <rect x="-100" y="-100" width="2120" height="1280" fill="url(#c03-skyg)"/>
+    <rect x="-100" y="980" width="2120" height="200" fill="var(--text)"/>
+
+    <!-- the company tower far behind, lit -->
+    <path d="M1520 980 L1520 460 L1600 420 L1820 420 L1820 980 Z M1600 420 L1600 980" fill="var(--text)" fill-opacity="0.75" stroke="none"/>
+    <path id="c03-lit" data-anim="fade-in" data-anim-word="47" fill="var(--accent-0)" stroke="none"
+          d="M1630 460 L1670 460 L1670 500 L1630 500 Z M1700 460 L1740 460 L1740 500 L1700 500 Z M1770 460 L1800 460 L1800 500 L1770 500 Z M1630 560 L1670 560 L1670 600 L1630 600 Z M1700 560 L1740 560 L1740 600 L1700 600 Z M1770 560 L1800 560 L1800 600 L1770 600 Z M1630 660 L1670 660 L1670 700 L1630 700 Z M1700 660 L1740 660 L1740 700 L1700 700 Z M1630 760 L1670 760 L1670 800 L1630 800 Z M1770 760 L1800 760 L1800 800 L1770 800 Z"/>
+    <path id="c03-dark" data-anim="fade-in" data-anim-word="62" data-anim-duration="1.4" fill="var(--text)" stroke="none" d="M1624 450 L1806 450 L1806 810 L1624 810 Z"/>
+    <path id="c03-bats" data-anim="fade-in" data-anim-word="65" fill="var(--text)" stroke="none"
+          d="M1540 330 C1555 312 1570 320 1580 334 C1590 320 1605 312 1620 330 C1605 328 1592 338 1580 348 C1568 338 1555 328 1540 330 Z M1680 270 C1692 256 1704 262 1712 272 C1720 262 1732 256 1744 270 C1732 268 1722 276 1712 284 C1702 276 1692 268 1680 270 Z"/>
+
+    <!-- the puppeteer -->
+    <path id="c03-shadow" data-anim="fade-in" data-anim-word="47" data-anim-duration="1.6" fill="var(--text)" fill-opacity="0.85" stroke="none" style="filter:blur(6px)"
+          d="M960 40 C1040 40 1090 100 1092 180 C1200 210 1300 260 1320 330 C1290 380 1250 420 1220 460 C1100 430 820 430 700 460 C670 420 630 380 600 330 C620 260 720 210 828 180 C830 100 880 40 960 40 Z"/>
+    <g id="c03-hood" data-anim="pen-draw" data-anim-word="47" data-anim-duration="0.5" stroke="var(--accent-3)" stroke-width="5" fill="none"><path d="M960 40 C1040 40 1090 100 1092 180"/><path d="M960 40 C880 40 830 100 828 180"/><path d="M910 150 C910 112 1010 112 1010 150 C1010 200 980 220 960 224 C940 220 910 200 910 150 Z"/></g>
+    <g id="c03-bar" data-anim="pen-draw" data-anim-word="49" data-anim-duration="0.35" stroke="var(--surface)" stroke-width="10" fill="none"><path d="M660 470 L1240 470"/><path d="M960 420 L960 540"/></g>
+
+    <!-- the way out: simple steps -->
+    <path id="c03-steps" data-anim="pen-draw" data-anim-word="51" data-anim-duration="0.5" stroke="var(--accent-0)" stroke-width="9" fill="var(--accent-0)" fill-opacity="0.35"
+          d="M500 980 L500 900 L380 900 L380 820 L260 820 L260 740 L140 740 L140 980 Z"/>
+
+    <!-- the stage and its strings -->
+    <path id="c03-curtains" data-anim="fade-in" data-anim-word="55" data-anim-duration="1" fill="var(--accent-1)" stroke="none"
+          d="M560 560 L650 560 C640 700 660 840 620 980 L560 980 Z M1360 560 L1270 560 C1280 700 1260 840 1300 980 L1360 980 Z M560 540 L1360 540 L1360 590 C1250 610 1150 580 1060 600 C960 620 860 580 760 600 C680 616 620 600 560 590 Z"/>
+    <g id="c03-strings" data-anim="pen-draw" data-anim-word="55" data-anim-duration="0.45" stroke="var(--surface)" stroke-width="3" fill="none"><path d="M720 470 L715 655"/><path d="M680 470 L688 823"/><path d="M760 470 L742 823"/><path d="M916 540 L916 647"/><path d="M880 470 L888 819"/><path d="M1000 470 L944 819"/><path d="M1116 470 L1116 647"/><path d="M1080 470 L1087 819"/><path d="M1200 470 L1143 819"/></g>
+    <g id="c03-sara" data-sketch="p_sara" data-at="660 640 110" data-anim="pen-draw" data-anim-word="56" data-anim-duration="0.6"></g>
+    <g id="c03-omar" data-sketch="p_omar" data-at="860 636 112" data-anim="pen-draw" data-anim-follow data-anim-duration="0.5" data-anim-word="59"></g>
+    <g id="c03-karim" data-sketch="p_karim" data-at="1060 636 112" data-anim="pen-draw" data-anim-follow data-anim-duration="0.5" data-anim-word="61"></g>
+  </svg>
+  <p class="chip a" id="c03-c-steps" data-anim="scale-pop" data-anim-word="52" style="left:140px; top:640px;">خطوات بسيطة</p>
+  <p class="chip" id="c03-c-get" data-anim="scale-pop" data-anim-word="47" style="left:150px; top:470px;">تتخلص من العفريت ده</p>
+  <p class="chip r" id="c03-c-place" data-anim="scale-pop" data-anim-word="64" style="left:1470px; top:860px;">مكان مهجور</p>
+  <p class="chip" id="c03-c-away" data-anim="scale-pop" data-anim-word="65" style="left:1420px; top:200px;">طارد لأي نجاح</p>
+</div>
+<p class="chap ar" id="c03-chap" data-anim="blur-in" data-anim-word="47"><b>03</b>قبل ما يلبس كل الناس</p>

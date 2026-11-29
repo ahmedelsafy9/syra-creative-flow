@@ -1,0 +1,108 @@
+{
+  "skills": [
+    {
+      "id": "animate",
+      "name": "animate",
+      "description": "Animate an already-cut talking-head video with motion graphics in the user's design system (HyperFrames → MP4), then apply timed fix notes (\"0:42 - move the title left\"). Use for \"/animate\", \"animate this video\", \"add motion graphics / montage to my cut\", or a list of timed notes on an animated rend",
+      "hash": "768eb0e05d839286",
+      "files": 90,
+      "bytes": 1949508
+    },
+    {
+      "id": "animate-whiteboard",
+      "name": "animate-whiteboard",
+      "description": "Turn a recorded voice (audio or video, Arabic, English or mixed) into a whiteboard animation where a marker draws and writes everything, each drawing starting on the word that says it (HyperFrames → MP4, vertical 9:16 by default), then apply timed fix notes (\"0:42 - make the drawing bigger\"). Use fo",
+      "hash": "938594e48c2cec58",
+      "files": 100,
+      "bytes": 1823196
+    },
+    {
+      "id": "audio-editing",
+      "name": "audio-editing",
+      "description": "Master the essential audio post-production techniques—normalization, compression, EQ, and noise reduction—using the correct processing order to achieve professional-quality audio. Use when: Editing podcast episodes or video soundtracks; Cleaning up recorded voiceovers; Improving audio quality for ma",
+      "hash": "19f162abb52a0e9f",
+      "files": 1,
+      "bytes": 15398
+    },
+    {
+      "id": "find-skills",
+      "name": "find-skills",
+      "description": "Helps users discover and install agent skills when they ask questions like \"how do I do X\", \"find a skill for X\", \"is there a skill that can...\", or express interest in extending capabilities. This skill should be used when the user is looking for functionality that might exist as an installable ski",
+      "hash": "913b9d37d0d54047",
+      "files": 1,
+      "bytes": 5472
+    },
+    {
+      "id": "flow-video-director",
+      "name": "flow-video-director",
+      "description": "Plan, generate, extend, review and assemble character-led videos in Google Flow with Gemini Omni 1.2 Flash, under per-clip user approval. Use when the user supplies a character sheet, an audio recording, a logo or a video brief for Flow production, or asks to check, plan, cost, generate, extend, QA ",
+      "hash": "fdd33a267fa21b18",
+      "files": 26,
+      "bytes": 112818
+    },
+    {
+      "id": "freestyle-hyperframes",
+      "name": "freestyle-hyperframes",
+      "description": "Turn a recorded voice (Arabic, English or mixed) into a hand-drawn animated explainer in ANY visual style - a real pen hand draws every scene on the word that says it, then colour, light, depth and camera moves bring it alive (HyperFrames to MP4 via the animate-whiteboard engine). The style is free,",
+      "hash": "1bcd4eff553ab649",
+      "files": 179,
+      "bytes": 5384747
+    },
+    {
+      "id": "hybrid-motion-explainer",
+      "name": "hybrid-motion-explainer",
+      "description": "Produce finished, professionally directed whiteboard explainer videos (Arabic, Egyptian Arabic, English or mixed) from a script and/or the user's own voice-over, where the user's stock hand and pen put EVERY element on the board on the word that says it - line art drawn stroke by stroke, text writte",
+      "hash": "b674519a3b2cfd30",
+      "files": 228,
+      "bytes": 1646239
+    },
+    {
+      "id": "hybrid-motion-explainer-pro",
+      "name": "hybrid-motion-explainer-pro",
+      "description": "Produce finished, professionally directed whiteboard explainer videos (Arabic, Egyptian Arabic, English or mixed) from a script and/or the user's own voice-over, where the user's stock hand and pen put EVERY element on the board on the word that says it - line art drawn stroke by stroke, text writte",
+      "hash": "ea80b88051a81cc4",
+      "files": 228,
+      "bytes": 1645866
+    },
+    {
+      "id": "hyper-pro",
+      "name": "hyper-pro",
+      "description": "Pro whiteboard animation studio on Hyperframes. A real stock hand holding a pen draws EVERY element of the video on the word that says it - line art stroke by stroke, filled shapes outlined then coloured, every text written line by line or word by word, and even stock illustrations, photos, SVG file",
+      "hash": "9c6721a20c8d1772",
+      "files": 79,
+      "bytes": 9787607
+    },
+    {
+      "id": "motion-whiteboard",
+      "name": "motion-whiteboard",
+      "description": "Produce premium hand-drawn whiteboard explainer videos with Motion Canvas (TypeScript + SVG + FFmpeg): a hand holding a pen draws detailed illustrations stroke by stroke and writes text (Latin traced letter by letter, Arabic revealed joined and right-to-left), synchronised to a narration, rendered h",
+      "hash": "e4f8d423bce6a395",
+      "files": 152,
+      "bytes": 1307189
+    },
+    {
+      "id": "motion-whiteboard-classic",
+      "name": "motion-whiteboard-classic",
+      "description": "CLASSIC (original) version of motion-whiteboard, kept for comparison: use it only when the user asks for \"motion-whiteboard-classic\", \"the classic\" or \"the original motion whiteboard\"; otherwise use motion-whiteboard. Produces premium hand-drawn whiteboard explainer videos with Motion Canvas (TypeSc",
+      "hash": "2490c2ec8267def6",
+      "files": 87,
+      "bytes": 1036777
+    },
+    {
+      "id": "reels-auto",
+      "name": "reels-auto",
+      "description": "Fully automated brand reels (Instagram Reels, TikTok, Shorts) from a written reel script plus its voiceover. The voiceover is the only source of truth; the script's visuals are suggestions. The skill directs the reel (which moments are AI-generated inserts, which are motion graphics), generates the ",
+      "hash": "046a6d20fba234fb",
+      "files": 63,
+      "bytes": 1515104
+    },
+    {
+      "id": "voice-lesson-board",
+      "name": "voice-lesson-board",
+      "description": "Turn a teacher's recorded explanation (audio or video, Arabic or English) into a hand-drawn whiteboard lesson video for primary school — maths, science, Arabic, English or any visual lesson — vertical 1080x1920 for Reels/TikTok/Shorts, where every drawing starts on the exact word that says it. Inclu",
+      "hash": "f09fa776eed7996b",
+      "files": 81,
+      "bytes": 6203300
+    }
+  ]
+}

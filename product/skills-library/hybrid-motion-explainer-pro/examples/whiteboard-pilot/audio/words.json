@@ -1,0 +1,794 @@
+[
+ {
+  "i": 0,
+  "text": "قبل",
+  "start": 0.14,
+  "end": 0.52,
+  "prob": 0.799,
+  "source_index": 93
+ },
+ {
+  "i": 1,
+  "text": "ما",
+  "start": 0.52,
+  "end": 0.64,
+  "prob": 0.489,
+  "source_index": 94
+ },
+ {
+  "i": 2,
+  "text": "نعرف",
+  "start": 0.64,
+  "end": 0.88,
+  "prob": 0.952,
+  "source_index": 95
+ },
+ {
+  "i": 3,
+  "text": "مع",
+  "start": 0.88,
+  "end": 1.04,
+  "prob": 0.887,
+  "source_index": 96
+ },
+ {
+  "i": 4,
+  "text": "بعض",
+  "start": 1.04,
+  "end": 1.32,
+  "prob": 0.963,
+  "source_index": 97
+ },
+ {
+  "i": 5,
+  "text": "إيه",
+  "start": 1.32,
+  "end": 1.48,
+  "prob": 0.75,
+  "source_index": 98
+ },
+ {
+  "i": 6,
+  "text": "أسباب",
+  "start": 1.48,
+  "end": 1.8,
+  "prob": 0.804,
+  "source_index": 99
+ },
+ {
+  "i": 7,
+  "text": "الخوف",
+  "start": 1.8,
+  "end": 2.12,
+  "prob": 0.899,
+  "source_index": 100
+ },
+ {
+  "i": 8,
+  "text": "اللي",
+  "start": 2.12,
+  "end": 2.24,
+  "prob": 0.801,
+  "source_index": 101
+ },
+ {
+  "i": 9,
+  "text": "بيسيطر",
+  "start": 2.24,
+  "end": 2.7,
+  "prob": 0.967,
+  "source_index": 102
+ },
+ {
+  "i": 10,
+  "text": "على",
+  "start": 2.7,
+  "end": 2.82,
+  "prob": 0.685,
+  "source_index": 103
+ },
+ {
+  "i": 11,
+  "text": "الموظفين",
+  "start": 2.82,
+  "end": 3.54,
+  "prob": 0.959,
+  "source_index": 104
+ },
+ {
+  "i": 12,
+  "text": "وبيهدد",
+  "start": 3.54,
+  "end": 4.04,
+  "prob": 0.904,
+  "source_index": 105
+ },
+ {
+  "i": 13,
+  "text": "نجاح",
+  "start": 4.04,
+  "end": 4.32,
+  "prob": 0.928,
+  "source_index": 106
+ },
+ {
+  "i": 14,
+  "text": "أي",
+  "start": 4.32,
+  "end": 4.48,
+  "prob": 0.645,
+  "source_index": 107
+ },
+ {
+  "i": 15,
+  "text": "مشروع",
+  "start": 4.48,
+  "end": 5.3,
+  "prob": 0.976,
+  "source_index": 108
+ },
+ {
+  "i": 16,
+  "text": "تعالى",
+  "start": 5.3,
+  "end": 5.68,
+  "prob": 0.782,
+  "source_index": 109
+ },
+ {
+  "i": 17,
+  "text": "نعرف",
+  "start": 5.68,
+  "end": 5.98,
+  "prob": 0.932,
+  "source_index": 110
+ },
+ {
+  "i": 18,
+  "text": "سوا",
+  "start": 5.98,
+  "end": 6.28,
+  "prob": 0.86,
+  "source_index": 111
+ },
+ {
+  "i": 19,
+  "text": "إيه",
+  "start": 6.28,
+  "end": 6.5,
+  "prob": 0.942,
+  "source_index": 112
+ },
+ {
+  "i": 20,
+  "text": "هو",
+  "start": 6.5,
+  "end": 6.72,
+  "prob": 0.903,
+  "source_index": 113
+ },
+ {
+  "i": 21,
+  "text": "الخوف",
+  "start": 6.72,
+  "end": 7.24,
+  "prob": 0.862,
+  "source_index": 114
+ },
+ {
+  "i": 22,
+  "text": "في",
+  "start": 7.24,
+  "end": 7.52,
+  "prob": 0.909,
+  "source_index": 115
+ },
+ {
+  "i": 23,
+  "text": "بيئة",
+  "start": 7.52,
+  "end": 7.78,
+  "prob": 0.968,
+  "source_index": 116
+ },
+ {
+  "i": 24,
+  "text": "العمل",
+  "start": 7.78,
+  "end": 8.18,
+  "prob": 0.931,
+  "source_index": 117
+ },
+ {
+  "i": 25,
+  "text": "ببساطة",
+  "start": 8.26,
+  "end": 9.12,
+  "prob": 0.917,
+  "source_index": 118
+ },
+ {
+  "i": 26,
+  "text": "هو",
+  "start": 9.12,
+  "end": 9.32,
+  "prob": 0.802,
+  "source_index": 119
+ },
+ {
+  "i": 27,
+  "text": "نتاج",
+  "start": 9.32,
+  "end": 9.78,
+  "prob": 0.735,
+  "source_index": 120
+ },
+ {
+  "i": 28,
+  "text": "طبيعي",
+  "start": 9.78,
+  "end": 10.26,
+  "prob": 0.969,
+  "source_index": 121
+ },
+ {
+  "i": 29,
+  "text": "لشوية",
+  "start": 10.26,
+  "end": 10.74,
+  "prob": 0.917,
+  "source_index": 122
+ },
+ {
+  "i": 30,
+  "text": "ممارسات",
+  "start": 10.74,
+  "end": 11.38,
+  "prob": 0.982,
+  "source_index": 123
+ },
+ {
+  "i": 31,
+  "text": "سلبية",
+  "start": 11.38,
+  "end": 11.9,
+  "prob": 0.919,
+  "source_index": 124
+ },
+ {
+  "i": 32,
+  "text": "بيقوم",
+  "start": 11.9,
+  "end": 12.4,
+  "prob": 0.97,
+  "source_index": 125
+ },
+ {
+  "i": 33,
+  "text": "بيها",
+  "start": 12.4,
+  "end": 12.68,
+  "prob": 0.793,
+  "source_index": 126
+ },
+ {
+  "i": 34,
+  "text": "المدير",
+  "start": 12.68,
+  "end": 13.26,
+  "prob": 0.961,
+  "source_index": 127
+ },
+ {
+  "i": 35,
+  "text": "في",
+  "start": 13.26,
+  "end": 13.42,
+  "prob": 0.87,
+  "source_index": 128
+ },
+ {
+  "i": 36,
+  "text": "علاقته",
+  "start": 13.42,
+  "end": 13.88,
+  "prob": 0.857,
+  "source_index": 129
+ },
+ {
+  "i": 37,
+  "text": "بموظفين",
+  "start": 13.88,
+  "end": 14.54,
+  "prob": 0.964,
+  "source_index": 130
+ },
+ {
+  "i": 38,
+  "text": "شركته",
+  "start": 14.54,
+  "end": 15.02,
+  "prob": 0.965,
+  "source_index": 131
+ },
+ {
+  "i": 39,
+  "text": "الممارسات",
+  "start": 15.49,
+  "end": 16.53,
+  "prob": 0.908,
+  "source_index": 132
+ },
+ {
+  "i": 40,
+  "text": "دي",
+  "start": 16.53,
+  "end": 16.65,
+  "prob": 0.912,
+  "source_index": 133
+ },
+ {
+  "i": 41,
+  "text": "لها",
+  "start": 16.65,
+  "end": 16.91,
+  "prob": 0.72,
+  "source_index": 134
+ },
+ {
+  "i": 42,
+  "text": "أمثلة",
+  "start": 16.91,
+  "end": 17.33,
+  "prob": 0.931,
+  "source_index": 135
+ },
+ {
+  "i": 43,
+  "text": "كثيرة،",
+  "start": 17.33,
+  "end": 17.93,
+  "prob": 0.656,
+  "source_index": 136
+ },
+ {
+  "i": 44,
+  "text": "زي",
+  "start": 17.93,
+  "end": 18.09,
+  "prob": 0.937,
+  "source_index": 137
+ },
+ {
+  "i": 45,
+  "text": "مثلاً",
+  "start": 18.09,
+  "end": 19.05,
+  "prob": 0.757,
+  "source_index": 138
+ },
+ {
+  "i": 46,
+  "text": "عدم",
+  "start": 19.42,
+  "end": 19.68,
+  "prob": 0.63,
+  "source_index": 139
+ },
+ {
+  "i": 47,
+  "text": "حصول",
+  "start": 19.68,
+  "end": 20.04,
+  "prob": 0.917,
+  "source_index": 140
+ },
+ {
+  "i": 48,
+  "text": "المدير",
+  "start": 20.04,
+  "end": 20.54,
+  "prob": 0.956,
+  "source_index": 141
+ },
+ {
+  "i": 49,
+  "text": "على",
+  "start": 20.54,
+  "end": 20.74,
+  "prob": 0.735,
+  "source_index": 142
+ },
+ {
+  "i": 50,
+  "text": "معلومات",
+  "start": 20.74,
+  "end": 21.24,
+  "prob": 0.939,
+  "source_index": 143
+ },
+ {
+  "i": 51,
+  "text": "كافية",
+  "start": 21.24,
+  "end": 21.64,
+  "prob": 0.978,
+  "source_index": 144
+ },
+ {
+  "i": 52,
+  "text": "حول",
+  "start": 21.64,
+  "end": 21.98,
+  "prob": 0.922,
+  "source_index": 145
+ },
+ {
+  "i": 53,
+  "text": "أداء",
+  "start": 21.98,
+  "end": 22.34,
+  "prob": 0.866,
+  "source_index": 146
+ },
+ {
+  "i": 54,
+  "text": "الموظف",
+  "start": 22.34,
+  "end": 22.92,
+  "prob": 0.967,
+  "source_index": 147
+ },
+ {
+  "i": 55,
+  "text": "والعوائق",
+  "start": 22.92,
+  "end": 23.6,
+  "prob": 0.901,
+  "source_index": 148
+ },
+ {
+  "i": 56,
+  "text": "اللي",
+  "start": 23.6,
+  "end": 23.86,
+  "prob": 0.714,
+  "source_index": 149
+ },
+ {
+  "i": 57,
+  "text": "بيواجهها",
+  "start": 23.86,
+  "end": 24.48,
+  "prob": 0.937,
+  "source_index": 150
+ },
+ {
+  "i": 58,
+  "text": "عدم",
+  "start": 24.59,
+  "end": 25.19,
+  "prob": 0.859,
+  "source_index": 151
+ },
+ {
+  "i": 59,
+  "text": "إشراك",
+  "start": 25.19,
+  "end": 25.61,
+  "prob": 0.894,
+  "source_index": 152
+ },
+ {
+  "i": 60,
+  "text": "الموظفين",
+  "start": 25.61,
+  "end": 26.27,
+  "prob": 0.976,
+  "source_index": 153
+ },
+ {
+  "i": 61,
+  "text": "في",
+  "start": 26.27,
+  "end": 26.41,
+  "prob": 0.923,
+  "source_index": 154
+ },
+ {
+  "i": 62,
+  "text": "اتخاذ",
+  "start": 26.41,
+  "end": 26.73,
+  "prob": 0.881,
+  "source_index": 155
+ },
+ {
+  "i": 63,
+  "text": "القرارات",
+  "start": 26.73,
+  "end": 27.43,
+  "prob": 0.973,
+  "source_index": 156
+ },
+ {
+  "i": 64,
+  "text": "أو",
+  "start": 27.64,
+  "end": 28.0,
+  "prob": 0.947,
+  "source_index": 157
+ },
+ {
+  "i": 65,
+  "text": "توجيه",
+  "start": 28.0,
+  "end": 28.48,
+  "prob": 0.83,
+  "source_index": 158
+ },
+ {
+  "i": 66,
+  "text": "انتقادات",
+  "start": 28.48,
+  "end": 29.16,
+  "prob": 0.919,
+  "source_index": 159
+ },
+ {
+  "i": 67,
+  "text": "للموظفين",
+  "start": 29.16,
+  "end": 29.98,
+  "prob": 0.955,
+  "source_index": 160
+ },
+ {
+  "i": 68,
+  "text": "قدام",
+  "start": 29.98,
+  "end": 30.52,
+  "prob": 0.97,
+  "source_index": 161
+ },
+ {
+  "i": 69,
+  "text": "بعضهم",
+  "start": 30.52,
+  "end": 31.02,
+  "prob": 0.929,
+  "source_index": 162
+ },
+ {
+  "i": 70,
+  "text": "البعض",
+  "start": 31.02,
+  "end": 31.5,
+  "prob": 0.978,
+  "source_index": 163
+ },
+ {
+  "i": 71,
+  "text": "كل",
+  "start": 32.18,
+  "end": 32.62,
+  "prob": 0.867,
+  "source_index": 164
+ },
+ {
+  "i": 72,
+  "text": "ده",
+  "start": 32.62,
+  "end": 32.78,
+  "prob": 0.759,
+  "source_index": 165
+ },
+ {
+  "i": 73,
+  "text": "هيخلق",
+  "start": 32.78,
+  "end": 33.12,
+  "prob": 0.903,
+  "source_index": 166
+ },
+ {
+  "i": 74,
+  "text": "جو",
+  "start": 33.12,
+  "end": 33.4,
+  "prob": 0.754,
+  "source_index": 167
+ },
+ {
+  "i": 75,
+  "text": "متوتر",
+  "start": 33.4,
+  "end": 34.06,
+  "prob": 0.94,
+  "source_index": 168
+ },
+ {
+  "i": 76,
+  "text": "وبالتالي",
+  "start": 34.06,
+  "end": 34.54,
+  "prob": 0.896,
+  "source_index": 169
+ },
+ {
+  "i": 77,
+  "text": "هيجي",
+  "start": 34.54,
+  "end": 34.78,
+  "prob": 0.85,
+  "source_index": 170
+ },
+ {
+  "i": 78,
+  "text": "الخوف",
+  "start": 34.78,
+  "end": 35.14,
+  "prob": 0.883,
+  "source_index": 171
+ },
+ {
+  "i": 79,
+  "text": "اللي",
+  "start": 35.14,
+  "end": 35.32,
+  "prob": 0.768,
+  "source_index": 172
+ },
+ {
+  "i": 80,
+  "text": "هيؤثر",
+  "start": 35.32,
+  "end": 35.94,
+  "prob": 0.703,
+  "source_index": 173
+ },
+ {
+  "i": 81,
+  "text": "على",
+  "start": 35.94,
+  "end": 36.12,
+  "prob": 0.782,
+  "source_index": 174
+ },
+ {
+  "i": 82,
+  "text": "الإنتاج",
+  "start": 36.12,
+  "end": 36.66,
+  "prob": 0.84,
+  "source_index": 175
+ },
+ {
+  "i": 83,
+  "text": "بشكل",
+  "start": 36.66,
+  "end": 37.28,
+  "prob": 0.946,
+  "source_index": 176
+ },
+ {
+  "i": 84,
+  "text": "سلبي",
+  "start": 37.28,
+  "end": 38.1,
+  "prob": 0.923,
+  "source_index": 177
+ },
+ {
+  "i": 85,
+  "text": "ومش",
+  "start": 38.34,
+  "end": 38.64,
+  "prob": 0.928,
+  "source_index": 178
+ },
+ {
+  "i": 86,
+  "text": "هيحصل",
+  "start": 38.64,
+  "end": 39.02,
+  "prob": 0.913,
+  "source_index": 179
+ },
+ {
+  "i": 87,
+  "text": "أي",
+  "start": 39.02,
+  "end": 39.26,
+  "prob": 0.815,
+  "source_index": 180
+ },
+ {
+  "i": 88,
+  "text": "تطوير",
+  "start": 39.26,
+  "end": 39.74,
+  "prob": 0.96,
+  "source_index": 181
+ },
+ {
+  "i": 89,
+  "text": "لإن",
+  "start": 39.74,
+  "end": 40.04,
+  "prob": 0.688,
+  "source_index": 182
+ },
+ {
+  "i": 90,
+  "text": "الاحترام",
+  "start": 40.04,
+  "end": 40.54,
+  "prob": 0.84,
+  "source_index": 183
+ },
+ {
+  "i": 91,
+  "text": "والثقة",
+  "start": 40.54,
+  "end": 41.02,
+  "prob": 0.857,
+  "source_index": 184
+ },
+ {
+  "i": 92,
+  "text": "مفقودين",
+  "start": 41.02,
+  "end": 41.86,
+  "prob": 0.881,
+  "source_index": 185
+ },
+ {
+  "i": 93,
+  "text": "بين",
+  "start": 41.86,
+  "end": 42.08,
+  "prob": 0.934,
+  "source_index": 186
+ },
+ {
+  "i": 94,
+  "text": "الطرفين",
+  "start": 42.08,
+  "end": 42.7,
+  "prob": 0.846,
+  "source_index": 187
+ },
+ {
+  "i": 95,
+  "text": "سواء",
+  "start": 42.7,
+  "end": 43.1,
+  "prob": 0.888,
+  "source_index": 188
+ },
+ {
+  "i": 96,
+  "text": "المدير",
+  "start": 43.1,
+  "end": 43.54,
+  "prob": 0.961,
+  "source_index": 189
+ },
+ {
+  "i": 97,
+  "text": "أو",
+  "start": 43.54,
+  "end": 43.76,
+  "prob": 0.938,
+  "source_index": 190
+ },
+ {
+  "i": 98,
+  "text": "الموظف",
+  "start": 43.76,
+  "end": 44.72,
+  "prob": 0.974,
+  "source_index": 191
+ }
+]

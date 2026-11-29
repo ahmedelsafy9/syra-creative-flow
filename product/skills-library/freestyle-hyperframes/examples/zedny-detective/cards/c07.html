@@ -1,0 +1,57 @@
+<style>
+  .recap-title { position:absolute; left:70px; right:70px; top:260px; text-align:center;
+                 font-family:var(--font-ar-heading); font-size:68px; font-weight:800; color:var(--accent-0); }
+  .polaroid-cap { position:absolute; width:340px; text-align:center; font-family:var(--font-ar-heading); font-size:36px; font-weight:800; color:var(--accent-0); }
+  .polaroid-math { position:absolute; left:580px; width:340px; top:600px; text-align:center;
+                   font-family:var(--font-heading); font-size:44px; font-weight:800; color:var(--accent-1); }
+</style>
+
+<svg class="board">
+  <!-- Red string arriving from Scene 6 -->
+  <path id="c07-str-in" data-anim="pen-draw" data-anim-at="0.2" stroke="var(--accent-2)" stroke-width="5" stroke-dasharray="12 8" fill="none"
+        d="M540 0 L540 250"/>
+
+  <!-- Title underline rules (below text) -->
+  <line id="c07-ul1" data-anim="pen-draw" data-anim-word="194" x1="280" y1="345" x2="800" y2="345" stroke="var(--accent-0)" stroke-width="6"/>
+  <line id="c07-ul2" data-anim="pen-draw" data-anim-word="194" x1="330" y1="357" x2="750" y2="357" stroke="var(--accent-0)" stroke-width="4"/>
+
+  <!-- Evidence Pin-Board Frame -->
+  <rect id="c07-board-frame" data-anim="pen-draw" data-anim-word="191" data-anim-duration="0.9" x="90" y="385" width="900" height="1040" rx="20" stroke="var(--text)" stroke-width="7" fill="none"/>
+
+  <!-- Polaroid 1 (Left): Radar & Tangent -->
+  <rect id="c07-pol1" data-anim="wash" data-anim-word="196" x="130" y="430" width="380" height="460" rx="12" fill="var(--surface)" stroke="none"/>
+  <rect id="c07-pol1-bdr" data-anim="pen-draw" data-anim-word="196" x="130" y="430" width="380" height="460" rx="12" stroke="var(--muted)" stroke-width="4" fill="none"/>
+  <circle id="c07-pin1" data-anim="pen-draw" data-anim-word="196" cx="320" cy="430" r="12" fill="var(--accent-2)" stroke="var(--accent-2)"/>
+
+  <!-- Sketch on Polaroid 1 -->
+  <path id="c07-pol1-curve" data-anim="pen-draw" data-anim-word="196" stroke="var(--text)" stroke-width="6" stroke-linecap="round" fill="none"
+        d="M180 680 Q280 650 380 520"/>
+  <line id="c07-pol1-laser" data-anim="pen-draw" data-anim-word="196" stroke="var(--accent-2)" stroke-width="6" stroke-linecap="round"
+        x1="200" y1="670" x2="430" y2="500"/>
+  <circle id="c07-pol1-dot" data-anim="pen-draw" data-anim-word="196" cx="300" cy="610" r="8" fill="var(--accent-4)" stroke="var(--accent-2)" stroke-width="3"/>
+
+  <!-- Polaroid 2 (Right): Power Rule Elevator -->
+  <rect id="c07-pol2" data-anim="wash" data-anim-word="200" x="570" y="520" width="380" height="460" rx="12" fill="var(--surface)" stroke="none"/>
+  <rect id="c07-pol2-bdr" data-anim="pen-draw" data-anim-word="200" x="570" y="520" width="380" height="460" rx="12" stroke="var(--muted)" stroke-width="4" fill="none"/>
+  <circle id="c07-pin2" data-anim="pen-draw" data-anim-word="200" cx="760" cy="520" r="12" fill="var(--accent-1)" stroke="var(--accent-1)"/>
+
+  <!-- Mini Elevator on Polaroid 2 -->
+  <g id="c07-mini-elev" data-sketch="elevator_box" data-at="700 660 130" data-anim="pen-draw" data-anim-word="200"></g>
+
+  <!-- Red String Connecting Polaroid 1 & 2 -->
+  <path id="c07-str-between" data-anim="pen-draw" data-anim-word="204" stroke="var(--accent-2)" stroke-width="5" stroke-dasharray="10 8" fill="none"
+        d="M320 430 C480 490 600 460 760 520"/>
+
+  <!-- Detective Zezo Nodding at Bottom -->
+  <g id="c07-zezo-nod" data-sketch="det_zezo" data-at="315 1060 450" data-anim="scale-pop" data-anim-word="194"></g>
+
+  <!-- Exit red string to Scene 8 -->
+  <path id="c07-red-out" data-anim="pen-draw" data-anim-at="88.9" stroke="var(--accent-2)" stroke-width="5" stroke-dasharray="12 8" fill="none"
+        d="M540 1480 L540 1920"/>
+</svg>
+
+<h1 class="recap-title ar" id="c07-title" data-anim="pen-write" data-anim-word="194" data-control="text" data-control-label="Recap Title">الفكرة الأساسية</h1>
+
+<div class="polaroid-cap ar" style="left:140px; width:360px; top:810px;" id="c07-cap1" data-anim="pen-write" data-anim-word="199">المشتقة = ميل المماس</div>
+<div class="polaroid-math en" id="c07-pol2-math" data-anim="pen-write" data-anim-word="200">xⁿ → n·xⁿ⁻¹</div>
+<div class="polaroid-cap ar" style="left:580px; width:360px; top:900px;" id="c07-cap2" data-anim="pen-write" data-anim-word="204">قاعدة القوة</div>

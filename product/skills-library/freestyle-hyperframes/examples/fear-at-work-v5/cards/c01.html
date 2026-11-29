@@ -1,0 +1,61 @@
+<style>
+  .layer { position:absolute; left:0; top:0; width:1920px; height:1080px; transform-origin:1200px 320px; }
+  .chap { position:absolute; right:100px; top:36px; margin:0; text-align:right; font-family:var(--font-ar-heading); font-size:50px; font-weight:700; color:var(--text); }
+  .chap b { color:var(--accent-0); font-family:var(--font-heading); font-weight:700; margin-left:18px; }
+  .chip { position:absolute; margin:0; padding:8px 26px; border-radius:999px; font-family:var(--font-ar-body); font-size:38px; font-weight:600;
+          white-space:nowrap; background:var(--text); color:var(--surface); box-shadow:0 12px 26px -14px rgba(23,35,43,0.6); }
+  .chip.a { background:var(--accent-0); color:var(--text); }
+  .chip.r { background:var(--accent-1); color:var(--surface); }
+  .hero { position:absolute; left:120px; width:740px; top:360px; margin:0; text-align:center;
+          font-family:var(--font-ar-heading); font-size:180px; font-weight:700; color:var(--text); }
+</style>
+
+<!-- a dollhouse cutaway of a busy company; the camera drifts in toward the roof as the shadow arrives -->
+<div class="layer" id="c01-cam" data-anim="morph-to" data-anim-word="12" data-anim-duration="6" data-anim-props='{"scale":1.1}'>
+  <svg class="board">
+    <defs>
+      <linearGradient id="c01-skyg" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="var(--surface)"/><stop offset="1" stop-color="var(--bg)"/>
+      </linearGradient>
+    </defs>
+    <rect x="-100" y="-100" width="2120" height="1080" fill="url(#c01-skyg)"/>
+    <rect x="-100" y="980" width="2120" height="200" fill="var(--stroke)"/>
+    <path d="M-100 980 L2020 980" stroke="var(--text)" stroke-width="3"/>
+    <ellipse cx="1200" cy="986" rx="380" ry="20" fill="var(--text)" fill-opacity="0.25" style="filter:blur(10px)"/>
+
+    <!-- every floor lit and busy -->
+    <path id="c01-lights" data-anim="fade-in" data-anim-word="0" data-anim-duration="1.2" fill="var(--accent-4)" fill-opacity="0.75" stroke="none"
+          d="M904 184 L1496 184 L1496 376 L904 376 Z M904 384 L1496 384 L1496 576 L904 576 Z M904 584 L1496 584 L1496 776 L904 776 Z M904 784 L1496 784 L1496 976 L904 976 Z"/>
+    <g id="c01-shell" data-anim="pen-draw" data-anim-word="0" data-anim-duration="0.9" stroke="var(--text)" stroke-width="7" fill="none"><path d="M900 980 L900 180 L1500 180 L1500 980"/><path d="M880 180 L1520 180"/><path d="M1200 180 L1200 130 M1180 130 L1220 130"/></g>
+    <path id="c01-floors" data-anim="fade-in" data-anim-word="0" data-anim-duration="1" stroke="var(--text)" stroke-width="6" fill="none" d="M900 380 L1500 380 M900 580 L1500 580 M900 780 L1500 780"/>
+    <!-- floor 1: the lobby -->
+    <g id="c01-f1" data-anim="pen-draw" data-anim-word="4" data-anim-duration="0.4" stroke="var(--text)" stroke-width="5" fill="var(--surface)"><path d="M1000 976 L1000 860 L1080 860 L1080 976"/><path d="M1250 976 L1250 900 L1440 900 L1440 976 Z"/><path d="M950 976 L940 930 L980 930 L970 976"/><path d="M960 930 C940 900 950 880 960 870 C970 880 980 900 960 930"/></g>
+    <!-- floor 4: the manager's office -->
+    <g id="c01-f4" data-anim="pen-draw" data-anim-word="7" data-anim-duration="0.55" stroke="var(--text)" stroke-width="5" fill="var(--text)"><path d="M1176 330 C1176 292 1224 292 1224 330 Z"/><path d="M1186 268 C1186 248 1214 248 1214 268 C1214 288 1186 288 1186 268 Z"/><path d="M1080 330 L1320 330 L1320 360 L1080 360 Z"/><path d="M1360 220 L1460 220 L1460 320 L1360 320 Z"/></g>
+    <!-- floor 3: a meeting around the plan -->
+    <g id="c01-f3" data-anim="pen-draw" data-anim-word="9" data-anim-duration="0.5" stroke="var(--text)" stroke-width="5" fill="var(--surface)"><path d="M1040 540 C1040 520 1360 520 1360 540 C1360 560 1040 560 1040 540 Z"/><path d="M1100 516 C1100 486 1140 486 1140 516"/><path d="M1200 512 C1200 482 1240 482 1240 512"/><path d="M1300 516 C1300 486 1340 486 1340 516"/><path d="M940 410 L1040 410 L1040 490 L940 490 Z"/></g>
+    <path id="c01-f3-bars" data-anim="fade-in" data-anim-word="9" fill="var(--accent-0)" stroke="none" d="M955 480 L970 480 L970 460 L955 460 Z M980 480 L995 480 L995 445 L980 445 Z M1005 480 L1020 480 L1020 428 L1005 428 Z"/>
+    <!-- floor 2: desks and screens -->
+    <g id="c01-f2" data-anim="pen-draw" data-anim-word="11" data-anim-duration="0.5" stroke="var(--text)" stroke-width="5" fill="var(--surface)"><path d="M960 740 L1140 740 L1140 770 L960 770 Z"/><path d="M1000 670 L1090 670 L1090 736 L1000 736 Z"/><path d="M1260 740 L1440 740 L1440 770 L1260 770 Z"/><path d="M1300 670 L1390 670 L1390 736 L1300 736 Z"/></g>
+    <!-- the presence pours in from the roof -->
+    <path id="c01-smoke" data-anim="fade-in" data-anim-word="12" data-anim-duration="1.6" fill="var(--text)" fill-opacity="0.62" stroke="none" style="filter:blur(18px)"
+          d="M860 200 C900 90 1080 40 1220 70 C1380 40 1540 110 1560 220 C1580 320 1520 420 1500 500 C1480 380 1420 300 1340 260 C1240 220 1120 250 1020 300 C940 340 900 420 880 520 C840 420 830 300 860 200 Z"/>
+    <g id="c01-wisps" data-anim="pen-draw" data-anim-word="13" data-anim-duration="0.4" stroke="var(--accent-3)" stroke-width="5" fill="none"><path d="M890 230 C850 290 880 350 840 410 C820 440 830 480 810 510"/><path d="M1510 230 C1550 300 1520 360 1560 420"/></g>
+    <path id="c01-dim4" data-anim="fade-in" data-anim-word="14" data-anim-duration="0.8" fill="var(--text)" fill-opacity="0.5" stroke="none" d="M904 184 L1496 184 L1496 376 L904 376 Z"/>
+    <path id="c01-dim3" data-anim="fade-in" data-anim-word="16" data-anim-duration="0.8" fill="var(--text)" fill-opacity="0.5" stroke="none" d="M904 384 L1496 384 L1496 576 L904 576 Z"/>
+    <path id="c01-dim2" data-anim="fade-in" data-anim-word="17" data-anim-duration="0.8" fill="var(--text)" fill-opacity="0.5" stroke="none" d="M904 584 L1496 584 L1496 776 L904 776 Z"/>
+    <path id="c01-dim1" data-anim="fade-in" data-anim-word="19" data-anim-duration="0.8" fill="var(--text)" fill-opacity="0.5" stroke="none" d="M904 784 L1496 784 L1496 976 L904 976 Z"/>
+    <g id="c01-pause" data-anim="pen-draw" data-anim-word="17" data-anim-duration="0.35" stroke="var(--accent-1)" stroke-width="10" fill="none"><path d="M975 418 L975 470"/><path d="M1000 418 L1000 470"/><path d="M1035 680 L1035 724"/><path d="M1055 680 L1055 724"/><path d="M1335 680 L1335 724"/><path d="M1355 680 L1355 724"/></g>
+
+    <!-- outside: ambition climbs, challenges block -->
+    <g id="c01-amb" data-anim="pen-draw" data-anim-word="2" data-anim-duration="0.4" stroke="var(--accent-0)" stroke-width="12" fill="none"><path d="M1580 950 C1640 800 1720 640 1820 430"/><path d="M1782 440 L1822 426 L1832 470"/></g>
+    <g id="c01-chal" data-anim="pen-draw" data-anim-word="3" data-anim-duration="0.35" stroke="var(--accent-1)" stroke-width="8" fill="none"><path d="M240 980 L240 920 L380 920 L380 980"/><path d="M260 935 L360 935"/><path d="M460 980 L460 900 L600 900 L600 980"/><path d="M480 918 L580 918"/><path d="M680 980 L680 880 L820 880 L820 980"/><path d="M700 900 L800 900"/></g>
+    <path id="c01-hero-ul" data-anim="pen-draw" data-anim-word="27" data-anim-lead="-0.6" data-anim-duration="0.3" stroke="var(--accent-0)" stroke-width="10" fill="none" d="M220 610 C400 596 600 600 780 612"/>
+  </svg>
+  <p class="chip a" id="c01-c-amb" data-anim="scale-pop" data-anim-word="2" style="left:1620px; top:340px;">الطموحات</p>
+  <p class="chip r" id="c01-c-chal" data-anim="scale-pop" data-anim-word="3" style="left:400px; top:800px;">التحديات</p>
+  <p class="chip r" id="c01-c-stop" data-anim="scale-pop" data-anim-word="14" style="left:960px; top:548px; transform:rotate(-4deg);">يوقف كل المشاريع والخطط</p>
+  <p class="chip" id="c01-c-quiet" data-anim="scale-pop" data-anim-word="21" style="left:400px; top:250px;">من غير ما تاخد بالك</p>
+  <h1 class="hero ar" id="c01-hero" data-anim="pen-write" data-anim-word="26" data-anim-duration="0.75" data-control="text" data-control-label="Hero word">الخوف</h1>
+</div>
+<p class="chap ar" id="c01-chap" data-anim="blur-in" data-anim-word="0"><b>01</b>شبح في الشركة</p>

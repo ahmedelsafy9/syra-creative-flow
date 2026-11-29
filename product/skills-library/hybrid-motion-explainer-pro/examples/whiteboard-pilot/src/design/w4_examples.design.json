@@ -1,0 +1,136 @@
+{
+  "scene_id": "w4_examples",
+  "theme": "kraft-vermilion",
+  "composition": "Three cards painted in right to left, one per practice, each with a stock picture or icon drawn by the hand and a written label; the camera moves to each card while it is drawn and pulls back to show all three.",
+  "family": "mixed",
+  "keyframe": 31.6,
+  "layers": [
+    {
+      "id": "examples",
+      "type": "handwrite",
+      "text": "أمثلة كثيرة",
+      "x": 960,
+      "y": 205,
+      "size": 96,
+      "font": "Lalezar",
+      "fontWeight": 400,
+      "color": "var(--text)",
+      "align": "center",
+      "dir": "rtl"
+    },
+    {
+      "id": "cardA",
+      "type": "rect",
+      "x": 1290,
+      "y": 275,
+      "width": 520,
+      "height": 640,
+      "fill": "var(--accent-4)",
+      "radius": 18,
+      "stroke": "var(--text)",
+      "lineWidth": 4
+    },
+    {
+      "id": "cardB",
+      "type": "rect",
+      "x": 700,
+      "y": 275,
+      "width": 520,
+      "height": 640,
+      "fill": "var(--accent-4)",
+      "radius": 18,
+      "stroke": "var(--text)",
+      "lineWidth": 4
+    },
+    {
+      "id": "cardC",
+      "type": "rect",
+      "x": 110,
+      "y": 275,
+      "width": 520,
+      "height": 640,
+      "fill": "var(--accent-4)",
+      "radius": 18,
+      "stroke": "var(--text)",
+      "lineWidth": 4
+    },
+    {
+      "id": "eye",
+      "type": "sketch",
+      "svg": "icons/eye_off.svg",
+      "x": 1400,
+      "y": 325,
+      "width": 300
+    },
+    {
+      "id": "labelA",
+      "type": "handwrite",
+      "text": "معلومات ناقصة",
+      "x": 1550,
+      "y": 725,
+      "size": 72,
+      "font": "Aref Ruqaa",
+      "fontWeight": 700,
+      "color": "var(--text)",
+      "align": "center",
+      "dir": "rtl"
+    },
+    {
+      "id": "subA",
+      "type": "handwrite",
+      "text": "الأداء؟ العوائق؟",
+      "x": 1550,
+      "y": 845,
+      "size": 54,
+      "font": "Aref Ruqaa",
+      "fontWeight": 700,
+      "color": "var(--muted)",
+      "align": "center",
+      "dir": "rtl"
+    },
+    {
+      "id": "userx",
+      "type": "sketch",
+      "svg": "icons/user_x.svg",
+      "x": 810,
+      "y": 325,
+      "width": 300
+    },
+    {
+      "id": "labelB",
+      "type": "handwrite",
+      "text": "بعيد عن القرار",
+      "x": 960,
+      "y": 725,
+      "size": 72,
+      "font": "Aref Ruqaa",
+      "fontWeight": 700,
+      "color": "var(--text)",
+      "align": "center",
+      "dir": "rtl"
+    },
+    {
+      "id": "mega",
+      "type": "image",
+      "src": "assets/stock/megaphone.svg",
+      "x": 210,
+      "y": 315,
+      "width": 320,
+      "height": 320,
+      "trace": true
+    },
+    {
+      "id": "labelC",
+      "type": "handwrite",
+      "text": "نقد قدام الكل",
+      "x": 370,
+      "y": 725,
+      "size": 72,
+      "font": "Aref Ruqaa",
+      "fontWeight": 700,
+      "color": "var(--accent-0)",
+      "align": "center",
+      "dir": "rtl"
+    }
+  ]
+}

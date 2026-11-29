@@ -1,0 +1,70 @@
+<style>
+  .world { position:absolute; left:0; top:0; width:1920px; height:2160px; }
+  .chap { position:absolute; right:100px; top:36px; margin:0; text-align:right; font-family:var(--font-ar-heading); font-size:50px; font-weight:700; color:var(--text); }
+  .chap b { color:var(--accent-0); font-family:var(--font-heading); font-weight:700; margin-left:18px; }
+  .chip { position:absolute; margin:0; padding:8px 26px; border-radius:999px; font-family:var(--font-ar-body); font-size:38px; font-weight:600;
+          white-space:nowrap; background:var(--text); color:var(--surface); box-shadow:0 12px 26px -14px rgba(23,35,43,0.6); }
+  .chip.a { background:var(--accent-0); color:var(--text); }
+  .chip.r { background:var(--accent-1); color:var(--surface); }
+  .chip.l { background:var(--surface); color:var(--text); }
+</style>
+
+<!-- a domino chain knocked over by the shadow, then a tilt down to the broken bridge between the two sides -->
+<div class="world" id="c07-world" data-anim="morph-to" data-anim-word="182" data-anim-duration="1.5" data-anim-props='{"y":-1080}'>
+  <svg class="board" viewBox="0 0 1920 2160" style="height:2160px">
+    <defs>
+      <linearGradient id="c07-bgg" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="var(--surface)"/><stop offset="0.45" stop-color="var(--bg)"/><stop offset="0.6" stop-color="var(--accent-3)"/><stop offset="1" stop-color="var(--text)"/>
+      </linearGradient>
+      <linearGradient id="c07-chasmg" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="var(--accent-2)"/><stop offset="1" stop-color="var(--text)"/>
+      </linearGradient>
+    </defs>
+    <rect x="0" y="0" width="1920" height="2160" fill="url(#c07-bgg)"/>
+    <rect x="0" y="820" width="1920" height="40" fill="var(--stroke)"/>
+    <path d="M0 820 L1920 820" stroke="var(--text)" stroke-width="4"/>
+    <ellipse cx="1000" cy="828" rx="760" ry="18" fill="var(--text)" fill-opacity="0.2" style="filter:blur(8px)"/>
+    <!-- the shadow's hand flicks the first one -->
+    <path id="c07-smoke" data-anim="fade-in" data-anim-word="166" data-anim-duration="1.2" fill="var(--text)" fill-opacity="0.5" stroke="none" style="filter:blur(20px)"
+          d="M1680 380 C1760 300 1900 320 1960 420 L1960 760 C1880 720 1800 640 1700 600 C1640 560 1630 440 1680 380 Z"/>
+    <g id="c07-flick" data-anim="pen-draw" data-anim-word="169" data-anim-duration="0.35" stroke="var(--accent-3)" stroke-width="6" fill="none"><path d="M1760 500 C1720 480 1680 470 1640 470"/><path d="M1660 450 L1636 470 L1662 488"/></g>
+    <!-- four dominoes, right to left -->
+    <g id="c07-f1" data-anim="morph-to" data-anim-word="171" data-anim-duration="0.45" data-anim-props='{"rotation":-28,"svgOrigin":"1460 820"}'>
+      <g id="c07-d1" data-anim="pen-draw" data-anim-word="166" data-anim-duration="0.3" stroke="var(--text)" stroke-width="8" fill="var(--surface)"><path d="M1460 820 L1460 400 L1610 400 L1610 820 Z"/><path d="M1460 610 L1610 610"/></g>
+      <path id="c07-dots1" data-anim="fade-in" data-anim-word="166" data-anim-lead="-0.3" d="M1520 490 L1521 491 M1550 520 L1551 521 M1520 700 L1521 701 M1550 730 L1551 731" stroke="var(--accent-1)" stroke-width="22"/>
+    </g>
+    <g id="c07-f2" data-anim="morph-to" data-anim-word="175" data-anim-duration="0.45" data-anim-props='{"rotation":-28,"svgOrigin":"1110 820"}'>
+      <g id="c07-d2" data-anim="pen-draw" data-anim-word="170" data-anim-duration="0.3" stroke="var(--text)" stroke-width="8" fill="var(--surface)"><path d="M1110 820 L1110 400 L1260 400 L1260 820 Z"/><path d="M1110 610 L1260 610"/></g>
+      <path id="c07-dots2" data-anim="fade-in" data-anim-word="170" data-anim-lead="-0.3" d="M1185 505 L1186 506 M1160 700 L1161 701 M1210 740 L1211 741" stroke="var(--text)" stroke-width="22"/>
+    </g>
+    <g id="c07-f3" data-anim="morph-to" data-anim-word="179" data-anim-duration="0.45" data-anim-props='{"rotation":-28,"svgOrigin":"760 820"}'>
+      <g id="c07-d3" data-anim="pen-draw" data-anim-word="173" data-anim-duration="0.3" stroke="var(--text)" stroke-width="8" fill="var(--surface)"><path d="M760 820 L760 400 L910 400 L910 820 Z"/><path d="M760 610 L910 610"/></g>
+      <path id="c07-dots3" data-anim="fade-in" data-anim-word="173" data-anim-lead="-0.3" d="M800 470 L801 471 M870 540 L871 541 M835 715 L836 716" stroke="var(--accent-0)" stroke-width="22"/>
+    </g>
+    <g id="c07-f4" data-anim="morph-to" data-anim-word="181" data-anim-duration="0.6" data-anim-props='{"rotation":-90,"svgOrigin":"410 820"}'>
+      <g id="c07-d4" data-anim="pen-draw" data-anim-word="178" data-anim-duration="0.3" stroke="var(--text)" stroke-width="8" fill="var(--surface)"><path d="M410 820 L410 400 L560 400 L560 820 Z"/><path d="M410 610 L560 610"/></g>
+      <path id="c07-dots4" data-anim="fade-in" data-anim-word="178" data-anim-lead="-0.3" d="M450 470 L451 471 M520 540 L521 541 M450 680 L451 681 M520 750 L521 751" stroke="var(--accent-2)" stroke-width="22"/>
+    </g>
+
+    <!-- below: the two sides, the bridge of respect and trust broken -->
+    <path d="M0 1660 L760 1660 C730 1780 700 1940 680 2160 L0 2160 Z" fill="var(--text)"/>
+    <path d="M1920 1660 L1160 1660 C1190 1780 1220 1940 1240 2160 L1920 2160 Z" fill="var(--text)"/>
+    <path d="M760 1660 C730 1780 700 1940 680 2160 L1240 2160 C1220 1940 1190 1780 1160 1660 Z" fill="url(#c07-chasmg)" fill-opacity="0.6"/>
+    <g id="c07-man-flip" data-anim="morph-to" data-anim-word="189" data-anim-duration="0.7" data-anim-props='{"scaleX":-1,"svgOrigin":"1520 1660"}'>
+      <g id="c07-man" data-sketch="p_manager" data-at="1450 1200 140" data-anim="pen-draw" data-anim-word="183" data-anim-duration="0.8"></g>
+    </g>
+    <g id="c07-omar-flip" data-anim="morph-to" data-anim-word="191" data-anim-duration="0.7" data-anim-props='{"scaleX":-1,"svgOrigin":"400 1660"}'>
+      <g id="c07-omar" data-sketch="p_omar" data-at="330 1196 140" data-anim="pen-draw" data-anim-word="184" data-anim-duration="0.8"></g>
+    </g>
+    <g id="c07-bridge" data-anim="pen-draw" data-anim-word="186" data-anim-duration="0.5" stroke="var(--accent-0)" stroke-width="10" fill="none"><path d="M620 1660 L900 1700"/><path d="M1300 1660 L1020 1700"/><path d="M680 1668 L680 1706"/><path d="M760 1680 L760 1718"/><path d="M840 1690 L840 1730"/><path d="M1240 1668 L1240 1706"/><path d="M1160 1680 L1160 1718"/><path d="M1080 1690 L1080 1730"/></g>
+    <path id="c07-crack" data-anim="pen-draw" data-anim-word="188" data-anim-duration="0.3" stroke="var(--accent-1)" stroke-width="8" fill="none" d="M930 1620 L980 1680 L950 1720 L1010 1770 L980 1820"/>
+  </svg>
+  <p class="chip r" id="c07-c1" data-anim="scale-pop" data-anim-word="168" style="left:1440px; top:880px;">جو متوتر</p>
+  <p class="chip" id="c07-c2" data-anim="scale-pop" data-anim-word="171" style="left:1110px; top:880px;">الخوف</p>
+  <p class="chip a" id="c07-c3" data-anim="scale-pop" data-anim-word="175" style="left:730px; top:880px;">الإنتاج</p>
+  <p class="chip l" id="c07-c4" data-anim="scale-pop" data-anim-word="180" style="left:200px; top:880px;">مش هيحصل أي تطوير</p>
+  <p class="chip a" id="c07-c-trust" data-anim="scale-pop" data-anim-word="185" style="left:740px; top:1520px;">الاحترام والثقة مفقودين</p>
+  <p class="chip l" id="c07-c-man" data-anim="scale-pop" data-anim-word="189" style="left:1460px; top:1700px;">المدير</p>
+  <p class="chip l" id="c07-c-emp" data-anim="scale-pop" data-anim-word="191" style="left:320px; top:1700px;">الموظف</p>
+</div>
+<p class="chap ar" id="c07-chap" data-anim="blur-in" data-anim-word="166"><b>07</b>جو متوتر</p>

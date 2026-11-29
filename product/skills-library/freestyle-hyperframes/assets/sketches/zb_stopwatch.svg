@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 280" fill="none"
+     stroke="var(--text, #141414)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
+  <!-- a stopwatch: time, an instant -->
+  <g data-part="body">
+    <path d="M120 66 C176 66 216 108 216 162 C216 216 174 258 120 258 C66 258 24 216 24 162 C24 108 66 64 124 66" fill="var(--surface, #fff)"/>
+    <path d="M104 64 L104 44 L136 44 L136 64"/>
+    <path d="M100 30 L140 30"/>
+    <path d="M188 88 L204 72"/>
+    <path d="M120 80 L120 94"/>
+    <path d="M202 162 L188 162"/>
+    <path d="M120 244 L120 230"/>
+    <path d="M38 162 L52 162"/>
+  </g>
+  <g data-part="hand">
+    <path d="M120 162 L120 104" stroke="var(--accent-2, #C0261A)" stroke-width="8"/>
+    <circle cx="120" cy="162" r="9" fill="var(--text, #141414)"/>
+  </g>
+</svg>

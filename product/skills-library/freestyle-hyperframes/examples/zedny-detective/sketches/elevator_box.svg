@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 450" fill="none"
+     stroke="var(--text, #141414)" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">
+  <!-- The Exponent's Elevator: elevator cabin with floor display -->
+  <!-- Elevator wash -->
+  <rect x="100" y="100" width="200" height="260" rx="20" fill="var(--accent-1, #7B2D8E)" fill-opacity="0.15" stroke="none"/>
+
+  <!-- Part: cables & floor display -->
+  <g data-part="top" stroke="var(--text, #141414)">
+    <!-- Cable going up -->
+    <line x1="200" y1="20" x2="200" y2="60" stroke-width="7"/>
+    <!-- Floor display box -->
+    <rect x="150" y="55" width="100" height="45" rx="10" stroke="var(--accent-1, #7B2D8E)" stroke-width="7" fill="#FFFFFF"/>
+    <!-- Floor display text dot/indicator -->
+    <circle cx="170" cy="77" r="4" fill="var(--accent-2, #C0261A)"/>
+  </g>
+
+  <!-- Part: elevator cabin -->
+  <g data-part="cabin" stroke="var(--accent-1, #7B2D8E)" stroke-width="8">
+    <!-- Main cabin frame -->
+    <rect x="100" y="100" width="200" height="260" rx="20"/>
+    <!-- Door frames -->
+    <line x1="100" y1="350" x2="300" y2="350" stroke-width="8"/>
+    <!-- Sliding door seams -->
+    <line x1="145" y1="110" x2="145" y2="350" stroke="var(--muted, #9A9A96)" stroke-width="5" stroke-dasharray="8 6"/>
+    <line x1="255" y1="110" x2="255" y2="350" stroke="var(--muted, #9A9A96)" stroke-width="5" stroke-dasharray="8 6"/>
+    <!-- Handrail inside -->
+    <line x1="150" y1="240" x2="250" y2="240" stroke="var(--text, #141414)" stroke-width="6"/>
+  </g>
+
+  <!-- Part: down arrows / descent indicator -->
+  <g data-part="arrows" stroke="var(--accent-2, #C0261A)" stroke-width="7">
+    <path d="M190 380 L200 395 L210 380"/>
+    <path d="M190 405 L200 420 L210 405"/>
+  </g>
+</svg>

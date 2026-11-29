@@ -1,0 +1,34 @@
+{
+ "id": "s01",
+ "words": [0, 27],
+ "treatment": "rich layered illustration",
+ "concepts": [
+  {"idea": "literal: an office full of worried people", "clarity": 4, "originality": 1, "teaching": 3, "emotion": 2, "visual": 2, "feasible": 5, "chosen": false},
+  {"idea": "a ghost over a lit company tower at dusk switches the windows off", "clarity": 4, "originality": 4, "teaching": 4, "emotion": 5, "visual": 5, "feasible": 4, "chosen": true,
+   "why": "makes 'stops everything without you noticing' visible as light going out"}
+ ],
+ "composition": {"grid": "rule of thirds, tower on the right third", "focal": "tower top", "eye_path": "street -> tower -> ghost -> title", "text_zone": "left third", "negative_space": "sky left"},
+ "keyframes": [4.0, 9.5, 11.6],
+ "layers": [
+  {"id": "sky", "depth": 0.15, "format": "svg gradient", "asset": null, "moves": "parallax only", "bleed": true},
+  {"id": "skyline", "depth": 0.45, "format": "svg", "asset": null, "moves": "parallax"},
+  {"id": "tower", "depth": 1.0, "format": "svg", "parts": ["body", "windows (each its own rect)"], "pivot": "base centre"},
+  {"id": "ghost", "depth": 0.8, "format": "svg", "moves": "rises 300px, arms open", "pivot": "bottom centre"},
+  {"id": "fog", "depth": 1.3, "format": "svg blurred", "moves": "drifts left"},
+  {"id": "light", "depth": null, "format": "gradient overlay, multiply", "moves": "opacity on word 13"}
+ ],
+ "colour": {"roles": {"bg": "navy dusk", "light": "warm amber windows", "hero": "tomato"}, "light_from": "low left, setting sun", "shadow": "deep navy, never black"},
+ "assets": [{"id": "tower-ref", "source": "original"}],
+ "typography": [{"text": "الخوف", "font": "Lalezar", "size": 220, "colour": "--accent-0", "line": "single"}],
+ "camera_bounds": {"max_x": 160, "max_y": 120, "max_zoom": 1.3, "bleed_needed": "15%"},
+ "motion": {
+  "blueprint": [
+   {"cue": "w2", "target": "kinetic word الطموحات", "action": "words rise in", "ease": "back.out(1.7)", "why": "names the first force"},
+   {"cue": "w13", "target": "ghost", "action": "rises behind the tower, windows switch off one by one", "dur": 2.0, "why": "the ghost stops everything"},
+   {"cue": "w12-w27", "target": "camera", "action": "slow push-in and tilt up to the tower top", "ease": "power2.inOut"}
+  ],
+  "transition_out": {"type": "fadeblack", "dur": 0.6, "why": "night falls before the book appears"}
+ },
+ "diversity": {"composition": "asymmetric thirds", "art_style": "editorial night", "palette": "navy/amber", "motion": "push-in", "camera": "tilt-up",
+               "transition": "fadeblack", "metaphor": "ghost", "illustration": "layered vector", "typography": "hero word", "depth": "5 planes"}
+}

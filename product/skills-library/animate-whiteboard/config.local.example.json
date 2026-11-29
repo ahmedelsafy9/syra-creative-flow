@@ -1,0 +1,3 @@
+{
+  "python": "<path to a Python 3.10+ with faster-whisper + opencv-python; leave this file out to use plain python>"
+}

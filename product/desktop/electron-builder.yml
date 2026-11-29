@@ -16,6 +16,12 @@ extraResources:
     to: skills
   - from: ../web/dist
     to: web
+  # The skills every user gets (installed into their Claude when missing) and the Google Flow MCP (run by the app).
+  - from: ../skills-library
+    to: skills-library
+  - from: ../vendor/google-flow-mcp
+    to: google-flow-mcp
+    filter: ["**/*"]
   - from: build
     to: icons
     filter: ["icon.png", "icon.ico", "tray.png"]

@@ -1,0 +1,530 @@
+{
+  "note": "Assets used in this project, with their sources and licences.",
+  "assets": [
+    {
+      "file": "assets/_studio/grain.png",
+      "asset_id": "grain",
+      "format": "png",
+      "dimensions": [
+        1200,
+        1200
+      ],
+      "transparency": false,
+      "layers": [
+        "single raster layer"
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "intended_motion": null,
+      "source": "Procedural textures (scripts/make-textures.py)",
+      "source_url": null,
+      "license": "Original (this project)",
+      "license_url": null,
+      "attribution": null,
+      "attribution_required": false,
+      "created_by": "original"
+    },
+    {
+      "file": "assets/_studio/paper.png",
+      "asset_id": "paper",
+      "format": "png",
+      "dimensions": [
+        1920,
+        1080
+      ],
+      "transparency": false,
+      "layers": [
+        "single raster layer"
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "intended_motion": null,
+      "source": "Procedural textures (scripts/make-textures.py)",
+      "source_url": null,
+      "license": "Original (this project)",
+      "license_url": null,
+      "attribution": null,
+      "attribution_required": false,
+      "created_by": "original"
+    },
+    {
+      "file": "assets/stock/chart-decreasing.svg",
+      "asset_id": "chart-decreasing",
+      "format": "svg",
+      "dimensions": [
+        32,
+        32
+      ],
+      "transparency": true,
+      "layers": [
+        "vector, own file per layer"
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "intended_motion": null,
+      "source": "Fluent Emoji Flat by Microsoft, via @iconify-json/fluent-emoji-flat 1.2.6 (npm)",
+      "source_url": null,
+      "license": "MIT",
+      "license_url": null,
+      "attribution": null,
+      "attribution_required": true,
+      "created_by": "stock"
+    },
+    {
+      "file": "assets/stock/fearful-face.svg",
+      "asset_id": "fearful-face",
+      "format": "svg",
+      "dimensions": [
+        32,
+        32
+      ],
+      "transparency": true,
+      "layers": [
+        "vector, own file per layer"
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "intended_motion": null,
+      "source": "Fluent Emoji Flat by Microsoft, via @iconify-json/fluent-emoji-flat 1.2.6 (npm)",
+      "source_url": null,
+      "license": "MIT",
+      "license_url": null,
+      "attribution": null,
+      "attribution_required": true,
+      "created_by": "stock"
+    },
+    {
+      "file": "assets/stock/megaphone.svg",
+      "asset_id": "megaphone",
+      "format": "svg",
+      "dimensions": [
+        32,
+        32
+      ],
+      "transparency": true,
+      "layers": [
+        "vector, own file per layer"
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "intended_motion": null,
+      "source": "Fluent Emoji Flat by Microsoft, via @iconify-json/fluent-emoji-flat 1.2.6 (npm)",
+      "source_url": null,
+      "license": "MIT",
+      "license_url": null,
+      "attribution": null,
+      "attribution_required": true,
+      "created_by": "stock"
+    },
+    {
+      "file": "assets/stock/seedling.svg",
+      "asset_id": "seedling",
+      "format": "svg",
+      "dimensions": [
+        32,
+        32
+      ],
+      "transparency": true,
+      "layers": [
+        "vector, own file per layer"
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "intended_motion": null,
+      "source": "Fluent Emoji Flat by Microsoft, via @iconify-json/fluent-emoji-flat 1.2.6 (npm)",
+      "source_url": null,
+      "license": "MIT",
+      "license_url": null,
+      "attribution": null,
+      "attribution_required": true,
+      "created_by": "stock"
+    },
+    {
+      "file": "src/sketches/bridge.svg",
+      "asset_id": "bridge",
+      "format": "svg",
+      "dimensions": [
+        1500,
+        520
+      ],
+      "transparency": true,
+      "layers": [
+        "vector, own file per layer"
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "intended_motion": null,
+      "source": "Drawn for this video",
+      "source_url": null,
+      "license": "Original (this project)",
+      "license_url": null,
+      "attribution": null,
+      "attribution_required": false,
+      "created_by": "original"
+    },
+    {
+      "file": "src/sketches/cast/boss_serious.svg",
+      "asset_id": "boss_serious",
+      "format": "svg",
+      "dimensions": [
+        829,
+        1159
+      ],
+      "transparency": true,
+      "layers": [
+        "vector, own file per layer"
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "intended_motion": null,
+      "source": "Open Peeps by Pablo Stanley, prepared as line art in the fear-at-work v2 project",
+      "source_url": null,
+      "license": "CC0 1.0",
+      "license_url": null,
+      "attribution": null,
+      "attribution_required": false,
+      "created_by": "stock"
+    },
+    {
+      "file": "src/sketches/cast/boss_suspicious.svg",
+      "asset_id": "boss_suspicious",
+      "format": "svg",
+      "dimensions": [
+        829,
+        1159
+      ],
+      "transparency": true,
+      "layers": [
+        "vector, own file per layer"
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "intended_motion": null,
+      "source": "Open Peeps by Pablo Stanley, prepared as line art in the fear-at-work v2 project",
+      "source_url": null,
+      "license": "CC0 1.0",
+      "license_url": null,
+      "attribution": null,
+      "attribution_required": false,
+      "created_by": "stock"
+    },
+    {
+      "file": "src/sketches/cast/karim_concerned.svg",
+      "asset_id": "karim_concerned",
+      "format": "svg",
+      "dimensions": [
+        831,
+        1208
+      ],
+      "transparency": true,
+      "layers": [
+        "vector, own file per layer"
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "intended_motion": null,
+      "source": "Open Peeps by Pablo Stanley, prepared as line art in the fear-at-work v2 project",
+      "source_url": null,
+      "license": "CC0 1.0",
+      "license_url": null,
+      "attribution": null,
+      "attribution_required": false,
+      "created_by": "stock"
+    },
+    {
+      "file": "src/sketches/cast/karim_fear.svg",
+      "asset_id": "karim_fear",
+      "format": "svg",
+      "dimensions": [
+        831,
+        1208
+      ],
+      "transparency": true,
+      "layers": [
+        "vector, own file per layer"
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "intended_motion": null,
+      "source": "Open Peeps by Pablo Stanley, prepared as line art in the fear-at-work v2 project",
+      "source_url": null,
+      "license": "CC0 1.0",
+      "license_url": null,
+      "attribution": null,
+      "attribution_required": false,
+      "created_by": "stock"
+    },
+    {
+      "file": "src/sketches/cast/nour_fear.svg",
+      "asset_id": "nour_fear",
+      "format": "svg",
+      "dimensions": [
+        829,
+        1174
+      ],
+      "transparency": true,
+      "layers": [
+        "vector, own file per layer"
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "intended_motion": null,
+      "source": "Open Peeps by Pablo Stanley, prepared as line art in the fear-at-work v2 project",
+      "source_url": null,
+      "license": "CC0 1.0",
+      "license_url": null,
+      "attribution": null,
+      "attribution_required": false,
+      "created_by": "stock"
+    },
+    {
+      "file": "src/sketches/cast/sami_fear.svg",
+      "asset_id": "sami_fear",
+      "format": "svg",
+      "dimensions": [
+        829,
+        1163
+      ],
+      "transparency": true,
+      "layers": [
+        "vector, own file per layer"
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "intended_motion": null,
+      "source": "Open Peeps by Pablo Stanley, prepared as line art in the fear-at-work v2 project",
+      "source_url": null,
+      "license": "CC0 1.0",
+      "license_url": null,
+      "attribution": null,
+      "attribution_required": false,
+      "created_by": "stock"
+    },
+    {
+      "file": "src/sketches/cross.svg",
+      "asset_id": "cross",
+      "format": "svg",
+      "dimensions": [
+        300,
+        300
+      ],
+      "transparency": true,
+      "layers": [
+        "vector, own file per layer"
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "intended_motion": null,
+      "source": "Drawn for this video",
+      "source_url": null,
+      "license": "Original (this project)",
+      "license_url": null,
+      "attribution": null,
+      "attribution_required": false,
+      "created_by": "original"
+    },
+    {
+      "file": "src/sketches/curve_arrow.svg",
+      "asset_id": "curve_arrow",
+      "format": "svg",
+      "dimensions": [
+        460,
+        140
+      ],
+      "transparency": true,
+      "layers": [
+        "vector, own file per layer"
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "intended_motion": null,
+      "source": "Drawn for this video",
+      "source_url": null,
+      "license": "Original (this project)",
+      "license_url": null,
+      "attribution": null,
+      "attribution_required": false,
+      "created_by": "original"
+    },
+    {
+      "file": "src/sketches/icons/eye_off.svg",
+      "asset_id": "eye_off",
+      "format": "svg",
+      "dimensions": [
+        24,
+        24
+      ],
+      "transparency": true,
+      "layers": [
+        "vector, own file per layer"
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "intended_motion": null,
+      "source": "Tabler Icons 3.52.0 (@tabler/icons, npm), recoloured, geometry unchanged",
+      "source_url": null,
+      "license": "MIT",
+      "license_url": null,
+      "attribution": null,
+      "attribution_required": true,
+      "created_by": "stock"
+    },
+    {
+      "file": "src/sketches/icons/trending_up.svg",
+      "asset_id": "trending_up",
+      "format": "svg",
+      "dimensions": [
+        24,
+        24
+      ],
+      "transparency": true,
+      "layers": [
+        "vector, own file per layer"
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "intended_motion": null,
+      "source": "Tabler Icons 3.52.0 (@tabler/icons, npm), recoloured, geometry unchanged",
+      "source_url": null,
+      "license": "MIT",
+      "license_url": null,
+      "attribution": null,
+      "attribution_required": true,
+      "created_by": "stock"
+    },
+    {
+      "file": "src/sketches/icons/user_x.svg",
+      "asset_id": "user_x",
+      "format": "svg",
+      "dimensions": [
+        24,
+        24
+      ],
+      "transparency": true,
+      "layers": [
+        "vector, own file per layer"
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "intended_motion": null,
+      "source": "Tabler Icons 3.52.0 (@tabler/icons, npm), recoloured, geometry unchanged",
+      "source_url": null,
+      "license": "MIT",
+      "license_url": null,
+      "attribution": null,
+      "attribution_required": true,
+      "created_by": "stock"
+    },
+    {
+      "file": "src/sketches/icons/users.svg",
+      "asset_id": "users",
+      "format": "svg",
+      "dimensions": [
+        24,
+        24
+      ],
+      "transparency": true,
+      "layers": [
+        "vector, own file per layer"
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "intended_motion": null,
+      "source": "Tabler Icons 3.52.0 (@tabler/icons, npm), recoloured, geometry unchanged",
+      "source_url": null,
+      "license": "MIT",
+      "license_url": null,
+      "attribution": null,
+      "attribution_required": true,
+      "created_by": "stock"
+    },
+    {
+      "file": "src/sketches/press_arrows.svg",
+      "asset_id": "press_arrows",
+      "format": "svg",
+      "dimensions": [
+        440,
+        120
+      ],
+      "transparency": true,
+      "layers": [
+        "vector, own file per layer"
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "intended_motion": null,
+      "source": "Drawn for this video",
+      "source_url": null,
+      "license": "Original (this project)",
+      "license_url": null,
+      "attribution": null,
+      "attribution_required": false,
+      "created_by": "original"
+    },
+    {
+      "file": "src/sketches/tension.svg",
+      "asset_id": "tension",
+      "format": "svg",
+      "dimensions": [
+        900,
+        300
+      ],
+      "transparency": true,
+      "layers": [
+        "vector, own file per layer"
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "intended_motion": null,
+      "source": "Drawn for this video",
+      "source_url": null,
+      "license": "Original (this project)",
+      "license_url": null,
+      "attribution": null,
+      "attribution_required": false,
+      "created_by": "original"
+    }
+  ]
+}

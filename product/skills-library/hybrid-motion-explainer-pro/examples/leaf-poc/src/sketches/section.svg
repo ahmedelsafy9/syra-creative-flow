@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 440" fill="none" stroke="var(--text)" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">
+  <!-- Cross-section of a leaf, top to bottom: cuticle + upper epidermis, palisade cells full of chloroplasts,
+       spongy cells with air spaces and a vein (cross-hatched), lower epidermis with a stoma. -->
+  <g data-part="guides" data-guide>
+    <path d="M0 20 H900 V422 H0 Z"/>
+    <path d="M0 72 H900 M0 190 H900 M0 380 H900"/>
+  </g>
+  <g data-part="skin">
+    <path d="M0 20 C150 13 300 27 450 20 C600 13 750 27 900 20" stroke-width="6"/>
+    <path d="M0 72 H900"/>
+  </g>
+  <g data-part="skincells"><path d="M75 22 V72 M150 22 V72 M225 22 V72 M300 22 V72 M375 22 V72 M450 22 V72 M525 22 V72 M600 22 V72 M675 22 V72 M750 22 V72 M825 22 V72" stroke-width="3"/></g>
+  <g data-part="palisade">
+    <path data-wash fill="var(--accent-4)" fill-opacity="0.85" stroke="none" d="M0 76 H900 V188 H0 Z"/>
+    <path d="M8 186 V94 Q8 78 24 78 H70 Q86 78 86 94 V186 L97 186 V94 Q97 78 113 78 H159 Q175 78 175 94 V186 L186 186 V94 Q186 78 202 78 H248 Q264 78 264 94 V186 L275 186 V94 Q275 78 291 78 H337 Q353 78 353 94 V186 L364 186 V94 Q364 78 380 78 H426 Q442 78 442 94 V186 L453 186 V94 Q453 78 469 78 H515 Q531 78 531 94 V186 L542 186 V94 Q542 78 558 78 H604 Q620 78 620 94 V186 L631 186 V94 Q631 78 647 78 H693 Q709 78 709 94 V186 L720 186 V94 Q720 78 736 78 H782 Q798 78 798 94 V186 L809 186 V94 Q809 78 825 78 H871 Q887 78 887 94 V186"/>
+  </g>
+  <g data-part="chloro" fill="var(--accent-0)" stroke="var(--accent-0)" stroke-width="2">
+    <ellipse cx="32" cy="97" rx="10" ry="6.5" transform="rotate(9 32 100)"/><ellipse cx="58" cy="132" rx="10" ry="6.5" transform="rotate(-8 58 132)"/><ellipse cx="29" cy="164" rx="10" ry="6.5" transform="rotate(-28 29 164)"/><ellipse cx="121" cy="97" rx="10" ry="6.5" transform="rotate(-25 121 100)"/><ellipse cx="149" cy="135" rx="10" ry="6.5" transform="rotate(-23 149 132)"/><ellipse cx="120" cy="165" rx="10" ry="6.5" transform="rotate(27 120 164)"/><ellipse cx="212" cy="99" rx="10" ry="6.5" transform="rotate(29 212 100)"/><ellipse cx="235" cy="135" rx="10" ry="6.5" transform="rotate(-13 235 132)"/><ellipse cx="208" cy="161" rx="10" ry="6.5" transform="rotate(-11 208 164)"/><ellipse cx="303" cy="97" rx="10" ry="6.5" transform="rotate(5 303 100)"/><ellipse cx="329" cy="131" rx="10" ry="6.5" transform="rotate(3 329 132)"/><ellipse cx="297" cy="160" rx="10" ry="6.5" transform="rotate(-18 297 164)"/><ellipse cx="390" cy="99" rx="10" ry="6.5" transform="rotate(-11 390 100)"/><ellipse cx="418" cy="132" rx="10" ry="6.5" transform="rotate(-12 418 132)"/><ellipse cx="391" cy="166" rx="10" ry="6.5" transform="rotate(-15 391 164)"/><ellipse cx="479" cy="100" rx="10" ry="6.5" transform="rotate(23 479 100)"/><ellipse cx="508" cy="130" rx="10" ry="6.5" transform="rotate(29 508 132)"/><ellipse cx="475" cy="163" rx="10" ry="6.5" transform="rotate(15 475 164)"/><ellipse cx="564" cy="100" rx="10" ry="6.5" transform="rotate(-28 564 100)"/><ellipse cx="596" cy="134" rx="10" ry="6.5" transform="rotate(4 596 132)"/><ellipse cx="570" cy="163" rx="10" ry="6.5" transform="rotate(12 570 164)"/><ellipse cx="657" cy="101" rx="10" ry="6.5" transform="rotate(-3 657 100)"/><ellipse cx="687" cy="136" rx="10" ry="6.5" transform="rotate(-2 687 132)"/><ellipse cx="657" cy="160" rx="10" ry="6.5" transform="rotate(12 657 164)"/><ellipse cx="746" cy="104" rx="10" ry="6.5" transform="rotate(19 746 100)"/><ellipse cx="771" cy="131" rx="10" ry="6.5" transform="rotate(10 771 132)"/><ellipse cx="741" cy="164" rx="10" ry="6.5" transform="rotate(-20 741 164)"/><ellipse cx="831" cy="96" rx="10" ry="6.5" transform="rotate(16 831 100)"/><ellipse cx="859" cy="130" rx="10" ry="6.5" transform="rotate(-7 859 132)"/><ellipse cx="837" cy="161" rx="10" ry="6.5" transform="rotate(-3 837 164)"/>
+    <ellipse cx="55" cy="247" rx="8" ry="5.5"/><ellipse cx="102" cy="263" rx="8" ry="5.5"/><ellipse cx="174" cy="311" rx="8" ry="5.5"/><ellipse cx="223" cy="329" rx="8" ry="5.5"/><ellipse cx="308" cy="242" rx="8" ry="5.5"/><ellipse cx="349" cy="258" rx="8" ry="5.5"/><ellipse cx="585" cy="246" rx="8" ry="5.5"/><ellipse cx="632" cy="264" rx="8" ry="5.5"/><ellipse cx="713" cy="305" rx="8" ry="5.5"/><ellipse cx="764" cy="325" rx="8" ry="5.5"/><ellipse cx="834" cy="243" rx="8" ry="5.5"/><ellipse cx="864" cy="257" rx="8" ry="5.5"/><ellipse cx="282" cy="347" rx="8" ry="5.5"/><ellipse cx="316" cy="357" rx="8" ry="5.5"/>
+  </g>
+  <g data-part="spongy">
+    <ellipse cx="80" cy="255" rx="62" ry="42" transform="rotate(10 80 255)"/>
+    <ellipse cx="200" cy="320" rx="66" ry="46" transform="rotate(-15 200 320)"/>
+    <ellipse cx="330" cy="250" rx="54" ry="40" transform="rotate(20 330 250)"/>
+    <ellipse cx="610" cy="255" rx="62" ry="44" transform="rotate(-8 610 255)"/>
+    <ellipse cx="740" cy="315" rx="68" ry="48" transform="rotate(12 740 315)"/>
+    <ellipse cx="850" cy="250" rx="40" ry="36" transform="rotate(0 850 250)"/>
+    <ellipse cx="300" cy="352" rx="46" ry="26" transform="rotate(8 300 352)"/>
+    <circle cx="470" cy="300" r="56" fill="var(--accent-2)" data-hatch="45 14 cross"/>
+  </g>
+  <g data-part="lower">
+    <path d="M0 382 H580 M660 382 H900 M0 420 H580 M660 420 H900"/>
+    <path d="M75 382 V420 M150 382 V420 M225 382 V420 M300 382 V420 M375 382 V420 M450 382 V420 M525 382 V420 M675 382 V420 M750 382 V420 M825 382 V420" stroke-width="3"/>
+  </g>
+  <g data-part="stoma">
+    <ellipse cx="603" cy="401" rx="16" ry="24" fill="var(--accent-0)" fill-opacity="0.55"/>
+    <ellipse cx="637" cy="401" rx="16" ry="24" fill="var(--accent-0)" fill-opacity="0.55"/>
+  </g>
+</svg>

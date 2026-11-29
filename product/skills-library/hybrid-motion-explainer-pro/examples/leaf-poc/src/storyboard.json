@@ -1,0 +1,357 @@
+{
+  "version": 1,
+  "title": "How a leaf cooks with light (proof of concept)",
+  "style": "scientific-illustration",
+  "hand": "stock",
+  "canvas": {
+    "width": 1920,
+    "height": 1080,
+    "fps": 30
+  },
+  "audio": {
+    "narration": "audio/narration.wav",
+    "duration": 27.165,
+    "tail": 1.1
+  },
+  "direction": {
+    "message": "A leaf makes its own food from light, water and carbon dioxide, and gives out oxygen.",
+    "audience": "Curious learners, 10 to 16 years old.",
+    "metaphor": "The leaf is a kitchen: ingredients go in, food comes out, sunlight is the stove. The metaphor frames the opening and the close; the middle stays scientifically literal (cross-section, process diagram, equation).",
+    "palette": "accent-0 green = living tissue and chloroplasts; accent-1 blue = water; accent-2 ochre = light and sugar; ink = carbon dioxide and labels; accent-4 pale green = cells.",
+    "recurring": "The same leaf opens and closes the video; the second time it is coloured in.",
+    "identity": "scientific-illustration preset: fine steady line, hatching for form, print lettering, the stock hand with its fountain pen in every scene; slide, fade and erase-redraw as the transition language."
+  },
+  "scenes": [
+    {
+      "id": "leaf",
+      "start": 0,
+      "end": 8.2,
+      "title": "A: basic drawing, B: complex layered illustration",
+      "narration": "Every green leaf is a tiny kitchen. Inside it, packed layers of cells hold chloroplasts, the green engines that catch sunlight.",
+      "objective": "See that a leaf is built of layers, and where the chloroplasts are.",
+      "terms": [
+        "cells",
+        "chloroplasts"
+      ],
+      "key": true,
+      "concepts": [
+        {
+          "idea": "A leaf drawn whole, then a magnifier ring opens a detailed cross-section beside it (cuticle, palisade cells, chloroplasts, spongy cells, vein, stoma).",
+          "scores": {
+            "clarity": 5,
+            "originality": 3,
+            "impact": 4,
+            "metaphor": 3,
+            "relevance": 5,
+            "feasibility": 4,
+            "complexity": 4,
+            "consistency": 5,
+            "effort": 3
+          },
+          "chosen": true,
+          "why": "Shows the real structure the narration names, in the order it names it, and keeps the whole leaf visible for context."
+        },
+        {
+          "idea": "A tiny kitchen inside the leaf: chloroplasts as chefs at stoves.",
+          "scores": {
+            "clarity": 3,
+            "originality": 4,
+            "impact": 4,
+            "metaphor": 5,
+            "relevance": 3,
+            "feasibility": 3,
+            "complexity": 3,
+            "consistency": 3,
+            "effort": 2
+          }
+        },
+        {
+          "idea": "Camera dives into the leaf through a stoma and the cells assemble around it.",
+          "scores": {
+            "clarity": 3,
+            "originality": 5,
+            "impact": 5,
+            "metaphor": 2,
+            "relevance": 4,
+            "feasibility": 2,
+            "complexity": 5,
+            "consistency": 4,
+            "effort": 1
+          }
+        },
+        {
+          "idea": "A labelled list: cell, chloroplast, sunlight, each with an icon.",
+          "scores": {
+            "clarity": 4,
+            "originality": 1,
+            "impact": 1,
+            "metaphor": 1,
+            "relevance": 4,
+            "feasibility": 5,
+            "complexity": 1,
+            "consistency": 4,
+            "effort": 5
+          }
+        }
+      ],
+      "treatment": "Scientific illustration: pencil construction guides, fine ink, palisade cells as one continuous meander, chloroplasts popped in as detail, cross-hatched vein.",
+      "assets": [
+        {
+          "sketch": "leaf",
+          "source": "original"
+        },
+        {
+          "sketch": "section",
+          "source": "original"
+        }
+      ],
+      "composition": "Leaf small on the left third; magnifier ring on it with a leader to a large cross-section filling the right two thirds; label above the section.",
+      "camera": "static",
+      "sequence": "leaf outline > veins > ring + leader > guides (self-drawn pencil) > cuticle + epidermis > palisade > chloroplasts (detail reveal) > spongy layer + cross-hatched vein > stoma > light rays",
+      "technique": "pen drawing with hand, data-guide pencil construction fading out, wash soaking into cells, cross-hatching on the vein, parallel detail reveal, written label with arrow",
+      "transition": "slide left 0.6 s into the diagram",
+      "beats": [
+        {
+          "id": "leaf",
+          "at": 0.05
+        },
+        {
+          "id": "inside",
+          "word": 7
+        },
+        {
+          "id": "guides",
+          "word": 8
+        },
+        {
+          "id": "skin",
+          "word": 9
+        },
+        {
+          "id": "cells",
+          "word": 12
+        },
+        {
+          "id": "chloro",
+          "word": 14,
+          "lead": -0.6
+        },
+        {
+          "id": "spongy",
+          "at": 5.25
+        },
+        {
+          "id": "rays",
+          "at": 7.1,
+          "note": "\"catch sunlight\" (6.66): starts once the spongy layer is done"
+        }
+      ]
+    },
+    {
+      "id": "process",
+      "start": 8.2,
+      "end": 17.0,
+      "title": "C: annotated scientific diagram",
+      "narration": "Light comes in from the sun. Water rises from the roots. Carbon dioxide enters from the air. Out come sugar and oxygen.",
+      "objective": "Name the three inputs and two outputs of photosynthesis and where each one enters or leaves.",
+      "terms": [
+        "light",
+        "water",
+        "carbon dioxide",
+        "sugar",
+        "oxygen"
+      ],
+      "key": true,
+      "concepts": [
+        {
+          "idea": "One plant in soil; each input and output is an arrow drawn on its word, labelled with its formula.",
+          "scores": {
+            "clarity": 5,
+            "originality": 2,
+            "impact": 4,
+            "metaphor": 2,
+            "relevance": 5,
+            "feasibility": 5,
+            "complexity": 3,
+            "consistency": 5,
+            "effort": 4
+          },
+          "chosen": true,
+          "why": "Accuracy matters most here: arrows show direction and place, formulas prepare the equation scene."
+        },
+        {
+          "idea": "Kitchen metaphor: ingredients carried into a pot, a cake and a balloon come out.",
+          "scores": {
+            "clarity": 3,
+            "originality": 4,
+            "impact": 4,
+            "metaphor": 5,
+            "relevance": 3,
+            "feasibility": 3,
+            "complexity": 3,
+            "consistency": 3,
+            "effort": 2
+          }
+        },
+        {
+          "idea": "A flow chart: three boxes into a leaf box, two boxes out.",
+          "scores": {
+            "clarity": 4,
+            "originality": 1,
+            "impact": 2,
+            "metaphor": 1,
+            "relevance": 4,
+            "feasibility": 5,
+            "complexity": 1,
+            "consistency": 4,
+            "effort": 5
+          }
+        }
+      ],
+      "treatment": "Technical diagram: the plant builds itself quickly (layer reveal), the hand annotates.",
+      "assets": [
+        {
+          "sketch": "plant",
+          "source": "original"
+        },
+        {
+          "sketch": "sun",
+          "source": "stock"
+        }
+      ],
+      "composition": "Sun top left (stock line icon), plant centre, inputs from the left and below, outputs to the right.",
+      "camera": "static",
+      "sequence": "plant (self-drawn) > sun > light arrow + label > water arrow + H2O > CO2 arrow + label > sugar arrow + label > O2 arrow + label",
+      "technique": "arrows on words, formulas written with sub-scripts, colour-coded by the palette",
+      "transition": "fade into the equation",
+      "beats": [
+        {
+          "id": "plant",
+          "at": 8.2
+        },
+        {
+          "id": "sun",
+          "at": 8.82,
+          "note": "\"from the sun\": after the 0.6 s slide, so the pen never draws on a moving board"
+        },
+        {
+          "id": "light",
+          "word": 26,
+          "note": "\"sun.\" : the light arrow leaves the sun once it is drawn"
+        },
+        {
+          "id": "water",
+          "word": 27
+        },
+        {
+          "id": "co2",
+          "word": 32
+        },
+        {
+          "id": "sugar",
+          "word": 38
+        },
+        {
+          "id": "o2",
+          "word": 41
+        }
+      ]
+    },
+    {
+      "id": "equation",
+      "start": 17.0,
+      "end": 22.55,
+      "title": "D: handwriting, maths notation, Arabic",
+      "narration": "Scientists write it as one equation. And in Arabic, it is called the building of light.",
+      "objective": "See the same process as a balanced equation, and its Arabic name with its meaning.",
+      "terms": [
+        "photosynthesis",
+        "البناء الضوئي"
+      ],
+      "key": false,
+      "treatment": "Handwriting: English title and equation traced letter by letter in the print stroke font; Arabic revealed right to left in Cairo, joined; word glosses written under each Arabic word.",
+      "assets": [],
+      "composition": "Title top, equation centred, Arabic below with its two glosses under the matching words (right word first).",
+      "camera": "static",
+      "sequence": "title > equation > البناء (right) > الضوئي (left) > building > of light",
+      "technique": "stroke-font writing, sub-scripts, drawn arrow; Arabic reveal (not traced)",
+      "transition": "cut (the board carries over) then erase and redraw",
+      "beats": [
+        {
+          "id": "title",
+          "at": 17.62,
+          "note": "after the 0.6 s fade"
+        },
+        {
+          "id": "eq",
+          "word": 43
+        },
+        {
+          "id": "ar1",
+          "word": 50,
+          "lead": 0.15
+        },
+        {
+          "id": "ar2",
+          "word": 51,
+          "lead": 0.1
+        },
+        {
+          "id": "g1",
+          "word": 55
+        },
+        {
+          "id": "g2",
+          "word": 57
+        }
+      ]
+    },
+    {
+      "id": "close",
+      "start": 22.55,
+      "end": 28.3,
+      "title": "E: transition by erase and redraw, stock character",
+      "narration": "So the next time you see a leaf, remember: it is cooking with sunlight.",
+      "objective": "Leave with the image: a leaf cooking with light.",
+      "terms": [],
+      "key": false,
+      "treatment": "Return to the opening leaf: the hand wipes the board, redraws the leaf, a person looks on (Open Peeps, CC0), the leaf is coloured in with scribbles.",
+      "assets": [
+        {
+          "sketch": "leaf",
+          "source": "original"
+        },
+        {
+          "sketch": "peep",
+          "source": "stock"
+        }
+      ],
+      "composition": "Leaf left of centre, person on the right looking at it.",
+      "camera": "slow push toward the leaf at the end",
+      "sequence": "erase equation and Arabic > leaf > person (contour traced, colours soak in) > scribble colouring",
+      "technique": "erase-and-redraw, contour tracing of a stock asset, scribble (marker) colouring, camera push",
+      "transition": "fade out",
+      "beats": [
+        {
+          "id": "erase",
+          "word": 58
+        },
+        {
+          "id": "leaf",
+          "at": 23.6,
+          "note": "\"see a leaf\""
+        },
+        {
+          "id": "peep",
+          "at": 25.15,
+          "note": "\"remember\""
+        },
+        {
+          "id": "colour",
+          "at": 26.62,
+          "note": "\"cooking with sunlight\": the colour goes in"
+        }
+      ]
+    }
+  ]
+}

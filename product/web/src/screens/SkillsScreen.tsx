@@ -9,6 +9,8 @@ interface SkillsView {
   claudeSkillsDir: string;
   addedDir: string;
   problems: { folder: string; problem: string }[];
+  /** What the installed app put into Claude at its last start (the skills it ships). */
+  setup?: { installed: string[]; updated: string[]; kept: string[]; problems: string[] } | null;
 }
 
 export const USE_LABEL: Record<SkillUseKey, string> = {
@@ -172,6 +174,15 @@ export function SkillsScreen() {
     <main className="settings">
       <h1>Skills</h1>
       <p className="lede">Skills are the know-how Claude follows while it directs: a style of writing, a way of animating, your brand's rules. Add your own here, then choose which ones each video uses when you prepare it.</p>
+      {view.setup && (view.setup.installed.length > 0 || view.setup.updated.length > 0 || view.setup.problems.length > 0) && (
+        <div className="notice setup-notice">
+          {view.setup.installed.length > 0 && <p>SYRA Creative Flow installed {view.setup.installed.length} skill{view.setup.installed.length === 1 ? "" : "s"} into your Claude: {view.setup.installed.join(", ")}.</p>}
+          {view.setup.updated.length > 0 && <p>Updated to the newest version: {view.setup.updated.join(", ")}.</p>}
+          {view.setup.problems.map((p) => (
+            <p key={p} className="bad">{p}</p>
+          ))}
+        </div>
+      )}
       {!live && <div className="notice">This is the prototype (simulation): skills can't be added here.</div>}
 
       <section>

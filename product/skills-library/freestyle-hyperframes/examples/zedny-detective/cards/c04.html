@@ -1,0 +1,70 @@
+<style>
+  .axis-lbl { position:absolute; font-family:var(--font-ar-body); font-size:34px; font-weight:700; color:var(--muted); }
+  .y-pos { left:110px; top:460px; }
+  .x-pos { left:880px; top:1100px; }
+  .sub-caption { position:absolute; left:220px; right:220px; top:340px; text-align:center;
+                 font-family:var(--font-ar-body); font-size:36px; font-weight:600; color:var(--muted); }
+  .slope-lbl { position:absolute; left:695px; top:680px; font-family:var(--font-ar-body); font-size:34px; font-weight:700; color:var(--accent-3); }
+  .tangent-lbl { position:absolute; left:140px; top:580px; font-family:var(--font-ar-body); font-size:34px; font-weight:800; color:var(--accent-2);
+                 background:rgba(253,253,251,0.95); padding:6px 14px; border-radius:8px; border:2px solid var(--accent-2); }
+  .formula-deriv { position:absolute; left:160px; right:160px; top:1185px; text-align:center;
+                   font-family:var(--font-ar-heading); font-size:56px; font-weight:900; color:var(--accent-0); }
+  .how-bubble { position:absolute; left:320px; top:1400px; padding:10px 24px; background:var(--surface);
+                border:4px solid var(--accent-2); border-radius:24px; font-family:var(--font-ar-heading); font-size:42px; font-weight:800; color:var(--accent-2); }
+</style>
+
+<svg class="board">
+  <!-- Red string arriving from Scene 3 -->
+  <path id="c04-str-in" data-anim="pen-draw" data-anim-at="0.2" stroke="var(--accent-2)" stroke-width="5" stroke-dasharray="12 8" fill="none"
+        d="M530 0 L530 320"/>
+
+  <!-- Graph coordinate axes -->
+  <path id="c04-axes" data-anim="pen-draw" data-anim-word="84" stroke="var(--text)" stroke-width="6" stroke-linecap="round" fill="none"
+        d="M180 460 L180 1080 L880 1080"/>
+  <!-- Axis arrow heads -->
+  <path id="c04-y-arr" data-anim="pen-draw" data-anim-word="84" stroke="var(--text)" stroke-width="5" stroke-linecap="round" fill="none"
+        d="M165 475 L180 460 L195 475"/>
+  <path id="c04-x-arr" data-anim="pen-draw" data-anim-word="84" stroke="var(--text)" stroke-width="5" stroke-linecap="round" fill="none"
+        d="M865 1065 L880 1080 L865 1095"/>
+
+  <!-- Miniature radar sensor on graph left -->
+  <g id="c04-mini-radar" data-sketch="radar_device" data-at="80 740 130" data-anim="pen-draw" data-anim-word="88"></g>
+
+  <!-- Function curve -->
+  <path id="c04-curve" data-anim="pen-draw" data-anim-word="87" stroke="var(--text)" stroke-width="8" stroke-linecap="round" fill="none"
+        d="M220 1040 Q400 960 560 760 T820 480"/>
+
+  <!-- Lime glow + red point on curve -->
+  <circle id="c04-glow-pt" data-anim="wash" data-anim-word="92" cx="560" cy="760" r="28" fill="var(--accent-4)" fill-opacity="0.6" stroke="none"/>
+  <circle id="c04-pin-pt" data-anim="pen-draw" data-anim-word="92" cx="560" cy="760" r="9" fill="var(--accent-2)" stroke="var(--accent-2)"/>
+
+  <!-- Teal Slope Triangle at the point -->
+  <path id="c04-slope-tri" data-anim="pen-draw" data-anim-word="96" stroke="var(--accent-3)" stroke-width="6" stroke-linecap="round" fill="rgba(31,163,135,0.15)"
+        d="M560 760 L680 760 L680 620 Z"/>
+
+  <!-- RED LASER TANGENT LINE (touches at exactly (560,760)) -->
+  <line id="c04-tangent" data-anim="pen-draw" data-anim-word="97" stroke="var(--accent-2)" stroke-width="8" stroke-linecap="round"
+        x1="300" y1="1060" x2="820" y2="460"/>
+
+  <!-- Notebook card frame -->
+  <rect id="c04-notebook" data-anim="wash" data-anim-word="96" x="140" y="1150" width="800" height="170" rx="16" fill="var(--surface)" stroke="none"/>
+  <rect id="c04-notebook-bdr" data-anim="pen-draw" data-anim-word="96" x="140" y="1150" width="800" height="170" rx="16" stroke="var(--accent-0)" stroke-width="6" fill="none"/>
+
+  <!-- Detective in corner -->
+  <g id="c04-zezo-corner" data-sketch="det_zezo" data-at="680 1340 300" data-anim="scale-pop" data-anim-word="105"></g>
+
+  <!-- Exit red string to Scene 5 -->
+  <path id="c04-red-out" data-anim="pen-draw" data-anim-at="45.0" stroke="var(--accent-2)" stroke-width="5" stroke-dasharray="12 8" fill="none"
+        d="M540 1340 L540 1920"/>
+</svg>
+
+<div class="axis-lbl ar y-pos" id="c04-y-lbl" data-anim="pen-write" data-anim-word="84">المسافة (y)</div>
+<div class="axis-lbl ar x-pos" id="c04-x-lbl" data-anim="pen-write" data-anim-word="84">الزمن (x)</div>
+<p class="sub-caption ar" id="c04-road-graph" data-anim="pen-write" data-anim-word="87">نفس طريق العربية.. بس كرسم بياني</p>
+
+<div class="slope-lbl ar" id="c04-slope-txt" data-anim="pen-write" data-anim-word="96">الميل</div>
+<div class="tangent-lbl ar" id="c04-tangent-txt" data-anim="pen-write" data-anim-word="97">المماس (يمس عند نقطة واحدة)</div>
+
+<h2 class="formula-deriv ar" id="c04-formula" data-anim="pen-write" data-anim-word="96">المشتقة <span style="color:var(--accent-2);">=</span> ميل المماس</h2>
+
+<div class="how-bubble ar" id="c04-how" data-anim="pen-write" data-anim-word="105">نحسبها إزاي؟ 🤔</div>

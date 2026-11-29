@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 640" fill="none" stroke="var(--text)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
+  <!-- an idea that grows: a light bulb with a sprout where the filament should be -->
+  <g data-part="glow">
+    <circle data-wash cx="250" cy="250" r="190" fill="var(--accent-2)" fill-opacity="0.28" stroke="none"/>
+  </g>
+  <g data-part="glass">
+    <path d="M192 432 C184 380 124 340 112 254 C100 150 170 78 250 78 C332 78 402 150 388 254 C376 340 316 380 308 432"/>
+    <path d="M150 196 C160 160 186 132 220 118" stroke="var(--muted)" stroke-width="5"/>
+  </g>
+  <g data-part="base">
+    <path d="M186 434 C226 440 274 440 314 434"/>
+    <path d="M192 436 L190 520 C210 562 290 562 310 520 L308 436 Z" fill="var(--muted)" fill-opacity="0.9" data-hatch="20 9" stroke="none"/>
+    <path d="M192 436 L190 520"/>
+    <path d="M308 436 L310 520"/>
+    <path d="M190 464 C230 474 270 474 310 464"/>
+    <path d="M190 494 C230 504 270 504 310 494"/>
+    <path d="M190 520 C210 562 290 562 310 520"/>
+    <path d="M230 556 C238 574 262 574 270 556"/>
+  </g>
+  <g data-part="sprout" stroke="var(--accent-1)">
+    <path data-wash d="M250 334 C208 322 188 282 198 248 C238 256 256 292 250 334 Z" fill="var(--accent-1)" fill-opacity="0.45" stroke="none"/>
+    <path data-wash d="M252 300 C292 290 318 250 308 214 C272 222 248 260 252 300 Z" fill="var(--accent-1)" fill-opacity="0.45" stroke="none"/>
+    <path d="M250 430 C244 384 258 336 250 270"/>
+    <path d="M250 334 C208 322 188 282 198 248 C238 256 256 292 250 334"/>
+    <path d="M252 300 C292 290 318 250 308 214 C272 222 248 260 252 300"/>
+    <path d="M206 258 C222 276 238 300 248 326" stroke-width="4"/>
+    <path d="M302 222 C286 242 268 268 254 294" stroke-width="4"/>
+  </g>
+  <g data-part="rays" stroke="var(--accent-0)">
+    <path d="M250 22 L250 48"/>
+    <path d="M128 62 L146 84"/>
+    <path d="M372 62 L354 84"/>
+    <path d="M52 166 L80 176"/>
+    <path d="M448 166 L420 176"/>
+    <path d="M40 282 L70 280"/>
+    <path d="M460 282 L430 280"/>
+  </g>
+</svg>

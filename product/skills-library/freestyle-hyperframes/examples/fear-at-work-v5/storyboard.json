@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "canvas": { "format": "16:9", "width": 1920, "height": 1080, "fps": 30 },
+  "board": {
+    "texture": "none", "ink": "clean", "wobble": 2,
+    "draw_speed": 1900, "write_speed": 1400, "tail": 1.2,
+    "safe_area": "none",
+    "pen_file": "assets/hand_stock.svg", "pen_rotate": 8, "pen_scale": 0.8
+  },
+  "cards": [
+    { "id": "c01", "start": 0.0, "end": 12.9, "enter": "none", "exit": "pan-right",
+      "intent": "01 Dollhouse cutaway of a busy company tower; ambition climbs beside it; the shadow pours in from the roof and dims it floor by floor; الخوف." },
+    { "id": "c02", "start": 12.0, "end": 19.9, "enter": "pan-right", "exit": "pan-up",
+      "intent": "02 A pop-up book on a dark table: the title rises off the page, a paper shadow gets thrown out; the authors as credits." },
+    { "id": "c03", "start": 19.0, "end": 28.65, "enter": "pan-up", "exit": "pan-right",
+      "intent": "03 Puppet show: the shadow works the team on strings on a red-curtained stage; amber steps are the way out; the tower behind goes dark." },
+    { "id": "c04", "start": 27.75, "end": 40.1, "enter": "pan-right", "exit": "pan-right",
+      "intent": "04 Iceberg: the manager's fear of change is the tip (struck out); the camera pulls back to the huge underwater fear of the employees." },
+    { "id": "c05", "start": 39.2, "end": 56.1, "enter": "pan-right", "exit": "pan-up",
+      "intent": "05 A rocket called success, chained down by the shadow and cracking; tilt down to the equation: الخوف = ممارسات سلبية + المدير." },
+    { "id": "c06", "start": 55.2, "end": 72.4, "enter": "pan-up", "exit": "pan-right",
+      "intent": "06 Three case cards dealt onto a dark table: the blindfolded manager, the locked decision table, the megaphone and the spotlight." },
+    { "id": "c07", "start": 71.5, "end": 85.2, "enter": "pan-right", "exit": "pan-right",
+      "intent": "07 A domino chain falls word by word (tension, fear, production, no development); tilt down to the broken bridge of respect and trust." },
+    { "id": "c08", "start": 84.3, "end": 94.8, "enter": "pan-right", "exit": "pan-up",
+      "intent": "08 In the dark, the manager turns and raises a torch; a giant لا تخف burns the shadow away." },
+    { "id": "c09", "start": 93.9, "end": 112.0, "enter": "pan-up", "exit": "pan-right",
+      "intent": "09 A three-panel comic strip: the closed door leaking shadow, an idea smashed, tin-can phones with the string cut." },
+    { "id": "c10", "start": 111.1, "end": 136.5, "enter": "pan-right", "exit": "pan-right",
+      "intent": "10 A square peg jammed in a round hole, the wasta elevator past the hard worker on the stairs; pan to the blindfolded manager throwing darts at decisions." },
+    { "id": "c11", "start": 135.6, "end": 158.5, "enter": "pan-right", "exit": "pan-right",
+      "intent": "11 Trust as a house of cards: a card hidden, the whole house collapses; pan to colleagues stranded on islands, defending and blaming, under a storm." },
+    { "id": "c12", "start": 157.6, "end": 170.83, "enter": "pan-right", "exit": "none",
+      "intent": "12 Outro: the journey map. A road through every board of the video as numbered snapshots, the camera pulling back; it ends at the open door, يتبع." }
+  ]
+}

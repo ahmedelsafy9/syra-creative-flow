@@ -3,7 +3,7 @@
 
 import type { Server } from "node:http";
 import { startHttp } from "./api/http.ts";
-import { App, type AppUpdates } from "./app.ts";
+import { App, type AppOptions, type AppUpdates } from "./app.ts";
 import { defaultPaths, type Paths } from "./config/paths.ts";
 
 export interface RunningFlow {
@@ -14,9 +14,9 @@ export interface RunningFlow {
   stop(): Promise<void>;
 }
 
-export async function startFlowServer(o: { paths?: Paths; port?: number; log?: (line: string) => void; pickFolders?: () => Promise<string[]>; updates?: AppUpdates } = {}): Promise<RunningFlow> {
+export async function startFlowServer(o: { paths?: Paths; port?: number; log?: (line: string) => void; pickFolders?: () => Promise<string[]>; updates?: AppUpdates; setup?: AppOptions["setup"] } = {}): Promise<RunningFlow> {
   const log = o.log ?? ((l: string) => console.log(l));
-  const app = new App({ paths: o.paths ?? defaultPaths(), pickFolders: o.pickFolders, updates: o.updates });
+  const app = new App({ paths: o.paths ?? defaultPaths(), pickFolders: o.pickFolders, updates: o.updates, setup: o.setup });
   await app.init();
   const port = o.port ?? Number(process.env.SYRA_FLOW_PORT ?? app.settings.get().port);
   const server = await startHttp(app, port);
@@ -26,6 +26,8 @@ export async function startFlowServer(o: { paths?: Paths; port?: number; log?: (
   app.serverPort = port;
   await app.engine.start();
   app.workers.start();
+  // The installed app sets up the user's Claude (skills, MCP servers) in the background.
+  void app.runSetup(port).catch((e) => log(`Setup didn't finish: ${(e as Error).message}`));
 
   // Studio may take a while to answer; don't hold the start up for it.
   void app.studio.connect().then((studio) => {

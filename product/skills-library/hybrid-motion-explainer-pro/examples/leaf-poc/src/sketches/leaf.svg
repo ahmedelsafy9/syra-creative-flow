@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400" fill="none" stroke="var(--text)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+  <!-- A leaf: outline from the stalk, then the midrib and veins. "colour" is laid in later by scribbling. -->
+  <g data-part="outline">
+    <path data-wash fill="var(--accent-4)" stroke="none" d="M60 210 C160 80 380 40 560 190 C380 330 170 330 60 210 Z"/>
+    <path d="M12 232 C38 224 52 216 60 210"/>
+    <path d="M60 210 C160 80 380 40 560 190"/>
+    <path d="M60 210 C170 330 380 330 560 190"/>
+  </g>
+  <g data-part="veins" stroke-width="3.5">
+    <path d="M60 210 C220 192 400 186 556 190" stroke-width="4.5"/>
+    <path d="M150 204 C175 170 195 150 215 128"/>
+    <path d="M150 206 C178 240 200 262 222 282"/>
+    <path d="M250 200 C280 160 300 135 322 110"/>
+    <path d="M250 202 C282 245 305 268 330 292"/>
+    <path d="M350 196 C380 160 400 140 420 122"/>
+    <path d="M350 198 C382 235 402 255 425 274"/>
+    <path d="M440 193 C462 170 478 158 492 148"/>
+    <path d="M440 195 C462 215 478 228 494 236"/>
+  </g>
+  <path data-part="colour" data-scribble="32 40 40" fill="var(--accent-0)" fill-opacity="0.5" stroke="none" d="M70 210 C165 92 380 54 548 190 C380 318 172 318 70 210 Z"/>
+</svg>

@@ -15,8 +15,13 @@ export interface Paths {
   skillsDir: string;
   /** Skills the person added from the app: %APPDATA%\SYRA Creative Flow\skills. */
   userSkillsDir: string;
-  /** The person's own Claude skills (~/.claude/skills), offered for adding. Never written to. */
+  /**
+   * The person's own Claude skills (~/.claude/skills). The installed app adds the skills it ships that are missing
+   * there (skillsLibraryDir); the person's own skills are never written to.
+   */
   claudeSkillsDir: string;
+  /** The skills the app ships to every user (product/skills-library); only the installed app sets it. */
+  skillsLibraryDir?: string;
   /** The built web UI, served by the server in production mode. */
   webDist: string;
   /** SYRA Studio's MCP token, written by its installer. Read at runtime, never copied. */
@@ -58,6 +63,7 @@ export function defaultPaths(): Paths {
     skillsDir: process.env.SYRA_FLOW_SKILLS ?? resolve(here, "../../../skills"),
     userSkillsDir: process.env.SYRA_FLOW_USER_SKILLS ?? join(dataDir, "skills"),
     claudeSkillsDir: process.env.SYRA_FLOW_CLAUDE_SKILLS ?? join(homedir(), ".claude", "skills"),
+    ...(process.env.SYRA_FLOW_SKILLS_LIBRARY ? { skillsLibraryDir: process.env.SYRA_FLOW_SKILLS_LIBRARY } : {}),
     webDist: process.env.SYRA_FLOW_WEB ?? resolve(here, "../../../web/dist"),
     studioTokenFile: process.env.SYRA_STUDIO_TOKEN_FILE ?? join(appData, "SYRA Studio", "mcp-token"),
     studioExe: process.env.SYRA_STUDIO_EXE ?? join(localAppData, "Programs", "SYRA Studio", "SYRA Studio.exe"),

@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: invents-style-no-brief
+expected_outcome: |
+  A scene plan where each scene has its own distinct visual idea, a style invented for this script (not a stock preset), a text plan (chapter titles and key phrases), a recap outro, and a look-test sheet of the opening scene built in that style with the pen hand.
