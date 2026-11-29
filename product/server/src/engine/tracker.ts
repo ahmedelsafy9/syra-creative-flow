@@ -184,6 +184,7 @@ export class Tracker {
     if (p.status === "cancelled") return { state: "stopped", productionId: id, message: "The person stopped this production. Stop working on it." };
     if (p.status === "completed") return { state: "done", productionId: id, message: "This production is finished." };
     if (p.status === "paused") return { state: "paused", productionId: id, message: `The person paused this production${p.pauseReason ? ` (${p.pauseReason})` : ""}. Stop, tell them, and call flow_wait to continue when they resume.` };
+    if (this.rendering.has(id)) return { state: "waiting_for_person", productionId: id, message: "SYRA Creative Flow is rendering the final video in SYRA Studio itself. Don't render; flow_wait until it finishes.", openQuestions: [] };
     const open = p.approvals.filter((a) => a.status === "open");
     const tasks = p.plan?.tasks ?? [];
     const blocked = tasks.find((t) => t.status === "failed" || t.status === "needs_review");
@@ -232,6 +233,8 @@ export class Tracker {
   async submit(id: string, taskId: string, output: unknown): Promise<NextResult> {
     const p = this.p(id);
     const t = this.task(p, taskId);
+    // The person said render and the app finished the preview step itself: nothing to hand in.
+    if (t.kind === "preview_gate" && t.status === "completed") return this.next(id);
     if (t.status !== "running" && t.status !== "waiting_for_approval") throw new FlowError(`"${t.title}" isn't in progress (it is ${t.status}). flow_next gives the current task.`);
     const parsed = OUTPUTS[t.kind].safeParse(output);
     if (!parsed.success) {
@@ -494,6 +497,61 @@ export class Tracker {
     if (a.status !== "open") return;
     if (!a.options.some((o) => o.id === choice)) throw new FlowError(`"${choice}" isn't one of the options: ${a.options.map((o) => o.id).join(", ")}.`);
     await this.emit(id, { type: "approval.resolved", data: { approvalId, choice, note } });
+    // "Looks good, render it": the app renders in SYRA Studio itself, so it never waits on a Claude chat (owner,
+    // 2026-11-29: the render "did nothing" when no Claude chat was running the production).
+    if (a.kind === "preview" && choice === "render") void this.renderInStudio(id, a.taskId);
+  }
+
+  /** Productions the app is rendering itself (Claude is told to wait meanwhile). */
+  private readonly rendering = new Set<string>();
+
+  /**
+   * Renders the final video in SYRA Studio and finishes the production: the preview step is done (the person said
+   * render), the render step runs here, and the MP4 comes back as the production's final video. A failure stops the
+   * render step with the reason; Try again starts it again.
+   */
+  async renderInStudio(id: string, gateTaskId?: string): Promise<void> {
+    if (this.rendering.has(id)) return;
+    this.rendering.add(id);
+    let renderTask: Task | undefined;
+    try {
+      let p = this.p(id);
+      const gate = p.plan?.tasks.find((t) => t.id === gateTaskId || (!gateTaskId && t.kind === "preview_gate"));
+      if (gate && gate.status !== "completed") await this.emit(id, { type: "task.completed", taskId: gate.id, data: { summary: "You approved the preview" } });
+      p = this.p(id);
+      renderTask = p.plan?.tasks.find((t) => t.kind === "render" && t.status !== "completed");
+      const pid = p.studio.projectId;
+      const dir = p.studio.projectDir;
+      if (!pid || !dir) throw new FlowError("This production has no SYRA Studio project to render.");
+      if (renderTask && renderTask.status !== "running") await this.emit(id, { type: "task.started", taskId: renderTask.id, data: { attempt: renderTask.attempts.length + 1 } });
+      await this.emit(id, { type: "director.activity", data: { text: "Rendering the final video in SYRA Studio." } });
+      await this.emit(id, { type: "render.started", data: {} });
+      const s = new StudioSession(this.d.studio, pid);
+      const r = await s.call("render", { preset: "high" }, 120_000);
+      if (r.json?.status === "refused_lint_errors") throw new FlowError(`SYRA Studio's check refused the render: ${(r.json.errors ?? []).map((e: any) => e.message).slice(0, 3).join(" | ") || "lint errors"}. Fix them in SYRA Studio (or ask Claude to), then press Try again.`);
+      if (!r.json?.job) throw new FlowError(`SYRA Studio didn't start the render: ${r.text.slice(0, 200)}`);
+      let last = 0;
+      const done = await s.followJob(String(r.json.job), (u) => {
+        // A few progress steps, not one per poll.
+        if (u.fraction - last < 0.05 && u.fraction < 1) return;
+        last = u.fraction;
+        void this.emit(id, { type: "render.progress", data: { fraction: u.fraction, label: u.label || "Rendering", ...(u.timeLeftSec != null ? { timeLeftSec: u.timeLeftSec } : {}) } });
+      });
+      if (done.status !== "complete" || !done.file?.path) throw new FlowError(`The render ${done.status === "cancelled" ? "was stopped" : "failed"}${done.error ? `: ${done.error}` : ""}.`);
+      const full = isAbsolute(done.file.path) ? done.file.path : join(dir, done.file.path);
+      const video = await this.addAsset(id, { path: full, kind: "video", title: "Final video", source: "SYRA Studio", ...(renderTask ? { taskId: renderTask.id } : {}) });
+      await this.emit(id, { type: "render.completed", ...(renderTask ? { taskId: renderTask.id } : {}), data: { videoAssetId: video.id } });
+      if (renderTask) await this.emit(id, { type: "task.completed", taskId: renderTask.id, data: { summary: "Final video rendered", assetIds: [video.id] } });
+      await this.emit(id, { type: "production.completed", data: { videoAssetId: video.id, durationSec: video.durationSec ?? this.p(id).analysis?.estimatedDurationSec ?? 0, studioRenderPath: full } });
+      await this.emit(id, { type: "director.activity", data: { text: "Your video is ready." } });
+    } catch (e) {
+      const message = (e as Error).message || String(e);
+      await this.emit(id, { type: "render.failed", data: { error: { message, retryable: true, hint: "Press Try again: the render starts again in SYRA Studio." } } }).catch(() => {});
+      if (renderTask) await this.emit(id, { type: "task.failed", taskId: renderTask.id, data: { error: { message, retryable: true, hint: "Press Try again: the render starts again in SYRA Studio." } } }).catch(() => {});
+      await this.emit(id, { type: "production.updated", data: { status: "waiting_for_user" } }).catch(() => {});
+    } finally {
+      this.rendering.delete(id);
+    }
   }
 
   /**
@@ -555,6 +613,11 @@ export class Tracker {
       case "retry_task": {
         const t = this.task(p, c.taskId);
         if (t.status !== "failed" && t.status !== "needs_review") return;
+        if (t.kind === "render" && p.approvals.some((a) => a.kind === "preview" && a.status === "resolved" && a.resolution?.choice === "render")) {
+          await this.emit(id, { type: "production.updated", data: { status: "running" } });
+          void this.renderInStudio(id);
+          return;
+        }
         await this.emit(id, { type: "task.queued", taskId: t.id, data: {} });
         if (!this.p(id).plan!.tasks.some((x) => x.status === "failed" || x.status === "needs_review") && this.p(id).status === "waiting_for_user" && !this.p(id).approvals.some((a) => a.status === "open")) {
           await this.emit(id, { type: "production.updated", data: { status: "running" } });

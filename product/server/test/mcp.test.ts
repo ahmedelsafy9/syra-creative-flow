@@ -27,7 +27,15 @@ class FakeStudio extends StudioClient {
     this.info = { version: "test", contractVersion: "0", tools: [] };
     return this.state;
   }
+  /** Renders started, and how many to fail first (the app's own render and its Try again). */
+  renders = 0;
+  failRenders = 0;
   override async call(name: string): Promise<StudioResult> {
+    if (name === "render") return (this.renders++, { json: { status: "started", job: `r${this.renders}`, output: "renders/final.mp4" }, text: "", images: [] });
+    if (name === "job_status") {
+      const failed = this.failRenders > 0 && this.renders <= this.failRenders;
+      return { json: failed ? { status: "failed", error: "out of memory" } : { status: "complete", fraction: 1, file: { path: "renders/final.mp4" } }, text: "", images: [] };
+    }
     if (name === "get_style") return { json: { name: "Calm Serif", samplePath: join(this.styleDir, "sample.mp4") }, text: "", images: [] };
     if (name === "render_frame") return { json: { time: 1 }, text: "", images: [{ data: PIXEL, mimeType: "image/png" }] };
     if (name === "list_styles") return { json: { styles: [{ id: "calm-serif", name: "Calm Serif" }] }, text: "", images: [] };
@@ -36,6 +44,7 @@ class FakeStudio extends StudioClient {
 }
 
 let app: App;
+let studio: FakeStudio;
 let server: Server;
 let client: Client;
 let dir: string;
@@ -60,7 +69,7 @@ beforeAll(async () => {
   await mkdir(styleDir, { recursive: true });
   await writeFile(join(styleDir, "thumbnail.jpg"), Buffer.from(PIXEL, "base64"));
   await writeFile(join(dataDir, "settings.json"), JSON.stringify({ productionsFolder: join(dir, "productions"), port: 0 }));
-  app = new App({ paths: { dataDir, skillsDir, userSkillsDir: join(dir, "added-skills"), claudeSkillsDir: join(dir, "claude-skills"), webDist: join(dir, "web"), studioTokenFile: join(dir, "t"), studioExe: join(dir, "x.exe") }, studio: new FakeStudio(styleDir) });
+  app = new App({ paths: { dataDir, skillsDir, userSkillsDir: join(dir, "added-skills"), claudeSkillsDir: join(dir, "claude-skills"), webDist: join(dir, "web"), studioTokenFile: join(dir, "t"), studioExe: join(dir, "x.exe") }, studio: (studio = new FakeStudio(styleDir)) });
   await app.init();
   server = await startHttp(app, 0);
   base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
@@ -196,19 +205,33 @@ describe("SYRA Creative Flow over MCP", () => {
     next = await call("flow_submit", { productionId: id, taskId: "t-review", output: { passed: true, findings: [{ severity: "warning", message: "Headline too close to the edge", where: "Scene 2", fixed: true }] } });
     expect(next.task.kind).toBe("preview_gate");
     const preview = await call("flow_ask", { productionId: id, kind: "preview", question: "Have a look in SYRA Studio before the final render", why: "Changes now cost nothing.", options: [{ id: "render", label: "Looks good, render it", recommended: true }, { id: "change", label: "Change something" }] });
-    await app.tracker.command(id, { type: "render" }); // "Looks good, render it" in the app
+    // "Looks good, render it" in the app: the app renders in SYRA Studio itself, no Claude needed. Studio's first
+    // render fails; the production waits with the reason, and Try again renders again.
+    await mkdir(join(projectDir, "renders"), { recursive: true });
+    await writeFile(join(projectDir, "renders", "final.mp4"), Buffer.alloc(2048));
+    studio.failRenders = 1;
+    await app.tracker.command(id, { type: "render" });
     expect((await call("flow_wait", { productionId: id, approvalId: preview.approvalId, seconds: 5 })).answer.choice).toBe("render");
+    const until = async (ok: () => boolean) => {
+      for (let i = 0; i < 200 && !ok(); i++) await new Promise((r) => setTimeout(r, 50));
+      expect(ok()).toBe(true);
+    };
+    await until(() => app.store.get(id)!.plan!.tasks.find((t) => t.id === "t-render")!.status === "failed");
+    expect(app.store.get(id)!.status).toBe("waiting_for_user");
+    expect(app.store.get(id)!.plan!.tasks.find((t) => t.id === "t-preview")!.status).toBe("completed");
+    // Claude handing in the preview step late isn't an error: it is told what's going on.
     next = await call("flow_submit", { productionId: id, taskId: "t-preview", output: { approved: true } });
-    expect(next.task.kind).toBe("render");
-
-    const mp4 = join(projectDir, "final.mp4");
-    await writeFile(mp4, Buffer.alloc(2048));
-    const video = await call("flow_add_asset", { productionId: id, kind: "video", title: "Final video", path: mp4 });
-    next = await call("flow_submit", { productionId: id, taskId: "t-render", output: { videoAssetId: video.assetId, durationSec: 9, studioRenderPath: mp4 } });
+    expect(next.state).toBe("waiting_for_person");
+    await app.tracker.command(id, { type: "retry_task", taskId: "t-render" });
+    await until(() => app.store.get(id)!.status === "completed");
+    expect(studio.renders).toBe(2);
+    next = await call("flow_next", { productionId: id });
     expect(next.state).toBe("done");
     const p = app.store.get(id)!;
-    expect(p.status).toBe("completed");
-    expect(p.output?.videoAssetId).toBe(video.assetId);
+    const video = p.assets.find((a) => a.kind === "video" && a.title === "Final video")!;
+    expect(video.source).toBe("SYRA Studio");
+    expect(p.output?.videoAssetId).toBe(video.id);
+    expect(p.output?.studioRenderPath).toBe(join(projectDir, "renders", "final.mp4"));
     expect(p.quality?.findings[0]?.fixed).toBe(true);
     expect(p.activity.map((a) => a.text)).toContain("Reading the script line by line");
   });
