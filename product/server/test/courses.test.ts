@@ -64,7 +64,9 @@ describe("reading course folders", () => {
     expect(ps.overview?.file).toMatch(/Course overview\.txt$/);
     expect(ps.language).toBe("en");
     expect(ps.warnings.join(" ")).toMatch(/handout\.pdf: PDF isn't read yet/);
-    expect(ps.warnings.join(" ")).toMatch(/1 other file/);
+    // An audio file that is no lesson's voice-over is said plainly, not used.
+    expect(ps.warnings.join(" ")).toMatch(/1 audio file not used: no lesson matches its name \(music\.mp3\)/);
+    expect(ps.lessons.some((l) => l.voiceFile)).toBe(false);
     expect(ps.errors).toEqual([]);
   });
 

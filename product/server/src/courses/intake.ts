@@ -139,7 +139,9 @@ export async function scanCourse(folder: string): Promise<CourseScan> {
   if (voiceNames.length && lessons.length) {
     const v = pairVoices(folder, voiceNames, lessons);
     for (const l of lessons) if (v.pairs[l.file]) l.voiceFile = v.pairs[l.file];
-    warnings.push(`${Object.keys(v.pairs).length} of ${lessons.length} lessons have a voice-over in this folder${v.unmatched.length ? `; ${v.unmatched.length} voice-over${v.unmatched.length === 1 ? "" : "s"} matched no lesson (${v.unmatched.slice(0, 3).join(", ")})` : ""}.`);
+    const found = Object.keys(v.pairs).length;
+    if (found) warnings.push(`${found} of ${lessons.length} lessons have a voice-over in this folder${v.unmatched.length ? `; ${v.unmatched.length} audio file${v.unmatched.length === 1 ? "" : "s"} matched no lesson (${v.unmatched.slice(0, 3).join(", ")})` : ""}.`);
+    else warnings.push(`${v.unmatched.length} audio file${v.unmatched.length === 1 ? "" : "s"} not used: no lesson matches ${v.unmatched.length === 1 ? "its" : "their"} name (${v.unmatched.slice(0, 3).join(", ")}).`);
   }
 
   return { folder, title: cleanTitle(basename(folder)) || "Course", language: courseLanguage(lessons), lessons, overview, errors, warnings };
