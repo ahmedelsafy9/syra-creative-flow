@@ -8,6 +8,7 @@ import { extname, isAbsolute, join } from "node:path";
 import type { Approval, ApprovalOption, Asset, AssetKind, Command, NewEvent, NewProductionRequest, Production, Task, TaskKind } from "@syra-flow/shared";
 import type { Paths } from "../config/paths.ts";
 import type { Settings } from "../config/settings.ts";
+import { safeFileName } from "../courses/assemble.ts";
 import { brief, OWN_RECORDING, taskCard } from "../director/cards.ts";
 import { OUTPUTS, outputShape } from "../director/outputs.ts";
 import type { SkillCatalog } from "../skills/catalog.ts";
@@ -129,7 +130,7 @@ export class Tracker {
       updatedAt: now.toISOString(),
       status: "draft",
       seq: 0,
-      input: { script: req.script, language: "auto", aspect: req.aspect, style: req.style, voice: req.voice, instructions: req.instructions, directionPrompt: req.directionPrompt || undefined, referenceAssetIds: [], approvals: req.approvals, skills: this.d.skills.resolveChoice(req.skills) },
+      input: { script: req.script, language: "auto", aspect: req.aspect, style: req.style, voice: req.voice, instructions: req.instructions, directionPrompt: req.directionPrompt || undefined, referenceAssetIds: [], approvals: req.approvals, skills: this.d.skills.resolveChoice(req.skills), ...(req.saveFolder ? { saveFolder: req.saveFolder } : {}) },
       directorState: "idle",
       activity: [],
       plan: initialPlan(),
@@ -413,7 +414,26 @@ export class Tracker {
       ...(a.source ? { source: a.source } : {}),
     };
     await this.emit(id, { type: "asset.created", taskId: a.taskId, data: { asset } });
+    await this.saveCopy(id, asset, join(dir, asset.file!));
     return { ...asset, path: join(dir, asset.file!) };
+  }
+
+  /**
+   * The narration and the final video, copied by themselves into the folder the person chose (input.saveFolder), under
+   * the production's title. A newer narration (recorded again) replaces the older one.
+   */
+  private async saveCopy(id: string, asset: Asset, file: string): Promise<void> {
+    const p = this.p(id);
+    const folder = p.input.saveFolder;
+    const name = asset.kind === "voice" && asset.title === "Narration" ? "Narration" : asset.kind === "video" && asset.title === "Final video" ? "Video" : null;
+    if (!folder || !name) return;
+    const dest = join(folder, safeFileName(p.title) || p.id);
+    try {
+      await mkdir(dest, { recursive: true });
+      await copyFile(file, join(dest, `${name}${extname(file)}`));
+    } catch (e) {
+      throw new FlowError(`Saved in the production, but not in ${dest}: ${(e as NodeJS.ErrnoException).code ?? (e as Error).message}. Check that folder.`);
+    }
   }
 
   /** A frame of the production's Studio project, rendered by Studio itself, shown in the app (and returned to Claude). */

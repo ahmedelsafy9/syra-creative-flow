@@ -260,6 +260,8 @@ export interface ProductionInput {
   approvals: ApprovalMode;
   /** The skills chosen for this production (ids). Absent in productions made before skills could be chosen. */
   skills?: string[];
+  /** A folder the person chose: the narration and the final video are saved there by themselves. */
+  saveFolder?: string;
 }
 
 export interface Production {
@@ -312,6 +314,8 @@ export interface NewProductionRequest {
   referenceAssetIds: string[];
   /** The person's own voice-over, uploaded with the production (POST /api/uploads); it becomes the narration. */
   voiceUploadId?: string;
+  /** Where the narration and the final video are saved by themselves (a folder on this PC). */
+  saveFolder?: string;
   approvals: ApprovalMode;
   /** Skill ids for this production; absent means the ones that are on in Settings. */
   skills?: string[];

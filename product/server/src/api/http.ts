@@ -38,6 +38,7 @@ const NewProduction = z.object({
   directionPrompt: z.string().trim().max(4000).optional(),
   referenceAssetIds: z.array(z.string().max(120)).max(8).default([]),
   voiceUploadId: z.string().max(120).optional(),
+  saveFolder: z.string().trim().max(1000).optional(),
   approvals: z.enum(["guided", "autopilot"]).default("guided"),
   skills: z.array(z.string().max(64)).max(60).optional(),
 });

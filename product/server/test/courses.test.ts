@@ -235,6 +235,10 @@ describe("batches over the API", () => {
     expect(foreign.body.error).toMatch(/isn't a lesson script/);
     const badColour = await post("/api/batches", { courses: [{ folder: ps.folder, title: "X", lessonFiles: [ps.lessons[0].file] }], picks: { lookId: "a", voice: "fish", theme: { primary: "pink", secondary: "#5CC8C2" } } });
     expect(badColour.body.error).toMatch(/colour code/);
+    // A save folder that can't be made (a file is in the way) is refused before anything starts.
+    await writeFile(join(root, "not-a-folder"), "x");
+    const badFolder = await post("/api/batches", { courses: [{ folder: ps.folder, title: "X", lessonFiles: [ps.lessons[0].file] }], picks: { lookId: "a", voice: "fish", theme: { primary: "#F0468E", secondary: "#5CC8C2" }, saveFolder: join(root, "not-a-folder", "out") } });
+    expect(badFolder.body.error).toMatch(/can't be saved to/);
     expect(app.courses.all().length).toBe(before);
   });
 });

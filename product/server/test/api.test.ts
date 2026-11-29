@@ -182,4 +182,23 @@ describe("application API", () => {
     expect(voice).not.toMatch(/drop the voice-over file into the production's inbox/);
     expect(taskCard(ctx("creative_direction"), [])).toMatch(/no voice to choose or audition/);
   });
+
+  it("saves the narration and the final video by themselves into the folder the person chose", async () => {
+    const save = await mkdtemp(join(tmpdir(), "flow-save-"));
+    const r = await fetch(`${base}/api/productions`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ script: "Saved where I want it.", saveFolder: save }) });
+    const id = ((await r.json()) as { id: string }).id;
+    const src = join(save, "src.wav");
+    await writeFile(src, "RIFF-narration");
+    await app.tracker.addAsset(id, { path: src, kind: "voice", title: "Narration" });
+    await writeFile(join(save, "src.mp4"), "mp4-final");
+    await app.tracker.addAsset(id, { path: join(save, "src.mp4"), kind: "video", title: "Final video" });
+    await app.tracker.addAsset(id, { path: src, kind: "voice", title: "Jordan: sample" }); // a sample isn't saved
+    // The folder is named after the production, cleaned for Windows (no trailing dot).
+    const { safeFileName } = await import("../src/courses/assemble.ts");
+    const title = safeFileName(app.store.get(id)!.title);
+    expect(title).toBe("Saved where I want it");
+    const { readdir, readFile } = await import("node:fs/promises");
+    expect((await readdir(join(save, title))).sort()).toEqual(["Narration.wav", "Video.mp4"]);
+    expect(await readFile(join(save, title, "Video.mp4"), "utf8")).toBe("mp4-final");
+  });
 });

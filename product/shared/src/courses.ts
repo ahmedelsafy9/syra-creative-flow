@@ -32,6 +32,11 @@ export interface CoursePicks {
    * graphics). On unless set to false.
    */
   listenFirst?: boolean;
+  /**
+   * A folder the team chose: every lesson's narration (Voices\L01 <title>.wav) and finished video are saved there by
+   * themselves, in a subfolder named after the course, as soon as they are made. Nobody clicks Save.
+   */
+  saveFolder?: string;
 }
 
 /** A format's frame size and SYRA Studio's name for it. */

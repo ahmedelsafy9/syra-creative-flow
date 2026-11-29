@@ -169,6 +169,7 @@ export function CoursesScreen() {
       await bulk.removeTheme(name);
       await refresh();
     },
+    onPickFolder: opts?.canPickFolders ? async () => (await bulk.pickFolders())[0] : undefined,
   };
 
   return (

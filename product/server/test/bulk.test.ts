@@ -147,7 +147,7 @@ beforeAll(async () => {
   client = new Client({ name: "test-worker", version: "1" });
   await client.connect(new StreamableHTTPClientTransport(new URL(`http://127.0.0.1:${(server.address() as AddressInfo).port}/mcp`), { requestInit: { headers: { Authorization: `Bearer ${token}` } } }));
   const [scan] = await app.scanCourses({ folders: [folder] });
-  await app.createBatch({ courses: [{ folder, title: "Speaking", lessonFiles: scan!.lessons.map((l) => l.file) }], picks: { lookId: "calm-serif", lookName: "Calm Serif", voice: "fish", aspect: "16:9", theme: { primary: "#F0468E", secondary: "#5CC8C2" } } });
+  await app.createBatch({ courses: [{ folder, title: "Speaking", lessonFiles: scan!.lessons.map((l) => l.file) }], picks: { lookId: "calm-serif", lookName: "Calm Serif", voice: "fish", aspect: "16:9", theme: { primary: "#F0468E", secondary: "#5CC8C2" }, saveFolder: join(dir, "Team share") } });
   await app.engine.start();
 });
 
@@ -265,6 +265,8 @@ describe("a whole course, the way a worker makes it", () => {
     expect(course.status).toBe("done");
     expect(course.lessons.map((l) => l.state)).toEqual(["done", "done"]);
     for (const l of course.lessons) expect(existsSync(l.videoFile!)).toBe(true);
+    // Every narration and video was also saved by itself into the folder the team chose, under the course's name.
+    for (const f of ["Voices/L01 Stand still.wav", "Voices/L02 Breathe.wav", "L01 Stand still.mp4", "L02 Breathe.mp4"]) expect(existsSync(join(dir, "Team share", "Speaking", f)), f).toBe(true);
     expect(course.lessons[0]!.videoFile).toMatch(/output[\\/]L01 Stand still\.mp4$/);
     expect(course.tasks!.every((t) => t.status === "done")).toBe(true);
     // The order a worker gets: the plan and frame first, voices before scenes, lesson 1 before lesson 2.

@@ -3,7 +3,7 @@
 // once per course.
 
 import { useEffect, useState } from "react";
-import { Check, ChevronDown, Headphones, Wand2, X } from "lucide-react";
+import { Check, ChevronDown, FolderDown, FolderOpen, Headphones, Wand2, X } from "lucide-react";
 import { normalizeHex, themeHints, type CoursePicks, type SavedTheme } from "@syra-flow/shared";
 import type { LookOption, SkillOption, VoiceOption } from "../data/source.ts";
 import { Dialog } from "./bits.tsx";
@@ -29,6 +29,7 @@ export function PicksEditor({
   themes,
   onSaveTheme,
   onRemoveTheme,
+  onPickFolder,
 }: {
   value: PicksDraft;
   onChange: (next: PicksDraft) => void;
@@ -39,6 +40,8 @@ export function PicksEditor({
   themes: SavedTheme[];
   onSaveTheme: (t: SavedTheme) => Promise<void>;
   onRemoveTheme: (name: string) => Promise<void>;
+  /** The desktop app's folder picker (absent in a browser: the path is pasted). */
+  onPickFolder?: () => Promise<string | undefined>;
 }) {
   const [picking, setPicking] = useState(false);
   const [open, setOpen] = useState<"voice" | "skills" | null>(null);
@@ -208,6 +211,8 @@ export function PicksEditor({
         />
       </div>
 
+      <SaveFolderField value={value.saveFolder} onChange={(f) => set({ saveFolder: f })} onPick={onPickFolder} what="voices and videos" />
+
       <label className="listen-first">
         <input type="checkbox" checked={value.listenFirst !== false} onChange={(e) => set({ listenFirst: e.target.checked })} />
         <span>
@@ -227,6 +232,25 @@ export function PicksEditor({
           }}
         />
       )}
+    </div>
+  );
+}
+
+export function SaveFolderField({ value, onChange, onPick, what }: { value?: string; onChange: (v: string | undefined) => void; onPick?: () => Promise<string | undefined>; what: string }) {
+  return (
+    <div className="save-folder">
+      <label>
+        <FolderDown aria-hidden /> Save {what} to <span className="opt-tag">optional</span>
+      </label>
+      <span className="sf-row">
+        <input dir="ltr" value={value ?? ""} placeholder="A folder on this PC, e.g. D:\Courses\Output" onChange={(e) => onChange(e.target.value.trim() ? e.target.value : undefined)} spellCheck={false} aria-label={`Folder to save ${what} to`} />
+        {onPick && (
+          <button type="button" className="btn small" onClick={() => void onPick().then((f) => f && onChange(f))}>
+            <FolderOpen /> Choose folder
+          </button>
+        )}
+      </span>
+      <span className="hint">Saved there by themselves as soon as each one is made: nobody needs to click Save, even overnight.</span>
     </div>
   );
 }

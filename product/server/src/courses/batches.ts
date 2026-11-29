@@ -2,9 +2,11 @@
 // on the server (paths from the app are never trusted as they are), the confirmed lesson order is applied, the picks
 // are checked (the theme's colour codes), and each course gets its folder under C:\SYRA\Courses.
 
-import { basename } from "node:path";
+import { mkdir } from "node:fs/promises";
+import { basename, join } from "node:path";
 import { z } from "zod";
 import { normalizeHex, type Batch, type Course, type CourseLesson, type CoursePicks, type NewBatchRequest } from "@syra-flow/shared";
+import { safeFileName } from "./assemble.ts";
 import { readScript, scanCourse } from "./intake.ts";
 import type { CourseStore } from "./store.ts";
 
@@ -22,6 +24,7 @@ export const PicksSchema = z.object({
   directionPrompt: z.string().trim().max(4000).optional(),
   skills: z.array(z.string().max(64)).max(60).optional(),
   listenFirst: z.boolean().optional(),
+  saveFolder: z.string().trim().max(1000).optional(),
 });
 
 export const NewBatchSchema = z.object({
@@ -57,6 +60,15 @@ export async function createBatch(deps: BatchDeps, body: unknown): Promise<Batch
   for (const c of req.courses) {
     const picks = c.picks ?? req.picks;
     if (!picks) throw new BatchError(`Choose the look, voice and theme for "${c.title}".`);
+    // The folder voices and videos are saved to: made now, so a folder that can't be written to is said at the start,
+    // not found out overnight.
+    if (picks.saveFolder) {
+      try {
+        await mkdir(join(picks.saveFolder, safeFileName(c.title)), { recursive: true });
+      } catch (e) {
+        throw new BatchError(`${c.title}: voices and videos can't be saved to ${picks.saveFolder} (${(e as NodeJS.ErrnoException).code ?? (e as Error).message}).`);
+      }
+    }
     const scan = await scanCourse(c.folder);
     if (scan.errors.length) throw new BatchError(`${c.title}: ${scan.errors[0]}`);
     const byFile = new Map(scan.lessons.map((l) => [l.file.toLowerCase(), l]));

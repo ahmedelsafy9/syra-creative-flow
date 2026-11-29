@@ -4,6 +4,8 @@ import type { ApprovalMode, Aspect } from "@syra-flow/shared";
 import { formatDuration } from "@syra-flow/shared";
 import { StatusPill, useToast } from "../components/bits.tsx";
 import { LookPicker } from "../components/LookPicker.tsx";
+import { SaveFolderField } from "../components/PicksEditor.tsx";
+import { bulk } from "../data/bulk.ts";
 import { go, timeAgo, useMeta, useProductions, useSource } from "../data/hooks.ts";
 
 /** Calm Egyptian Arabic narration with pauses runs at roughly 1.6 words a second. */
@@ -31,6 +33,9 @@ export function StartScreen() {
   const [direction, setDirection] = useState("");
   const [refs, setRefs] = useState<Ref[]>([]);
   const [recording, setRecording] = useState<Recording | null>(null);
+  const [saveFolder, setSaveFolder] = useState<string | undefined>();
+  /** The desktop app has a native folder picker; in a browser the path is pasted. */
+  const [canPick, setCanPick] = useState(false);
   const [open, setOpen] = useState<"voice" | "approvals" | "skills" | null>(null);
   const [pickingLook, setPickingLook] = useState(false);
   /** The skills ticked for this video; null until the person changes them (then the "every video" ones count). */
@@ -41,6 +46,10 @@ export function StartScreen() {
   const scriptFile = useRef<HTMLInputElement>(null);
   const refFile = useRef<HTMLInputElement>(null);
   const voiceFile = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (source.kind === "live") void bulk.options().then((o) => setCanPick(o.canPickFolders)).catch(() => {});
+  }, [source.kind]);
 
   useEffect(() => {
     if (!open) return;
@@ -121,6 +130,7 @@ export function StartScreen() {
         directionPrompt: direction.trim() || undefined,
         referenceAssetIds,
         ...(voiceUploadId ? { voiceUploadId } : {}),
+        ...(saveFolder?.trim() ? { saveFolder: saveFolder.trim() } : {}),
         approvals,
         ...(options.skills.length ? { skills: [...builtIns, ...chosen] } : {}),
       });
@@ -361,6 +371,8 @@ export function StartScreen() {
           )}
         </div>
       )}
+
+      {source.kind === "live" && <SaveFolderField value={saveFolder} onChange={setSaveFolder} onPick={canPick ? async () => (await bulk.pickFolders())[0] : undefined} what="the narration and the video" />}
 
       <div className="extras">
         <div className="refs">

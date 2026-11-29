@@ -769,6 +769,18 @@ export class CourseEngine {
     }
   }
 
+  /** A copy in the folder the team chose (picks.saveFolder), under the course's name. Nothing to do without one. */
+  private async saveCopy(c: Course, file: string, sub: string, name: string): Promise<void> {
+    if (!c.picks.saveFolder) return;
+    const dest = join(c.picks.saveFolder, safeFileName(c.title), sub);
+    try {
+      await mkdir(dest, { recursive: true });
+      await copyFile(file, join(dest, name));
+    } catch (e) {
+      throw new WorkError(`Couldn't save ${name} to ${dest}: ${(e as NodeJS.ErrnoException).code ?? (e as Error).message}. Check the folder, then press Try again.`);
+    }
+  }
+
   private projectOf(c: Course): string {
     const pid = c.studio?.projectId;
     if (!pid) throw new WorkError("The course's SYRA Studio project isn't ready yet.");
@@ -902,6 +914,7 @@ export class CourseEngine {
         if (!lesson.voiceParts?.length) throw new WorkError("No voice parts were handed in.");
         const out = `lessons/${lesson.code}/${lesson.code}-voice.wav`;
         const sec = await this.d.joinVoice(lesson.voiceParts.map((p) => join(dir, p)), join(dir, out));
+        await this.saveCopy(course, join(dir, out), "Voices", `${lesson.code} ${safeFileName(lesson.title)}.wav`);
         return (c) => {
           const l = this.lesson(c, lesson.n);
           l.voiceFile = out;
@@ -974,6 +987,7 @@ export class CourseEngine {
         await copyFile(from, to);
         const sec = await this.d.probe(to);
         if (lesson.totalSec && Math.abs(sec - lesson.totalSec) > 0.6) throw new WorkError(`The video is ${sec.toFixed(2)} s long but the lesson is ${lesson.totalSec.toFixed(2)} s.`);
+        await this.saveCopy(course, to, "", `${lesson.code} ${safeFileName(lesson.title)}.mp4`);
         return (c) => void (this.lesson(c, lesson.n).videoFile = to);
       }
 
