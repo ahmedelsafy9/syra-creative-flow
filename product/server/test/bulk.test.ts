@@ -188,10 +188,11 @@ describe("a whole course, the way a worker makes it", () => {
           expect(r.status).toBe(200);
           expect(app.courses.all()[0]!.lessons[1]!.voiceRedo).toBe("Slower, and warmer on the last line");
         }
-        const left = app.courses.all()[0]!.lessons.filter((l) => l.state === "listen").length;
-        if (left) {
-          const r = await fetch(`${base}/api/courses/${c.id}/voice`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ok: true }) });
-          expect(await r.json()).toEqual({ approved: left });
+        // "Sounds good" for exactly the voices it listened to: another can arrive meanwhile, and it is heard next round.
+        for (const l of ready) {
+          if (redo && l.n === 2) continue;
+          const r = await fetch(`${base}/api/courses/${c.id}/voice/${l.n}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ok: true }) });
+          expect(await r.json()).toEqual({ approved: 1 });
         }
       } finally {
         answering = false;

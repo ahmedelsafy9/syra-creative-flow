@@ -192,6 +192,20 @@ describe("batches over the API", () => {
     for (const t of approved.tasks!) if (["course_voice", "lesson_voice", "voice_join", "voice_listen"].includes(t.kind) && t.lesson !== 2) t.status = "done";
     settle(approved);
     expect(approved.lessons.map((l) => l.state)).toEqual(["in_studio", "voice"]);
+    // "All sound good" approves every voice waiting in the course, and only those.
+    await app.courses.update(course.id, "test.voices_ready", (c) => {
+      const x = structuredClone(c);
+      for (const t of x.tasks!) if (t.kind === "voice_listen") t.status = "ready";
+      return x;
+    });
+    expect((await post(`/api/courses/${course.id}/voice`, { ok: true })).body).toEqual({ approved: 2 });
+    expect(app.courses.get(course.id)!.tasks!.filter((t) => t.kind === "voice_listen").map((t) => t.status)).toEqual(["done", "done"]);
+    expect((await post(`/api/courses/${course.id}/voice`, { ok: true })).body).toEqual({ approved: 0 });
+    await app.courses.update(course.id, "test.voices_back", (c) => {
+      const x = structuredClone(c);
+      for (const t of x.tasks!) if (t.kind === "voice_listen") t.status = "waiting";
+      return x;
+    });
     // There's nothing to listen to yet: "Sounds good" is refused plainly.
     expect((await post(`/api/courses/${course.id}/voice/1`, { ok: true })).body.error).toMatch(/isn't waiting to be listened to/);
     expect((await post(`/api/courses/${course.id}/voice/1`, { redo: "  " })).status).toBe(400);
