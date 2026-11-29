@@ -165,7 +165,11 @@ describe("batches over the API", () => {
     expect(made.body.batch.courseIds).toHaveLength(2);
     const view = (await (await fetch(`${base}/api/courses`)).json()) as any;
     expect(view.batches[0].id).toBe(made.body.batch.id);
-    const course = (await (await fetch(`${base}/api/courses/${made.body.batch.courseIds[0]}`)).json()) as any;
+    let course: any;
+    for (let i = 0; i < 100 && !course?.tasks; i++) {
+      if (i) await new Promise((r) => setTimeout(r, 50));
+      course = await (await fetch(`${base}/api/courses/${made.body.batch.courseIds[0]}`)).json();
+    }
     expect(course.lessons.map((l: any) => [l.code, l.title, l.state])).toEqual([
       // The batch starts at once: each lesson's first step (its narration) is up for a worker.
       ["L01", "Closing", "waiting"],
@@ -192,7 +196,12 @@ describe("batches over the API", () => {
     expect((await post(`/api/courses/${course.id}/voice/1`, { ok: true })).body.error).toMatch(/isn't waiting to be listened to/);
     expect((await post(`/api/courses/${course.id}/voice/1`, { redo: "  " })).status).toBe(400);
     // The second course kept its own choices.
-    const other = (await (await fetch(`${base}/api/courses/${made.body.batch.courseIds[1]}`)).json()) as any;
+    // Courses start one after another: wait until the second one has its steps (a fast machine read it too early).
+    let other: any;
+    for (let i = 0; i < 100 && !other?.tasks; i++) {
+      if (i) await new Promise((r) => setTimeout(r, 50));
+      other = await (await fetch(`${base}/api/courses/${made.body.batch.courseIds[1]}`)).json();
+    }
     expect(other.picks).toMatchObject({ lookId: "swiss-grid", theme: { primary: "#2D6CDF", secondary: "#F5B041" }, directionPrompt: "هادي ودافي", skills: ["reels-auto"], listenFirst: false });
     expect(other.tasks.some((t: any) => t.kind === "voice_listen")).toBe(false);
     expect(other.tasks.find((t: any) => t.id === `${other.id}:L01-transcribe`).deps).toEqual([`${other.id}:L01-join`, `${other.id}:setup`]);
