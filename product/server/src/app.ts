@@ -165,7 +165,7 @@ export class App {
     if (!this.setupOptions) return;
     const out: NonNullable<App["setupResult"]> = { at: new Date().toISOString() };
     if (this.paths.skillsLibraryDir) {
-      out.skills = await installLibrary(this.paths.skillsLibraryDir, this.paths.claudeSkillsDir);
+      out.skills = await installLibrary(this.paths.skillsLibraryDir, this.paths.claudeSkillsDir, [this.paths.userSkillsDir]);
       if (out.skills.installed.length || out.skills.updated.length) await this.skills.load();
     }
     out.claude = await setupClaude({ claudeExe: findClaude(this.settings.get().workers.claudePath), url: `http://127.0.0.1:${port}`, token: this.mcpToken, googleFlow: this.setupOptions.googleFlow });

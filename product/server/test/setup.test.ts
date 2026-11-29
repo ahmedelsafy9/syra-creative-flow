@@ -18,7 +18,7 @@ async function makeLibrary(root: string, version: string) {
   await mkdir(join(lib, "mine"), { recursive: true });
   await writeFile(join(lib, "mine", "SKILL.md"), "---\nname: mine\n---\nThe app's version.");
   const skills = [];
-  for (const id of ["talking-heads", "mine"]) skills.push({ id, name: id, description: "", hash: await hashSkill(join(lib, id)), files: 1, bytes: 1 });
+  for (const id of ["talking-heads", "mine"]) skills.push({ id, name: id, description: "", hash: await hashSkill(join(lib, id)), files: 1, bytes: 1, ...(id === "talking-heads" ? { emptyDirs: ["memory", "templates/audio"] } : {}) });
   await writeFile(join(lib, "manifest.json"), JSON.stringify({ skills }));
   return lib;
 }
@@ -34,8 +34,16 @@ describe("the skills the app ships", () => {
     const v1 = await makeLibrary(root, "1");
     expect(await installLibrary(v1, claude)).toMatchObject({ installed: ["talking-heads"], updated: [], kept: ["mine"], problems: [] });
     expect(await readFile(join(claude, "talking-heads", "references", "guide.md"), "utf8")).toBe("Guide 1");
+    // Its empty folders (nothing ships them) are made on install.
+    expect(existsSync(join(claude, "talking-heads", "memory")) && existsSync(join(claude, "talking-heads", "templates", "audio"))).toBe(true);
     expect(JSON.parse(await readFile(join(claude, "talking-heads", MARKER), "utf8")).hash).toBe((await readLibrary(v1))[0]!.hash);
     expect(await readFile(join(claude, "mine", "SKILL.md"), "utf8")).toMatch(/user's own/);
+    // A skill the user added in the app (not in Claude's folder) is theirs too: not installed again.
+    await mkdir(join(root, "added", "talking-heads"), { recursive: true });
+    await writeFile(join(root, "added", "talking-heads", "SKILL.md"), "---\nname: talking-heads\n---\nAdded in the app.");
+    const fresh = join(root, "claude-fresh");
+    expect(await installLibrary(v1, fresh, [join(root, "added")])).toMatchObject({ installed: ["mine"], kept: ["talking-heads"] });
+    expect(existsSync(join(fresh, "talking-heads"))).toBe(false);
     // A second start: nothing to do.
     expect(await installLibrary(v1, claude)).toMatchObject({ installed: [], updated: [], kept: ["talking-heads", "mine"] });
 

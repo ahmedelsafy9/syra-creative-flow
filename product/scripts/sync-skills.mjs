@@ -20,7 +20,9 @@ const out = join(product, "skills-library");
 const sources = [join(homedir(), ".claude", "skills"), join(process.env.SystemDrive ?? "C:", "\\", "SYRA", "Creative Flow", "skills")];
 
 const SKIP_DIRS = new Set(["node_modules", ".venv", "venv", ".git", "__pycache__", ".pytest_cache", ".mypy_cache", ".ruff_cache"]);
-const SKIP_FILE = (name) => name === "config.local.json" || name.endsWith(".pyc") || /^\.env(\..*)?$/.test(name) || name === "Thumbs.db" || name === ".DS_Store";
+// .gitkeep placeholders aren't shipped (the installer builder drops dot-files): empty folders are listed in the manifest
+// instead and made by the installer.
+const SKIP_FILE = (name) => name === "config.local.json" || name.endsWith(".pyc") || /^\.env(\..*)?$/.test(name) || name === "Thumbs.db" || name === ".DS_Store" || name === ".gitkeep";
 // A skill's memory is the owner's own history (reels made, notes): the folder ships empty.
 const MEMORY = "memory";
 
@@ -69,16 +71,18 @@ for (const [id, src] of [...picked].sort()) {
       const rel = relative(src, from).split(/[\\/]/);
       // A skill's packaged copy of itself (<id>.zip at its top level) is redundant.
       if (rel.length === 1 && /\.zip$/i.test(name)) return false;
-      return !(rel[0] === MEMORY && name !== ".gitkeep");
+      return rel[0] !== MEMORY;
     },
   });
-  // Git keeps no empty folders, and a skill's templates may expect theirs (an empty audio/ folder): keep them.
-  const keepEmpty = (d) => {
+  // Git and the installer builder keep no empty folders, and a skill may expect its own (memory/, a template's audio/):
+  // they are listed in the manifest and the installer makes them.
+  const emptyDirs = [];
+  const findEmpty = (d) => {
     const entries = readdirSync(d, { withFileTypes: true });
-    if (!entries.length) writeFileSync(join(d, ".gitkeep"), "");
-    for (const e of entries) if (e.isDirectory()) keepEmpty(join(d, e.name));
+    if (!entries.length && d !== dest) emptyDirs.push(relative(dest, d).replace(/\\/g, "/"));
+    for (const e of entries) if (e.isDirectory()) findEmpty(join(d, e.name));
   };
-  keepEmpty(dest);
+  findEmpty(dest);
   const files = [];
   const walk = (d) => {
     for (const e of readdirSync(d, { withFileTypes: true })) {
@@ -105,7 +109,7 @@ for (const [id, src] of [...picked].sort()) {
   }
   const head = readFileSync(join(dest, "SKILL.md"), "utf8").match(/^---\s*\n([\s\S]*?)\n---/)?.[1] ?? "";
   const field = (k) => head.match(new RegExp(`^${k}:\\s*(.*)$`, "m"))?.[1]?.trim().replace(/^["']|["']$/g, "");
-  manifest.push({ id, name: field("name") ?? id, description: (field("description") ?? "").slice(0, 300), hash: hash.digest("hex").slice(0, 16), files: files.length, bytes });
+  manifest.push({ id, name: field("name") ?? id, description: (field("description") ?? "").slice(0, 300), hash: hash.digest("hex").slice(0, 16), files: files.length, bytes, ...(emptyDirs.length ? { emptyDirs: emptyDirs.sort() } : {}) });
 }
 
 if (problems.length) {

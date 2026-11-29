@@ -76,25 +76,38 @@
       "id": "motion-whiteboard",
       "name": "motion-whiteboard",
       "description": "Produce premium hand-drawn whiteboard explainer videos with Motion Canvas (TypeScript + SVG + FFmpeg): a hand holding a pen draws detailed illustrations stroke by stroke and writes text (Latin traced letter by letter, Arabic revealed joined and right-to-left), synchronised to a narration, rendered h",
-      "hash": "732539812a9fa5c2",
-      "files": 154,
-      "bytes": 1307189
+      "hash": "e4f8d423bce6a395",
+      "files": 152,
+      "bytes": 1307189,
+      "emptyDirs": [
+        "templates/project-template/audio",
+        "templates/project-template/src/sketches"
+      ]
     },
     {
       "id": "motion-whiteboard-classic",
       "name": "motion-whiteboard-classic",
       "description": "CLASSIC (original) version of motion-whiteboard, kept for comparison: use it only when the user asks for \"motion-whiteboard-classic\", \"the classic\" or \"the original motion whiteboard\"; otherwise use motion-whiteboard. Produces premium hand-drawn whiteboard explainer videos with Motion Canvas (TypeSc",
-      "hash": "0bd0a9bc3a3cf644",
-      "files": 89,
-      "bytes": 1036777
+      "hash": "2490c2ec8267def6",
+      "files": 87,
+      "bytes": 1036777,
+      "emptyDirs": [
+        "templates/project-template/audio",
+        "templates/project-template/src/sketches"
+      ]
     },
     {
       "id": "reels-auto",
       "name": "reels-auto",
       "description": "Fully automated brand reels (Instagram Reels, TikTok, Shorts) from a written reel script plus its voiceover. The voiceover is the only source of truth; the script's visuals are suggestions. The skill directs the reel (which moments are AI-generated inserts, which are motion graphics), generates the ",
-      "hash": "0b4e3cc1587c4ec6",
-      "files": 65,
-      "bytes": 1515104
+      "hash": "da9f87a318a67734",
+      "files": 62,
+      "bytes": 1515104,
+      "emptyDirs": [
+        "brand/_template/assets",
+        "brand/_template/fonts",
+        "memory"
+      ]
     },
     {
       "id": "voice-lesson-board",

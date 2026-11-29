@@ -21,6 +21,8 @@ export interface LibrarySkill {
   hash: string;
   files: number;
   bytes: number;
+  /** Folders the skill keeps empty (memory/, a template's audio/): made on install, since nothing ships them. */
+  emptyDirs?: string[];
 }
 
 export interface LibraryResult {
@@ -35,8 +37,8 @@ export interface LibraryResult {
 function local(rel: string[]): boolean {
   const name = rel[rel.length - 1]!;
   if (rel.slice(0, -1).some((d) => LOCAL_DIRS.has(d))) return true;
-  if (name === MARKER || name === "config.local.json" || name.endsWith(".pyc") || /^\.env(\..*)?$/.test(name) || name === "Thumbs.db" || name === ".DS_Store") return true;
-  return rel[0] === "memory" && name !== ".gitkeep";
+  if (name === MARKER || name === "config.local.json" || name.endsWith(".pyc") || /^\.env(\..*)?$/.test(name) || name === "Thumbs.db" || name === ".DS_Store" || name === ".gitkeep") return true;
+  return rel[0] === "memory";
 }
 
 /** A skill folder's identity: every shipped file's path and bytes (the same as the library's manifest hash). */
@@ -68,8 +70,13 @@ export async function readLibrary(libraryDir: string): Promise<LibrarySkill[]> {
 
 const exists = (p: string) => stat(p).then(() => true, () => false);
 
-/** Installs the skills the user's Claude is missing, and updates the ones the app installed if they're unchanged. */
-export async function installLibrary(libraryDir: string, claudeSkillsDir: string): Promise<LibraryResult> {
+/**
+ * Installs the skills the user's Claude is missing, and updates the ones the app installed if they're unchanged.
+ * `alsoHave`: other folders the app reads skills from (the ones added in the app): a skill already there is the
+ * user's own and isn't installed again (live run, 2026-11-29: reels-auto, added in the app with its own settings, got a
+ * second, cleaned copy in Claude's folder that the Skill Center then preferred).
+ */
+export async function installLibrary(libraryDir: string, claudeSkillsDir: string, alsoHave: string[] = []): Promise<LibraryResult> {
   const result: LibraryResult = { installed: [], updated: [], kept: [], problems: [] };
   const skills = await readLibrary(libraryDir);
   if (!skills.length) return result;
@@ -78,8 +85,17 @@ export async function installLibrary(libraryDir: string, claudeSkillsDir: string
     const from = join(libraryDir, s.id);
     const to = join(claudeSkillsDir, s.id);
     try {
+      const elsewhere = await Promise.all(alsoHave.map((d) => exists(join(d, s.id, "SKILL.md"))));
+      if (!(await exists(to)) && elsewhere.some(Boolean)) {
+        result.kept.push(s.id);
+        continue;
+      }
+      const makeEmpty = async () => {
+        for (const d of s.emptyDirs ?? []) await mkdir(join(to, ...d.split("/")), { recursive: true });
+      };
       if (!(await exists(to))) {
         await cp(from, to, { recursive: true });
+        await makeEmpty();
         await writeFile(join(to, MARKER), JSON.stringify({ hash: s.hash, by: "SYRA Creative Flow", at: new Date().toISOString() }, null, 2));
         result.installed.push(s.id);
         continue;
@@ -96,6 +112,7 @@ export async function installLibrary(libraryDir: string, claudeSkillsDir: string
         await rm(join(to, e.name), { recursive: true, force: true });
       }
       await cp(from, to, { recursive: true, force: true });
+      await makeEmpty();
       await writeFile(join(to, MARKER), JSON.stringify({ hash: s.hash, by: "SYRA Creative Flow", at: new Date().toISOString() }, null, 2));
       result.updated.push(s.id);
     } catch (e) {
