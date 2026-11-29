@@ -130,7 +130,7 @@ export class Tracker {
       updatedAt: now.toISOString(),
       status: "draft",
       seq: 0,
-      input: { script: req.script, language: "auto", aspect: req.aspect, style: req.style, voice: req.voice, instructions: req.instructions, directionPrompt: req.directionPrompt || undefined, referenceAssetIds: [], approvals: req.approvals, skills: this.d.skills.resolveChoice(req.skills), ...(req.saveFolder ? { saveFolder: req.saveFolder } : {}) },
+      input: { script: req.script, language: "auto", aspect: req.aspect, style: req.style, voice: req.voice, instructions: req.instructions, directionPrompt: req.directionPrompt || undefined, referenceAssetIds: [], approvals: req.approvals, skills: this.d.skills.resolveChoice(req.skills), ...(req.saveFolder ? { saveFolder: req.saveFolder } : {}), ...(req.realScenes ? { realScenes: req.realScenes } : {}) },
       directorState: "idle",
       activity: [],
       plan: initialPlan(),
@@ -416,6 +416,20 @@ export class Tracker {
     await this.emit(id, { type: "asset.created", taskId: a.taskId, data: { asset } });
     await this.saveCopy(id, asset, join(dir, asset.file!));
     return { ...asset, path: join(dir, asset.file!) };
+  }
+
+  /**
+   * Books Google Flow credits for a realistic scene before Claude generates it, inside the budget the person approved
+   * when they prepared the production (input.realScenes). Past it, the scene is made as motion graphics instead.
+   */
+  async bookCredits(id: string, credits: number, what: string): Promise<string> {
+    const p = this.p(id);
+    const budget = p.input.realScenes?.budget ?? 0;
+    if (!budget) throw new FlowError("Realistic scenes aren't on for this production, so no Google Flow credits may be spent. Make this scene as motion graphics.");
+    const spent = p.flowCredits?.spent ?? 0;
+    if (spent + credits > budget) throw new FlowError(`Not booked: that needs ${credits} credits and ${budget - spent} of the ${budget} approved are left. Make this scene as motion graphics instead (or a still, which is free).`);
+    await this.emit(id, { type: "credits.booked", data: { credits, what } });
+    return `Booked ${credits} credits for ${what}: ${budget - spent - credits} of ${budget} left. Generate it now with exactly the settings you priced.`;
   }
 
   /**

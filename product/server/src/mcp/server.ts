@@ -17,7 +17,7 @@ At the start of a chat, read the Director's charter once: flow_skill(id "directo
 - Register every file you make or download (voice, images, renders, data) with flow_add_asset; it returns the file's path for SYRA Studio's import_media.
 - Questions: flow_ask, then tell the person in the chat too, then flow_wait. If they answer in the chat, flow_answer.
 - If flow_next says paused, stopped or waiting for the person, do exactly that; flow_wait resumes when they act in the app.
-- If a task can't be done, flow_fail with the reason. Never spend credits (Flow, Fish) beyond what the person approved.
+- If a task can't be done, flow_fail with the reason. Never spend credits (Flow, Fish) beyond what the person approved: book every paid Google Flow clip with flow_spend first.
 - No API keys are used anywhere; never ask the person for one. A new chat continues a production with flow_status and flow_next.
 
 Bulk production (whole courses): when told you are a SYRA Creative Flow worker, loop flow_work → do the card → flow_work_submit (it returns your next card) until flow_work says no course is running. Workers never ask and never wait for a person.`;
@@ -54,11 +54,12 @@ function build(app: App): McpServer {
         notes: z.string().max(4000).optional().describe("Anything else the person said about the video"),
         direction: z.string().max(4000).optional().describe("The person's direction for the video in their words: mood, pace, audience, colours, references"),
         skills: z.array(z.string().max(64)).max(40).optional().describe("Skill ids the person asked for (flow_skill lists them); leave out to use the ones on in the app"),
+        realScenesCredits: z.number().int().min(1).max(5000).optional().describe("Only when the person asked for realistic Google Flow scenes AND said how many Flow credits they approve for them"),
       },
     },
     (a) =>
       guard(app, undefined, async () => {
-        const id = await t.start({ script: a.script, aspect: a.aspect, approvals: a.checkWithPerson ?? app.settings.get().approvals, style: a.look, voice: a.voice, instructions: a.notes, directionPrompt: a.direction, referenceAssetIds: [], skills: a.skills });
+        const id = await t.start({ script: a.script, aspect: a.aspect, approvals: a.checkWithPerson ?? app.settings.get().approvals, style: a.look, voice: a.voice, instructions: a.notes, directionPrompt: a.direction, referenceAssetIds: [], skills: a.skills, ...(a.realScenesCredits ? { realScenes: { budget: a.realScenesCredits } } : {}) });
         t.touch(id);
         return { productionId: id, appLink: t.uiUrl(id), tellThePerson: `Follow it live: ${t.uiUrl(id)}`, next: await t.next(id) };
       }),
@@ -118,6 +119,17 @@ function build(app: App): McpServer {
     "flow_decide",
     { title: "Record a decision", description: "Record an important creative choice (shown under the production's decisions).", inputSchema: { productionId: pid, topic: z.string().min(2).max(40), choice: z.string().min(2).max(120), reason: z.string().min(5).max(300), options: z.array(z.string().max(80)).max(6).optional() } },
     (a) => guard(app, a.productionId, async () => (await t.decide(a.productionId, a), "Recorded.")),
+  );
+
+  server.registerTool(
+    "flow_spend",
+    {
+      title: "Book Google Flow credits",
+      description:
+        "Before every paid Google Flow generation (a realistic-scene clip): book its exact price (the dry run's credit_estimate) inside the credits the person approved for this production. Refused when realistic scenes are off or the budget is used up: then make that scene as motion graphics. Never spend Flow credits without a booking.",
+      inputSchema: { productionId: pid, credits: z.number().int().min(1).max(500), what: z.string().min(3).max(120).describe('e.g. "scene 3: hands typing on a laptop"') },
+    },
+    (a) => guard(app, a.productionId, () => t.bookCredits(a.productionId, a.credits, a.what)),
   );
 
   server.registerTool(

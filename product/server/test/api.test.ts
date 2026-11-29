@@ -183,6 +183,28 @@ describe("application API", () => {
     expect(taskCard(ctx("creative_direction"), [])).toMatch(/no voice to choose or audition/);
   });
 
+  it("lets realistic scenes spend Google Flow credits only inside the budget approved up front", async () => {
+    const r = await fetch(`${base}/api/productions`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ script: "A video with a few real shots.", realScenes: { budget: 30 } }) });
+    const id = ((await r.json()) as { id: string }).id;
+    expect(app.store.get(id)!.input.realScenes).toEqual({ budget: 30 });
+    expect(await app.tracker.bookCredits(id, 12, "scene 2: hands on a keyboard")).toMatch(/18 of 30 left/);
+    await expect(app.tracker.bookCredits(id, 20, "scene 4: a busy street")).rejects.toThrow(/18 of the 30 approved are left\. Make this scene as motion graphics/);
+    expect(await app.tracker.bookCredits(id, 18, "scene 4: a quieter shot")).toMatch(/0 of 30 left/);
+    expect(app.store.get(id)!.flowCredits).toEqual({ spent: 30 });
+    // Without the option, nothing can be spent.
+    const plain = ((await (await fetch(`${base}/api/productions`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ script: "Motion graphics only." }) })).json()) as { id: string }).id;
+    await expect(app.tracker.bookCredits(plain, 5, "a clip")).rejects.toThrow(/Realistic scenes aren't on/);
+    // The cards carry the budget and the way to pay for a clip.
+    const { taskCard } = await import("../src/director/cards.ts");
+    const p = app.store.get(id)!;
+    const card = (kind: string) => taskCard({ p, t: { id: "t", kind, title: kind, why: "test", status: "running", deps: [] } as any, inboxDir: "C:/in", assetsDir: "C:/a", voiceRoute: "fish" }, []);
+    expect(card("plan_scenes")).toMatch(/mark at most 2 scene\(s\).*as "clip"/);
+    expect(card("image")).toMatch(/flow_spend\(credits = credit_estimate/);
+    expect(card("build_scene")).toMatch(/never the look itself/);
+    const off = app.store.get(plain)!;
+    expect(taskCard({ p: off, t: { id: "t", kind: "plan_scenes", title: "x", why: "x", status: "running", deps: [] } as any, inboxDir: "", assetsDir: "", voiceRoute: "fish" }, [])).toMatch(/Realistic scenes are off: no clips/);
+  });
+
   it("saves the narration and the final video by themselves into the folder the person chose", async () => {
     const save = await mkdtemp(join(tmpdir(), "flow-save-"));
     const r = await fetch(`${base}/api/productions`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ script: "Saved where I want it.", saveFolder: save }) });

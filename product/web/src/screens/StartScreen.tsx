@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState, type DragEvent } from "react";
 import { Check, ChevronDown, ImagePlus, Mic, Upload, Wand2, X } from "lucide-react";
-import type { ApprovalMode, Aspect } from "@syra-flow/shared";
+import type { ApprovalMode, Aspect, RealScenes } from "@syra-flow/shared";
 import { formatDuration } from "@syra-flow/shared";
 import { StatusPill, useToast } from "../components/bits.tsx";
 import { LookPicker } from "../components/LookPicker.tsx";
 import { SaveFolderField } from "../components/PicksEditor.tsx";
+import { RealScenesField } from "../components/RealScenesField.tsx";
 import { bulk } from "../data/bulk.ts";
 import { go, timeAgo, useMeta, useProductions, useSource } from "../data/hooks.ts";
 
@@ -34,6 +35,7 @@ export function StartScreen() {
   const [refs, setRefs] = useState<Ref[]>([]);
   const [recording, setRecording] = useState<Recording | null>(null);
   const [saveFolder, setSaveFolder] = useState<string | undefined>();
+  const [realScenes, setRealScenes] = useState<RealScenes | undefined>();
   /** The desktop app has a native folder picker; in a browser the path is pasted. */
   const [canPick, setCanPick] = useState(false);
   const [open, setOpen] = useState<"voice" | "approvals" | "skills" | null>(null);
@@ -131,6 +133,7 @@ export function StartScreen() {
         referenceAssetIds,
         ...(voiceUploadId ? { voiceUploadId } : {}),
         ...(saveFolder?.trim() ? { saveFolder: saveFolder.trim() } : {}),
+        ...(realScenes ? { realScenes } : {}),
         approvals,
         ...(options.skills.length ? { skills: [...builtIns, ...chosen] } : {}),
       });
@@ -371,6 +374,8 @@ export function StartScreen() {
           )}
         </div>
       )}
+
+      <RealScenesField value={realScenes} onChange={setRealScenes} />
 
       {source.kind === "live" && <SaveFolderField value={saveFolder} onChange={setSaveFolder} onPick={canPick ? async () => (await bulk.pickFolders())[0] : undefined} what="the narration and the video" />}
 

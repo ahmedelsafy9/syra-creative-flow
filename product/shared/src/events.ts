@@ -71,6 +71,8 @@ interface EventMap {
   "render.failed": { error: UserFacingError };
 
   "cost.recorded": { usd: number; what: string };
+  /** Google Flow credits booked for a realistic scene, inside the budget the person approved (flow_spend). */
+  "credits.booked": { credits: number; what: string };
 }
 
 export type EventType = keyof EventMap;

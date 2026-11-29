@@ -262,6 +262,16 @@ export interface ProductionInput {
   skills?: string[];
   /** A folder the person chose: the narration and the final video are saved there by themselves. */
   saveFolder?: string;
+  /**
+   * Realistic scenes from Google Flow, mixed into the motion graphics: the person approved spending up to `budget`
+   * Flow credits on them before the production started (it may run with nobody watching). Absent: none.
+   */
+  realScenes?: RealScenes;
+}
+
+/** Realistic scenes from Google Flow and the credits approved for them (a video, or a whole course). */
+export interface RealScenes {
+  budget: number;
 }
 
 export interface Production {
@@ -297,6 +307,8 @@ export interface Production {
   quality?: { status: "running" | "passed" | "issues"; findings: QualityFinding[] };
   render?: { status: "running" | "completed" | "failed"; fraction?: number; label?: string; timeLeftSec?: number };
   cost: { spentUsd: number; limitUsd: number | null };
+  /** Google Flow credits booked so far for realistic scenes (input.realScenes.budget is the limit). */
+  flowCredits?: { spent: number };
   output?: { videoAssetId: string; durationSec: number; renderedAt: string; studioRenderPath: string };
   error?: UserFacingError;
   /** Why the production is paused, when the person didn't pause it themselves. */
@@ -316,6 +328,8 @@ export interface NewProductionRequest {
   voiceUploadId?: string;
   /** Where the narration and the final video are saved by themselves (a folder on this PC). */
   saveFolder?: string;
+  /** Realistic scenes from Google Flow, with the credits approved for them. */
+  realScenes?: RealScenes;
   approvals: ApprovalMode;
   /** Skill ids for this production; absent means the ones that are on in Settings. */
   skills?: string[];

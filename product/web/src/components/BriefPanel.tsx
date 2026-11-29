@@ -54,6 +54,14 @@ export function BriefPanel({ p, send, notify }: { p: Production; send: (c: Comma
             <dd>{p.direction?.look.name ?? (p.input.style ? p.input.style : "Director chooses")}</dd>
             <dt>Voice</dt>
             <dd>{p.direction?.voice.voiceName ?? (p.input.voice === "own" ? "Your own recording" : p.input.voice === "fish" ? "Fish Audio" : p.input.voice === "ai-studio" ? "Google AI Studio" : "Director chooses")}</dd>
+            {p.input.realScenes && (
+              <>
+                <dt>Realistic scenes</dt>
+                <dd>
+                  Google Flow · {p.flowCredits?.spent ?? 0} of {p.input.realScenes.budget} credits used
+                </dd>
+              </>
+            )}
             <dt>Checks</dt>
             <dd>{p.input.approvals === "guided" ? "At the key moments" : "Only if stuck"}</dd>
             {skillTitles.length > 0 && (

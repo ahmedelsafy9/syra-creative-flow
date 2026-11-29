@@ -21,6 +21,22 @@ const VOICE_HOW: Record<CardContext["voiceRoute"], string> = {
   own: `The person's own recording: ask them (flow_ask, kind choice) to drop the voice-over file into the production's inbox folder, then flow_wait; register it with flow_add_asset(path).`,
 };
 
+/**
+ * Realistic scenes (Google Flow clips mixed into the motion graphics), when the person turned them on with a credit
+ * budget. Footage is an add-on inside the chosen design, never the whole look (owner's rule).
+ */
+function realScenes(p: Production): { budget: number; left: number; clips: number } | undefined {
+  const budget = p.input.realScenes?.budget;
+  if (!budget) return undefined;
+  const left = Math.max(0, budget - (p.flowCredits?.spent ?? 0));
+  return { budget, left, clips: Math.max(1, Math.floor(budget / 12)) };
+}
+
+const FOOTAGE_RULE = `Footage is an add-on inside the chosen look, never the look itself: each clip sits in a frame, shape or window of the design, graded toward its palette, with the look's type and motion graphics over it, and its own sound muted. Every other scene is motion graphics in the look.`;
+
+/** How a clip is paid for: priced by a dry run, booked inside the budget, then generated with that exact request. */
+const CLIP_STEPS = `For each clip: flow_generate_video(the request, auto_confirm false) gives its price (credit_estimate) and an approval_token; then flow_spend(credits = credit_estimate, what = "scene N: <shot>") books it inside the person's budget; only if it is booked, flow_generate_video(the same request, auto_confirm true, approval_token). If flow_spend refuses, make no more clips: those scenes become motion graphics (say so with flow_report). Never spend Flow credits any other way.`;
+
 /** The title of the voice-over the person uploaded on the start screen (tracker.prepare). */
 export const OWN_RECORDING = "Your recording";
 
@@ -37,7 +53,7 @@ function ownLine(c: CardContext): string | undefined {
 }
 
 const HOW: Record<TaskKind, (c: CardContext) => string> = {
-  analyze_script: (c) => `Read the script in the brief twice.${c.p.input.directionPrompt ? " Read the person's direction (brief.directionPrompt) as carefully: the plan, the length, the pace and the skills you pick serve it." : ""} Follow the script-analysis skill (included below) and the egyptian-arabic-explainer skill when the script is Arabic (flow_skill). Report progress with flow_report in plain sentences. Then flow_submit the analysis AND the production plan: every task after this one, from the kinds listed in script-analysis, with ids, dependencies and the skill ids each task should start with. Plan one build_scene per expected scene (number them with "scene"); the plan is adjusted to the real scene count after plan_scenes. Always include preview_gate before render.`,
+  analyze_script: (c) => `Read the script in the brief twice.${c.p.input.directionPrompt ? " Read the person's direction (brief.directionPrompt) as carefully: the plan, the length, the pace and the skills you pick serve it." : ""} Follow the script-analysis skill (included below) and the egyptian-arabic-explainer skill when the script is Arabic (flow_skill). Report progress with flow_report in plain sentences. Then flow_submit the analysis AND the production plan: every task after this one, from the kinds listed in script-analysis, with ids, dependencies and the skill ids each task should start with. Plan one build_scene per expected scene (number them with "scene"); the plan is adjusted to the real scene count after plan_scenes. Always include preview_gate before render.${realScenes(c.p) ? ` Realistic scenes are on (${realScenes(c.p)!.budget} Google Flow credits approved): include one image task titled "Realistic scenes from Google Flow" after plan_scenes and before the build_scene tasks.` : ""}`,
 
   creative_direction: (c) => `Choose ONE direction (creative-direction skill below).${c.p.input.directionPrompt ? ` Start from the person's own direction (brief.directionPrompt): "${c.p.input.directionPrompt.replace(/\s+/g, " ").slice(0, 600)}". The look, tone, pacing and voice you pick must match it; in the direction check, say in one line how your choice follows it.` : ""}
 1. Look: syra-studio list_styles(query) with 2–3 queries from the script's world (Arabic search words work), then get_style(id) for 2–3 candidates. Pick one; to show it, call flow_capture_style(styleId) — it registers the look's thumbnail and returns its asset id.
@@ -60,12 +76,12 @@ const HOW: Record<TaskKind, (c: CardContext) => string> = {
 
   transcribe_voice: () => `Time every word of the narration in SYRA Studio: syra-studio transcribe(projectId, mediaId = the narration's path in the project). If it starts a job, follow job_status(id) every 10–30 s (report progress with flow_report now and then). Then get_transcript(projectId, mediaId). Save the words for later with flow_add_asset(kind "data", title "Word timing", text = the transcript JSON). flow_submit the word count and the asset id.`,
 
-  plan_scenes: (c) => `Split the narration into ${c.p.direction?.sceneCount ?? "the planned number of"} scenes (explainer-video skill), each starting on the word that introduces it, using the word timing (its asset path is in the brief). For each scene: the words it covers, start/end seconds from the timing, the one visual idea, the key on-screen words, the motion that carries the meaning, and whether it is pure motion graphics (default), needs a still image, or a clip. flow_submit the scenes; the plan then gets one build task per scene.`,
+  plan_scenes: (c) => `Split the narration into ${c.p.direction?.sceneCount ?? "the planned number of"} scenes (explainer-video skill), each starting on the word that introduces it, using the word timing (its asset path is in the brief). For each scene: the words it covers, start/end seconds from the timing, the one visual idea, the key on-screen words, the motion that carries the meaning, and whether it is pure motion graphics (default), needs a still image, or a clip. ${realScenes(c.p) ? `Realistic scenes are on: ${realScenes(c.p)!.budget} Google Flow credits are approved, about 7-15 per clip, so mark at most ${realScenes(c.p)!.clips} scene(s), and never more than a third of them, as "clip", each with a one-line shot (who or what, the action, the place, the camera). Choose the moments where real footage says more than graphics can: a real place, a person doing something, a texture. ${FOOTAGE_RULE}` : "Realistic scenes are off: no clips; every scene is motion graphics (a still only when the person's references call for one)."} flow_submit the scenes; the plan then gets one build task per scene.`,
 
-  image: (c) => `Make the stills the scenes ask for in Google Flow (google-flow MCP): flow_status first; if signed out or no project open, ask the person to fix it in Flow's own Chrome window (never sign in yourself). flow_generate_image(prompt, project_url, output_dir "${c.inboxDir}", ratio "${c.p.input.aspect}", auto_confirm true for stills). Clips (flow_generate_video) spend credits: ask first with flow_ask(kind "spend") showing the amount, and never spend more than approved. Look at every result before using it. Register each with flow_add_asset(path) and bring it into the project with syra-studio import_media. flow_submit the asset ids and their project paths.`,
+  image: (c) => `Make the stills the scenes ask for in Google Flow (google-flow MCP): flow_status first; if signed out or no project open, ask the person to fix it in Flow's own Chrome window (never sign in yourself). flow_generate_image(prompt, project_url, output_dir "${c.inboxDir}", ratio "${c.p.input.aspect}", auto_confirm true for stills). ${realScenes(c.p) ? `Make a clip for every scene marked "clip" (Omni Flash, ${c.p.input.aspect}, about 6-8 s, no speech in the shot). ${CLIP_STEPS} ${realScenes(c.p)!.left} of ${realScenes(c.p)!.budget} credits are left now.` : `Clips (flow_generate_video) spend credits: ask first with flow_ask(kind "spend") showing the amount, and never spend more than approved.`} Look at every result before using it: a clip with a wrong action, garbled text, broken hands or a person speaking is not used (that scene becomes motion graphics). Register each with flow_add_asset(path) and bring it into the project with syra-studio import_media. flow_submit the asset ids and their project paths.`,
 
   build_scene: (c) => `Build scene ${c.t.sceneId?.replace("sc-", "") ?? "?"} in SYRA Studio, following the hyperframes-motion-design skill (included below). ${STUDIO_RULES}
-1. Read the scene in the brief (words, timing, visual idea, on-screen words, motion) and the direction (look and its DESIGN.md via get_style if you need it again).
+1. Read the scene in the brief (words, timing, visual idea, on-screen words, motion) and the direction (look and its DESIGN.md via get_style if you need it again).${realScenes(c.p) ? ` If this scene has a clip (its asset is in the brief), design the scene around it: ${FOOTAGE_RULE}` : ""}
 2. begin_task("Building scene N"); create_composition(name "scene-N", width/height of the project, duration = scene length) if it doesn't exist; write_file(path, content, label) with the scene's HTML/CSS/GSAP; add_clip(src, start = scene start, track 1) so it plays under the narration; end_group/end_task. Read write_file's lint and fix every error.
 3. Look at it: flow_capture_frame(sceneIndex, time in the middle of the scene) — it renders a frame through Studio and shows it in the app — and judge it against the skill's self-review. Redesign anything that fails before submitting.
 4. flow_submit sceneIndex, the composition path and a one-line summary.`,
@@ -113,6 +129,9 @@ export function brief(p: Production, assetsDir: string, skills: { id: string; ti
       ? { directionPrompt: { text: p.input.directionPrompt, rule: "The person's own direction for this video. It comes before your own taste and before a skill's defaults: plan, choose the look and voice, write and build every scene to match it. If something in it can't be done, say so with flow_report and do the closest thing." } }
       : {}),
     ...(p.input.instructions ? { personNotes: p.input.instructions } : {}),
+    ...(p.input.realScenes
+      ? { realisticScenes: { creditsApproved: p.input.realScenes.budget, creditsBooked: p.flowCredits?.spent ?? 0, rule: "Google Flow clips mixed into the motion graphics, paid only through flow_spend, never past the approved credits." } }
+      : {}),
     ...(skills.length
       ? {
           skills: {

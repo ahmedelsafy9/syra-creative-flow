@@ -171,6 +171,8 @@ ${e.data.text}` : e.data.text } };
     case "render.failed":
       return { ...p, render: { status: "failed" }, error: e.data.error };
 
+    case "credits.booked":
+      return { ...p, flowCredits: { spent: (p.flowCredits?.spent ?? 0) + e.data.credits } };
     case "cost.recorded":
       return { ...p, cost: { ...p.cost, spentUsd: Math.round((p.cost.spentUsd + e.data.usd) * 100) / 100 } };
 

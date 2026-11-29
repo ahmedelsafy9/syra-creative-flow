@@ -39,6 +39,7 @@ const NewProduction = z.object({
   referenceAssetIds: z.array(z.string().max(120)).max(8).default([]),
   voiceUploadId: z.string().max(120).optional(),
   saveFolder: z.string().trim().max(1000).optional(),
+  realScenes: z.object({ budget: z.number().int().min(1, "Give the realistic scenes a credit budget.").max(5000) }).optional(),
   approvals: z.enum(["guided", "autopilot"]).default("guided"),
   skills: z.array(z.string().max(64)).max(60).optional(),
 });
