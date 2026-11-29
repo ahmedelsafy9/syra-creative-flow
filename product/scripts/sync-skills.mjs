@@ -72,6 +72,13 @@ for (const [id, src] of [...picked].sort()) {
       return !(rel[0] === MEMORY && name !== ".gitkeep");
     },
   });
+  // Git keeps no empty folders, and a skill's templates may expect theirs (an empty audio/ folder): keep them.
+  const keepEmpty = (d) => {
+    const entries = readdirSync(d, { withFileTypes: true });
+    if (!entries.length) writeFileSync(join(d, ".gitkeep"), "");
+    for (const e of entries) if (e.isDirectory()) keepEmpty(join(d, e.name));
+  };
+  keepEmpty(dest);
   const files = [];
   const walk = (d) => {
     for (const e of readdirSync(d, { withFileTypes: true })) {
