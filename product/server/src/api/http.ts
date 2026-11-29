@@ -170,6 +170,7 @@ async function handle(app: App, req: IncomingMessage, res: ServerResponse) {
   if (a === "courses") {
     if (method === "GET" && !id) return json(res, app.coursesView());
     if (method === "POST" && id === "scan" && !b) return json(res, { courses: await app.scanCourses(await body(req)) });
+    if (method === "POST" && id === "scan-voices" && !b) return json(res, await app.scanVoices(await body(req)));
     if (method === "GET" && id && !b) {
       const course = app.courses.get(id);
       if (!course) throw new HttpError(404, "There is no course with that id.");

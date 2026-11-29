@@ -3,9 +3,10 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, Check, ChevronDown, ChevronRight, CopyCheck, FolderOpen, FolderPlus, Headphones, Layers, RotateCcw, TriangleAlert, X } from "lucide-react";
-import type { CourseLanguage, CourseScan, CourseSummary, LessonState, NewBatchRequest, SavedTheme } from "@syra-flow/shared";
+import type { CourseLanguage, CourseScan, CourseSummary, LessonState, NewBatchRequest, SavedTheme, VoiceScan } from "@syra-flow/shared";
 import { useToast } from "../components/bits.tsx";
 import { ListenBox } from "../components/ListenBox.tsx";
+import { VoiceFolder } from "../components/VoiceFolder.tsx";
 import { EMPTY_PICKS, PicksEditor, picksProblems, type PicksDraft } from "../components/PicksEditor.tsx";
 import { bulk, type BulkOptions, type CoursesView } from "../data/bulk.ts";
 import { timeAgo, useMeta, useSource } from "../data/hooks.ts";
@@ -22,6 +23,16 @@ interface Draft {
   /** The course's own choices: look, voice, format, colours, skills, direction, listening first. */
   picks: PicksDraft;
   showLessons: boolean;
+  /** Voice "own": the folder of the team's voice-overs and how they matched the lessons. */
+  voiceFolder?: string;
+  voices?: VoiceScan;
+}
+
+/** Voice-overs found beside the scripts, as a match the card can show. */
+function voicesBeside(s: CourseScan): VoiceScan | undefined {
+  const pairs = Object.fromEntries(s.lessons.filter((l) => l.voiceFile).map((l) => [l.file, l.voiceFile!]));
+  if (!Object.keys(pairs).length) return undefined;
+  return { folder: s.folder, pairs, unmatched: [], missing: s.lessons.filter((l) => !l.voiceFile).map((l) => l.file), errors: [] };
 }
 
 const LANGUAGE: Record<CourseLanguage, string> = { ar: "Arabic", en: "English", mixed: "Arabic and English" };
@@ -101,7 +112,19 @@ export function CoursesScreen() {
         if (s.errors.length && !s.lessons.length) problems.push(s.errors[0]!);
         else if (!known.has(s.folder.toLowerCase())) {
           known.add(s.folder.toLowerCase());
-          added.push({ key: `c${++keySeq.current}`, scan: s, title: s.title, order: s.lessons.map((l) => l.file), skipped: new Set(), picks: { ...start, theme: { ...start.theme } }, showLessons: false });
+          // Voice-overs beside every script: the course uses them (it can still choose to have voices made).
+          const beside = voicesBeside(s);
+          const allVoiced = !!beside && !beside.missing.length;
+          added.push({
+            key: `c${++keySeq.current}`,
+            scan: s,
+            title: s.title,
+            order: s.lessons.map((l) => l.file),
+            skipped: new Set(),
+            picks: { ...start, theme: { ...start.theme }, ...(allVoiced ? { voice: "own" as const, listenFirst: false } : {}) },
+            showLessons: false,
+            ...(beside ? { voiceFolder: s.folder, voices: beside } : {}),
+          });
         }
       }
       setDrafts((d) => [...d, ...added]);
@@ -132,6 +155,11 @@ export function CoursesScreen() {
     ...drafts.flatMap((d) => picksProblems(d.picks).map((p) => `${d.title}: ${p}`)),
     ...drafts.filter((d) => !d.title.trim()).map(() => "give every course a title"),
     ...drafts.filter((d) => d.order.every((f) => d.skipped.has(f))).map((d) => `${d.title}: keep at least one lesson`),
+    ...drafts
+      .filter((d) => d.picks.voice === "own")
+      .map((d) => ({ d, n: d.order.filter((f) => !d.skipped.has(f) && !d.voices?.pairs[f]).length }))
+      .filter((x) => x.n > 0)
+      .map(({ d, n }) => `${d.title}: ${n} lesson${n === 1 ? "" : "s"} without a voice-over`),
   ];
 
   async function start() {
@@ -140,7 +168,11 @@ export function CoursesScreen() {
     const toPicks = (p: PicksDraft) => ({ ...p, directionPrompt: p.directionPrompt?.trim() || undefined });
     const req: NewBatchRequest = {
       title: batchTitle.trim() || undefined,
-      courses: drafts.map((d) => ({ folder: d.scan.folder, title: d.title.trim(), lessonFiles: d.order.filter((f) => !d.skipped.has(f)), picks: toPicks(d.picks) })),
+      courses: drafts.map((d) => {
+        const lessonFiles = d.order.filter((f) => !d.skipped.has(f));
+        const own = d.picks.voice === "own";
+        return { folder: d.scan.folder, title: d.title.trim(), lessonFiles, picks: toPicks(d.picks), ...(own ? { voiceFiles: Object.fromEntries(lessonFiles.filter((f) => d.voices?.pairs[f]).map((f) => [f, d.voices!.pairs[f]!])) } : {}) };
+      }),
     };
     try {
       const batch = await bulk.createBatch(req);
@@ -272,6 +304,7 @@ export function CoursesScreen() {
                             </span>
                             <span className="m">
                               {l.words.toLocaleString("en")} words{l.warnings.length ? ` · ${l.warnings.join(" ")}` : ""}
+                              {d.picks.voice === "own" && (d.voices?.pairs[f] ? <span className="vo-file"> · voice-over: {d.voices.pairs[f]!.split(/[\\/]/).pop()}</span> : <span className="vo-missing"> · no voice-over</span>)}
                             </span>
                             <span className="moves">
                               <button type="button" className="icon-btn" aria-label="Move up" disabled={i === 0} onClick={() => update(d.key, (x) => ({ ...x, order: move(x.order, i, -1) }))}>
@@ -302,7 +335,23 @@ export function CoursesScreen() {
                         </button>
                       )}
                     </div>
-                    <PicksEditor value={d.picks} onChange={(p) => update(d.key, (x) => ({ ...x, picks: p }))} {...pickerProps} />
+                    <PicksEditor value={d.picks} onChange={(p) => update(d.key, (x) => ({ ...x, picks: p }))} {...pickerProps} allowOwnVoice />
+                    {d.picks.voice === "own" && (
+                      <VoiceFolder
+                        folder={d.voiceFolder}
+                        scan={d.voices}
+                        kept={d.order.filter((f) => !d.skipped.has(f)).map((f) => ({ file: f, title: d.scan.lessons.find((l) => l.file === f)?.title ?? f }))}
+                        onPick={pickerProps.onPickFolder}
+                        onMatch={async (folder) => {
+                          try {
+                            const v = await bulk.scanVoices(folder, d.scan.lessons.map((l) => ({ file: l.file, title: l.title })));
+                            update(d.key, (x) => ({ ...x, voiceFolder: folder, voices: v }));
+                          } catch (e) {
+                            notify((e as Error).message);
+                          }
+                        }}
+                      />
+                    )}
                   </div>
                 </li>
               );
@@ -331,7 +380,7 @@ export function CoursesScreen() {
           <button type="button" className="btn primary big" disabled={!!blockers.length || !!busy} onClick={() => void start()}>
             <Layers /> {busy === "start" ? "Saving…" : `Start ${drafts.length > 1 ? `${drafts.length} courses` : "the course"}`}
           </button>
-          <span className="hint">{blockers.length ? `To start: ${blockers.slice(0, 3).join(", ")}.` : drafts.some((d) => d.picks.listenFirst !== false) ? "Starting makes every lesson's voice. You listen to each one here before its scenes are built in SYRA Studio." : "Starting makes every lesson's voice and video without stopping."}</span>
+          <span className="hint">{blockers.length ? `To start: ${blockers.slice(0, 3).join(", ")}.` : drafts.length && drafts.every((d) => d.picks.voice === "own") ? "Starting uses your voice-overs as they are and makes every lesson's video." : drafts.some((d) => d.picks.voice !== "own" && d.picks.listenFirst !== false) ? "Starting makes the voices your courses need. You listen to each one here before its scenes are built in SYRA Studio." : "Starting makes the voices your courses need, and every video, without stopping."}</span>
         </div>
       </section>
 
@@ -450,6 +499,7 @@ function lookLabel(c: CourseSummary): string {
 }
 
 function voiceLabel(c: CourseSummary): string {
+  if (c.voice?.provider === "own" || c.picks.voice === "own") return "your own voice-overs";
   if (c.voice) return `${c.voice.name} (${c.voice.provider === "fish" ? "Fish Audio" : "Google AI Studio"})`;
   return c.picks.voice === "fish" ? "Fish Audio" : c.picks.voice === "ai-studio" ? "Google AI Studio" : "voice: Director chooses";
 }

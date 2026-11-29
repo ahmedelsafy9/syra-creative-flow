@@ -198,7 +198,7 @@ export function CourseScreen({ id }: { id: string }) {
               <dt>Look</dt>
               <dd>{c.look?.name ?? (c.picks.lookId === "auto" ? "Director chooses" : (c.picks.lookName ?? c.picks.lookId))}</dd>
               <dt>Voice</dt>
-              <dd>{c.voice ? `${c.voice.name} · ${c.voice.provider === "fish" ? "Fish Audio" : "Google AI Studio"}` : c.picks.voice === "auto" ? "Director chooses" : c.picks.voice === "fish" ? "Fish Audio" : "Google AI Studio"}</dd>
+              <dd>{c.voice?.provider === "own" || c.picks.voice === "own" ? "Your own voice-overs" : c.voice ? `${c.voice.name} · ${c.voice.provider === "fish" ? "Fish Audio" : "Google AI Studio"}` : c.picks.voice === "auto" ? "Director chooses" : c.picks.voice === "fish" ? "Fish Audio" : "Google AI Studio"}</dd>
               <dt>Colours</dt>
               <dd className="colours">
                 <i style={{ background: c.picks.theme.primary }} /> {c.picks.theme.primary} <i style={{ background: c.picks.theme.secondary }} /> {c.picks.theme.secondary}

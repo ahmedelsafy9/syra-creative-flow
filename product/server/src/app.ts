@@ -13,7 +13,7 @@ import { studioFfmpeg } from "./config/paths.ts";
 import { joinVoice, probeSeconds } from "./courses/assemble.ts";
 import { BatchError, createBatch } from "./courses/batches.ts";
 import { CourseEngine, WorkError, type EngineDeps } from "./courses/engine.ts";
-import { scanFolders } from "./courses/intake.ts";
+import { scanFolders, scanVoices } from "./courses/intake.ts";
 import { CourseStore } from "./courses/store.ts";
 import { WorkerManager, type WorkerDeps } from "./courses/workers.ts";
 import { download } from "./engine/tracker.ts";
@@ -354,6 +354,12 @@ export class App {
   scanCourses(body: unknown) {
     const { folders } = z.object({ folders: z.array(z.string().trim().min(1).max(1000)).min(1, "Add a folder first.").max(40) }).parse(body);
     return scanFolders(folders);
+  }
+
+  /** A folder of the team's own voice-overs, matched to a course's lessons (only reads). */
+  scanVoices(body: unknown) {
+    const { folder, lessons } = z.object({ folder: z.string().trim().min(1, "Choose the voice-over folder.").max(1000), lessons: z.array(z.object({ file: z.string().max(1000), title: z.string().max(200) })).min(1).max(80) }).parse(body);
+    return scanVoices(folder, lessons);
   }
 
   /** Creates a batch of courses from the New batch screen. */

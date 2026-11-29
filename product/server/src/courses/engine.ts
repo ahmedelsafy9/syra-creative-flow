@@ -110,11 +110,13 @@ export class CourseEngine {
       attempts: 0,
       ...extra,
     });
+    const own = c.picks.voice === "own";
     const tasks = [
       t("setup", "studio_setup", "server", "Set up the course in SYRA Studio", []),
       // With "Director chooses" for the look, the plan picks it from SYRA Studio's library: it waits for the setup.
       t("plan", "course_plan", "claude", "Plan the course", c.picks.lookId === "auto" ? ["setup"] : []),
-      t("voice", "course_voice", "claude", "Choose the course's voice", []),
+      // The team's own voice-overs (voice "own"): no voice to choose and nothing to record.
+      ...(own ? [] : [t("voice", "course_voice", "claude", "Choose the course's voice", [])]),
       t("frame", "course_frame", "claude", "Design the course frame", ["setup", "plan"]),
     ];
     // The team listens to each narration before anything of the lesson goes into SYRA Studio (unless they turned it off).
@@ -122,8 +124,8 @@ export class CourseEngine {
     for (const l of c.lessons) {
       const L = code(l.n);
       tasks.push(
-        t(`${L}-voice`, "lesson_voice", "claude", `${L}: record the narration`, ["voice"], { lesson: l.n }),
-        t(`${L}-join`, "voice_join", "server", `${L}: join the narration`, [`${L}-voice`], { lesson: l.n }),
+        ...(own ? [] : [t(`${L}-voice`, "lesson_voice", "claude", `${L}: record the narration`, ["voice"], { lesson: l.n })]),
+        t(`${L}-join`, "voice_join", "server", own ? `${L}: prepare your voice-over` : `${L}: join the narration`, own ? [] : [`${L}-voice`], { lesson: l.n }),
         ...(listen ? [t(`${L}-listen`, "voice_listen", "team", `${L}: listen to the narration`, [`${L}-join`], { lesson: l.n })] : []),
         t(`${L}-transcribe`, "lesson_transcribe", "server", `${L}: time every word`, [listen ? `${L}-listen` : `${L}-join`, "setup"], { lesson: l.n }),
         t(`${L}-scenes`, "lesson_scenes", "claude", `${L}: plan the scenes`, [`${L}-transcribe`, "frame"], { lesson: l.n }),
@@ -961,9 +963,19 @@ export class CourseEngine {
           if (!list.some((p) => String(p.dir).toLowerCase() === pdir!.toLowerCase())) await this.d.studio.call("open_project", { path: pdir }, 180_000);
         } else {
           const title = safeFileName(`${course.title} · course ${course.id.slice(-4)}`);
-          const r = await this.d.studio.call("create_project", { title, format: aspectSize(course.picks.aspect).studio, fps: 30 }, 180_000);
-          pid = String(r.json?.projectId ?? title);
-          pdir = String(r.json?.dir ?? "");
+          try {
+            const r = await this.d.studio.call("create_project", { title, format: aspectSize(course.picks.aspect).studio, fps: 30 }, 180_000);
+            pid = String(r.json?.projectId ?? title);
+            pdir = String(r.json?.dir ?? "");
+          } catch (e) {
+            // The setup ran before and Studio made the project, but its answer was lost (live run, 2026-11-28):
+            // open that project rather than stop the course.
+            const where = existingProjectsFolder((e as Error).message);
+            if (!where) throw e;
+            const opened = await this.d.studio.call("open_project", { path: join(where, title) }, 180_000);
+            pid = String(opened.json?.projectId ?? title);
+            pdir = String(opened.json?.dir ?? join(where, title));
+          }
         }
         const logo = await this.d.writer.edit(pid, "SYRA logo", (s) => s.call("import_media", { paths: [this.d.logoFile] }, 180_000));
         const logoMedia = String(logo.json?.imported?.[0]?.path ?? "media/logo.png");
@@ -1117,6 +1129,11 @@ function parse<T>(schema: { safeParse: (x: unknown) => { success: true; data: T 
 const r3 = (x: number) => Math.round(x * 1000) / 1000;
 
 /** Readiness, lesson states and the course status, from the tasks. */
+/** From Studio's "A folder called "X" already exists in C:\SYRA\Projects. Pick another name…": that folder; else undefined. */
+export function existingProjectsFolder(message: string): string | undefined {
+  return message.match(/already exists in (.+?)\.?\s*(?:Pick|$)/)?.[1]?.trim() || undefined;
+}
+
 export function settle(c: Course): void {
   const tasks = c.tasks ?? [];
   const byId = new Map(tasks.map((t) => [t.id, t]));
@@ -1135,6 +1152,8 @@ export function settle(c: Course): void {
     else if (st("voice_listen") === "ready") state = "listen";
     // Once the team approved the voice, the lesson goes on into SYRA Studio (import, word timings): not "voice" again.
     else if (st("voice_listen") === "done") state = "in_studio";
+    // The team's own voice-over (nothing recorded): once it's prepared, the lesson goes on into SYRA Studio.
+    else if (!mine.some((t) => t.kind === "lesson_voice") && st("voice_join") === "done" && !mine.some((t) => t.kind === "voice_listen")) state = "in_studio";
     else if (active(["lesson_voice", "voice_join", "lesson_transcribe"])) state = "voice";
     l.state = state;
     l.note = failed ? `${failed.title}: ${failed.error ?? "failed"}` : mine.find((t) => t.error === "Waiting for SYRA Studio") ? "Waiting for SYRA Studio" : undefined;

@@ -10,8 +10,11 @@ export interface ThemeChoice {
   name?: string;
 }
 
-/** The voice choice, as on the start screen: the Director chooses, Fish Audio, or Google AI Studio. */
-export type BulkVoiceRoute = "auto" | "fish" | "ai-studio";
+/**
+ * The voice choice, as on the start screen: the Director chooses, Fish Audio, Google AI Studio, or "own": the team's own
+ * voice-overs, one file per lesson from a folder (nothing is recorded).
+ */
+export type BulkVoiceRoute = "auto" | "fish" | "ai-studio" | "own";
 
 /**
  * What the team picks for a course (or for every course of a batch): the same choices as a single production on the
@@ -58,9 +61,9 @@ export const AI_STUDIO_VOICES: [string, string][] = [
   ["Achird", "friendly"], ["Zubenelgenubi", "casual"], ["Vindemiatrix", "gentle"], ["Sadachbia", "lively"], ["Sadaltager", "knowledgeable"], ["Sulafat", "warm"],
 ];
 
-/** The one narrator a course uses for all its lessons, chosen once (§3.8). */
+/** The one narrator a course uses for all its lessons, chosen once (§3.8); "own": the team's voice-overs. */
 export interface CourseVoice {
-  provider: "fish" | "ai-studio";
+  provider: "fish" | "ai-studio" | "own";
   /** Fish Audio's voice id, or AI Studio's voice name (Kore, Puck…). */
   voice: string;
   name: string;
@@ -83,6 +86,20 @@ export interface ScannedLesson {
   characters: number;
   language: CourseLanguage;
   warnings: string[];
+  /** Its voice-over, when one sits beside the scripts (or in the voice-over folder) and matches this lesson. */
+  voiceFile?: string;
+}
+
+/** A folder of voice-overs matched to a course's lessons (by number, then title, then order). */
+export interface VoiceScan {
+  folder: string;
+  /** Lesson script file → its voice-over file (full paths). */
+  pairs: Record<string, string>;
+  /** Voice-over files that matched no lesson (file names). */
+  unmatched: string[];
+  /** Lessons with no voice-over (script file paths). */
+  missing: string[];
+  errors: string[];
 }
 
 /** A course folder as the server read it, before anything is made. */
@@ -130,6 +147,8 @@ export interface CourseLesson {
   scriptFile: string;
   /** The team's original file. */
   sourceFile: string;
+  /** The team's own voice-over for this lesson (read only; a copy is used), when the course has voice "own". */
+  ownVoice?: string;
   words: number;
   language: CourseLanguage;
   state: LessonState;
@@ -294,6 +313,8 @@ export interface NewBatchRequest {
     title: string;
     /** The lesson order the team confirmed: script file paths, first lesson first. Lessons left out are skipped. */
     lessonFiles: string[];
+    /** The team's own voice-overs (voice "own"): lesson script file → its voice-over file. */
+    voiceFiles?: Record<string, string>;
     /** Per-course picks; without them the batch's picks are used. */
     picks?: CoursePicks;
   }[];

@@ -2,12 +2,12 @@
 // on the server (paths from the app are never trusted as they are), the confirmed lesson order is applied, the picks
 // are checked (the theme's colour codes), and each course gets its folder under C:\SYRA\Courses.
 
-import { mkdir } from "node:fs/promises";
-import { basename, join } from "node:path";
+import { copyFile, mkdir, stat } from "node:fs/promises";
+import { basename, extname, join } from "node:path";
 import { z } from "zod";
 import { normalizeHex, type Batch, type Course, type CourseLesson, type CoursePicks, type NewBatchRequest } from "@syra-flow/shared";
 import { safeFileName } from "./assemble.ts";
-import { readScript, scanCourse } from "./intake.ts";
+import { readScript, scanCourse, VOICE_EXT } from "./intake.ts";
 import type { CourseStore } from "./store.ts";
 
 export class BatchError extends Error {}
@@ -18,7 +18,7 @@ const Hex = z.string().refine((v) => !!normalizeHex(v), "Use a colour code like 
 export const PicksSchema = z.object({
   lookId: z.string().trim().min(1).max(120).default("auto"),
   lookName: z.string().max(120).optional(),
-  voice: z.enum(["auto", "fish", "ai-studio"]).default("auto"),
+  voice: z.enum(["auto", "fish", "ai-studio", "own"]).default("auto"),
   aspect: z.enum(["16:9", "9:16", "1:1"]).default("16:9"),
   theme: z.object({ primary: Hex, secondary: Hex, name: z.string().max(60).optional() }),
   directionPrompt: z.string().trim().max(4000).optional(),
@@ -36,6 +36,7 @@ export const NewBatchSchema = z.object({
         folder: z.string().trim().min(1).max(1000),
         title: z.string().trim().min(1, "Give every course a title.").max(120),
         lessonFiles: z.array(z.string().max(1000)).min(1, "A course needs at least one lesson.").max(80),
+        voiceFiles: z.record(z.string().max(1000), z.string().max(1000)).optional(),
         picks: PicksSchema.optional(),
       }),
     )
@@ -82,7 +83,16 @@ export async function createBatch(deps: BatchDeps, body: unknown): Promise<Batch
       const n = lessons.length + 1;
       const code = `L${String(n).padStart(2, "0")}`;
       texts.push(await readScript(l.file));
-      lessons.push({ n, code, title: l.title, scriptFile: `scripts/${code}.txt`, sourceFile: l.file, words: l.words, language: l.language, state: "waiting" });
+      // The team's own voice-over: checked now, so a missing one is said before anything starts.
+      let ownVoice: string | undefined;
+      if (picks.voice === "own") {
+        const given = Object.entries(c.voiceFiles ?? {}).find(([k]) => k.toLowerCase() === l.file.toLowerCase())?.[1];
+        if (!given) throw new BatchError(`${c.title}: "${l.title}" has no voice-over. Add it to the voice-over folder, or leave the lesson out.`);
+        const st = await stat(given).catch(() => null);
+        if (!st?.isFile() || !VOICE_EXT.has(extname(given).toLowerCase())) throw new BatchError(`${c.title}: the voice-over for "${l.title}" isn't a .wav, .mp3 or .m4a file at ${given}.`);
+        ownVoice = given;
+      }
+      lessons.push({ n, code, title: l.title, scriptFile: `scripts/${code}.txt`, sourceFile: l.file, words: l.words, language: l.language, state: "waiting", ...(ownVoice ? { ownVoice, voiceParts: [`lessons/${code}/own-voice${extname(ownVoice).toLowerCase()}`] } : {}) });
     }
     const overviewText = scan.overview ? await readScript(scan.overview.file).catch(() => undefined) : undefined;
     const id = `${stamp}-${slug(c.title)}-${rand()}`;
@@ -97,6 +107,7 @@ export async function createBatch(deps: BatchDeps, body: unknown): Promise<Batch
         ...(scan.overview && overviewText !== undefined ? { overview: { file: scan.overview.file, words: scan.overview.words, textFile: "overview.txt" } } : {}),
         lessons,
         picks: full,
+        ...(full.voice === "own" ? { voice: { provider: "own" as const, voice: "own", name: "Your own voice-overs", style: "" } } : {}),
         status: "queued",
         createdAt: now.toISOString(),
         updatedAt: now.toISOString(),
@@ -105,7 +116,16 @@ export async function createBatch(deps: BatchDeps, body: unknown): Promise<Batch
     });
   }
 
-  for (const p of planned) await deps.courses.create(p.course, p.texts);
+  for (const p of planned) {
+    // The team's voice-overs are copied in before the course exists, so its first step finds them.
+    for (const l of p.course.lessons) {
+      if (!l.ownVoice || !l.voiceParts?.[0]) continue;
+      const to = join(deps.courses.dir(p.course.id), l.voiceParts[0]);
+      await mkdir(join(to, ".."), { recursive: true });
+      await copyFile(l.ownVoice, to);
+    }
+    await deps.courses.create(p.course, p.texts);
+  }
   const batch: Batch = {
     id: batchId,
     title: req.title?.trim() || (planned.length === 1 ? planned[0]!.course.title : `${planned.length} courses · ${now.toISOString().slice(0, 10)}`),

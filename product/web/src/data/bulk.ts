@@ -1,6 +1,6 @@
 // Bulk production's calls to the Flow Server (docs/03-bulk-production.md). Live only: the simulation has no courses.
 
-import type { Batch, Course, CourseActivity, CourseScan, CourseSummary, NewBatchRequest, SavedTheme } from "@syra-flow/shared";
+import type { Batch, Course, CourseActivity, CourseScan, CourseSummary, NewBatchRequest, SavedTheme, VoiceScan } from "@syra-flow/shared";
 
 async function api<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(path, init);
@@ -47,6 +47,8 @@ export const bulk = {
   options: () => api<BulkOptions>("/api/bulk"),
   pickFolders: () => post<{ folders: string[] }>("/api/pick-folders", {}).then((r) => r.folders),
   scan: (folders: string[]) => post<{ courses: CourseScan[] }>("/api/courses/scan", { folders }).then((r) => r.courses),
+  /** A folder of the team's own voice-overs, matched to a course's lessons. */
+  scanVoices: (folder: string, lessons: { file: string; title: string }[]) => post<VoiceScan>("/api/courses/scan-voices", { folder, lessons }),
   createBatch: (req: NewBatchRequest) => post<{ batch: Batch }>("/api/batches", req).then((r) => r.batch),
   courses: () => api<CoursesView>("/api/courses"),
   course: (id: string) => api<Course>(`/api/courses/${encodeURIComponent(id)}`),

@@ -31,6 +31,7 @@ export function PicksEditor({
   onSaveTheme,
   onRemoveTheme,
   onPickFolder,
+  allowOwnVoice,
 }: {
   value: PicksDraft;
   onChange: (next: PicksDraft) => void;
@@ -43,6 +44,8 @@ export function PicksEditor({
   onRemoveTheme: (name: string) => Promise<void>;
   /** The desktop app's folder picker (absent in a browser: the path is pasted). */
   onPickFolder?: () => Promise<string | undefined>;
+  /** Courses can use the team's own voice-overs from a folder instead of making voices. */
+  allowOwnVoice?: boolean;
 }) {
   const [picking, setPicking] = useState(false);
   const [open, setOpen] = useState<"voice" | "skills" | null>(null);
@@ -57,7 +60,11 @@ export function PicksEditor({
   const chosen = value.skills ?? pickable.filter((k) => k.on).map((k) => k.id);
   const toggleSkill = (id: string) => set({ skills: chosen.includes(id) ? chosen.filter((x) => x !== id) : [...chosen, id] });
   const chosenSkills = pickable.filter((k) => chosen.includes(k.id));
-  const voiceChoices = [{ id: "auto", name: "Director chooses", description: "A voice that suits the course" }, ...voices];
+  const voiceChoices = [
+    { id: "auto", name: "Director chooses", description: "A voice that suits the course" },
+    ...voices,
+    ...(allowOwnVoice ? [{ id: "own", name: "Upload our own voice-overs", description: "One file per lesson from a folder on this PC: nothing is recorded" }] : []),
+  ];
   const voiceName = voiceChoices.find((v) => v.id === value.voice)?.name ?? "Director chooses";
 
   useEffect(() => {
@@ -89,7 +96,7 @@ export function PicksEditor({
           {open === "voice" && (
             <div className="popover" role="listbox" aria-label="Voice">
               {voiceChoices.map((v) => (
-                <button key={v.id} type="button" role="option" aria-checked={value.voice === v.id} onClick={() => (set({ voice: v.id as PicksDraft["voice"] }), setOpen(null))}>
+                <button key={v.id} type="button" role="option" aria-checked={value.voice === v.id} onClick={() => (set({ voice: v.id as PicksDraft["voice"], ...(v.id === "own" ? { listenFirst: false } : {}) }), setOpen(null))}>
                   <span>
                     <span className="t">{v.name}</span>
                     <span className="d" style={{ display: "block" }}>

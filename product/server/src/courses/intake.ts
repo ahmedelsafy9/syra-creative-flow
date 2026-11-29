@@ -4,9 +4,11 @@
 import { readdir, readFile, stat } from "node:fs/promises";
 import { basename, extname, join, resolve } from "node:path";
 import { unzipSync, strFromU8 } from "fflate";
-import type { CourseLanguage, CourseScan, ScannedLesson } from "@syra-flow/shared";
+import type { CourseLanguage, CourseScan, ScannedLesson, VoiceScan } from "@syra-flow/shared";
 
 const SCRIPT_EXT = new Set([".txt", ".md", ".markdown", ".docx"]);
+/** The team's own voice-overs: one per lesson, matched to the scripts. */
+export const VOICE_EXT = new Set([".wav", ".mp3", ".m4a"]);
 /** Files we recognise as scripts but can't read yet: the team is told what to do. */
 const UNREAD_EXT = new Map([
   [".pdf", "PDF isn't read yet: save it as .docx or .txt"],
@@ -79,7 +81,8 @@ export async function scanCourse(folder: string): Promise<CourseScan> {
   const errors: string[] = [];
   const warnings: string[] = [];
   const files = entries.map((e) => e.name).filter(isScriptLike).sort((a, b) => collator.compare(normalizeDigits(a), normalizeDigits(b)));
-  const other = entries.filter((e) => !isScriptLike(e.name) && !e.name.startsWith(".") && !e.name.startsWith("~$")).length;
+  const voiceNames = entries.map((e) => e.name).filter(isVoice);
+  const other = entries.filter((e) => !isScriptLike(e.name) && !isVoice(e.name) && !e.name.startsWith(".") && !e.name.startsWith("~$")).length;
   if (other) warnings.push(`${other} other file${other === 1 ? "" : "s"} in the folder ${other === 1 ? "was" : "were"} left out (only scripts are used).`);
 
   let overview: CourseScan["overview"];
@@ -132,7 +135,73 @@ export async function scanCourse(folder: string): Promise<CourseScan> {
   const median = sorted[Math.floor(sorted.length / 2)] ?? 0;
   for (const l of lessons) if (lessons.length >= 3 && median > 0 && l.words > median * 3) l.warnings.push("Much longer than the other lessons: is it two lessons, or the overview?");
 
+  // Voice-overs beside the scripts are matched to the lessons by themselves.
+  if (voiceNames.length && lessons.length) {
+    const v = pairVoices(folder, voiceNames, lessons);
+    for (const l of lessons) if (v.pairs[l.file]) l.voiceFile = v.pairs[l.file];
+    warnings.push(`${Object.keys(v.pairs).length} of ${lessons.length} lessons have a voice-over in this folder${v.unmatched.length ? `; ${v.unmatched.length} voice-over${v.unmatched.length === 1 ? "" : "s"} matched no lesson (${v.unmatched.slice(0, 3).join(", ")})` : ""}.`);
+  }
+
   return { folder, title: cleanTitle(basename(folder)) || "Course", language: courseLanguage(lessons), lessons, overview, errors, warnings };
+}
+
+function isVoice(name: string): boolean {
+  return !name.startsWith(".") && VOICE_EXT.has(extname(name).toLowerCase());
+}
+
+/** A file name's lesson number ("Lesson 03", "L3", "03 - …", "1.2", Arabic digits): "3", "1.2"; none: "". */
+function lessonKey(name: string): string {
+  const m = normalizeDigits(stem(name)).match(/(\d+(?:[.\-_]\d+)*)/);
+  return m ? m[1]!.split(/[.\-_]/).map((x) => String(Number(x))).join(".") : "";
+}
+
+/** Lowercase letters and digits only: to match a voice-over to a lesson by its title. */
+function plain(s: string): string {
+  return cleanTitle(s).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
+}
+
+/** Matches voice-over files to lessons: by lesson number, then by title, then (same count, no numbers) by order. */
+function pairVoices(folder: string, voiceNames: string[], lessons: { file: string; title: string }[]): Omit<VoiceScan, "errors"> {
+  const names = [...voiceNames].sort((a, b) => collator.compare(normalizeDigits(a), normalizeDigits(b)));
+  const pairs: Record<string, string> = {};
+  const used = new Set<string>();
+  const take = (lessonFile: string, name: string) => {
+    pairs[lessonFile] = join(folder, name);
+    used.add(name);
+  };
+  // 1. The same lesson number, when it is unambiguous on both sides.
+  const byKey = new Map<string, string[]>();
+  for (const n of names) {
+    const k = lessonKey(n);
+    if (k) byKey.set(k, [...(byKey.get(k) ?? []), n]);
+  }
+  const lessonKeys = lessons.map((l) => lessonKey(basename(l.file)));
+  for (const [i, l] of lessons.entries()) {
+    const k = lessonKeys[i]!;
+    const hits = k ? byKey.get(k) : undefined;
+    if (hits?.length === 1 && lessonKeys.filter((x) => x === k).length === 1) take(l.file, hits[0]!);
+  }
+  // 2. The same title.
+  for (const l of lessons) {
+    if (pairs[l.file]) continue;
+    const want = plain(l.title);
+    const hit = want && names.find((n) => !used.has(n) && plain(stem(n)) === want);
+    if (hit) take(l.file, hit);
+  }
+  // 3. Nothing matched at all, and as many voice-overs as lessons: in order.
+  if (!used.size && names.length === lessons.length) for (const [i, l] of lessons.entries()) take(l.file, names[i]!);
+  return { folder, pairs, unmatched: names.filter((n) => !used.has(n)), missing: lessons.filter((l) => !pairs[l.file]).map((l) => l.file) };
+}
+
+/** A folder of voice-overs (the team's own), matched to a course's lessons. Only reads. */
+export async function scanVoices(raw: string, lessons: { file: string; title: string }[]): Promise<VoiceScan> {
+  const folder = resolve(raw.trim().replace(/^"(.*)"$/, "$1"));
+  const base: VoiceScan = { folder, pairs: {}, unmatched: [], missing: lessons.map((l) => l.file), errors: [] };
+  const info = await stat(folder).catch(() => null);
+  if (!info?.isDirectory()) return { ...base, errors: [`There is no folder at ${folder}.`] };
+  const names = (await readdir(folder, { withFileTypes: true })).filter((e) => e.isFile() && isVoice(e.name)).map((e) => e.name);
+  if (!names.length) return { ...base, errors: [`No voice-overs in ${basename(folder)} (.wav, .mp3 or .m4a).`] };
+  return { ...pairVoices(folder, names, lessons), errors: [] };
 }
 
 /** A script's plain text: .txt / .md (UTF-8, UTF-16 or Windows Arabic), .docx (its paragraphs). */
