@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type DragEvent } from "react";
-import { Check, ChevronDown, ImagePlus, Upload, Wand2, X } from "lucide-react";
+import { Check, ChevronDown, ImagePlus, Mic, Upload, Wand2, X } from "lucide-react";
 import type { ApprovalMode, Aspect } from "@syra-flow/shared";
 import { formatDuration } from "@syra-flow/shared";
 import { StatusPill, useToast } from "../components/bits.tsx";
@@ -14,6 +14,11 @@ function spokenSeconds(text: string): number {
 
 type Ref = { name: string; url: string; file: File };
 
+/** The person's own voice-over, chosen on this screen: it is uploaded with the production and becomes the narration. */
+type Recording = { name: string; url: string; file: File };
+const RECORDING = /\.(wav|mp3|m4a)$/i;
+const MB = (n: number) => `${(n / 1_000_000).toFixed(n < 10_000_000 ? 1 : 0)} MB`;
+
 export function StartScreen() {
   const source = useSource();
   const { status, options } = useMeta();
@@ -25,6 +30,7 @@ export function StartScreen() {
   const [approvals, setApprovals] = useState<ApprovalMode>("guided");
   const [direction, setDirection] = useState("");
   const [refs, setRefs] = useState<Ref[]>([]);
+  const [recording, setRecording] = useState<Recording | null>(null);
   const [open, setOpen] = useState<"voice" | "approvals" | "skills" | null>(null);
   const [pickingLook, setPickingLook] = useState(false);
   /** The skills ticked for this video; null until the person changes them (then the "every video" ones count). */
@@ -34,6 +40,7 @@ export function StartScreen() {
   const [toast, notify] = useToast();
   const scriptFile = useRef<HTMLInputElement>(null);
   const refFile = useRef<HTMLInputElement>(null);
+  const voiceFile = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -82,6 +89,18 @@ export function StartScreen() {
     setRefs((r) => [...r, ...ok.map((f) => ({ name: f.name, url: URL.createObjectURL(f), file: f }))]);
   }
 
+  function chooseRecording(files: FileList | null) {
+    const f = files?.[0];
+    if (!f) return;
+    if (!RECORDING.test(f.name) || f.size > 500_000_000) {
+      notify("Your voice-over can be a WAV, MP3 or M4A file, up to 500 MB.");
+      return;
+    }
+    if (recording) URL.revokeObjectURL(recording.url);
+    setRecording({ name: f.name, url: URL.createObjectURL(f), file: f });
+    setVoice("own");
+  }
+
   function onDrop(e: DragEvent) {
     e.preventDefault();
     setOver(false);
@@ -93,6 +112,7 @@ export function StartScreen() {
     setBusy(true);
     try {
       const referenceAssetIds = source.upload ? await Promise.all(refs.map((r) => source.upload!(r.file))) : [];
+      const voiceUploadId = voice === "own" && recording && source.upload ? await source.upload(recording.file) : undefined;
       const id = await source.create({
         script: script.trim(),
         aspect,
@@ -100,6 +120,7 @@ export function StartScreen() {
         voice: voice === "auto" ? undefined : voice,
         directionPrompt: direction.trim() || undefined,
         referenceAssetIds,
+        ...(voiceUploadId ? { voiceUploadId } : {}),
         approvals,
         ...(options.skills.length ? { skills: [...builtIns, ...chosen] } : {}),
       });
@@ -185,7 +206,7 @@ export function StartScreen() {
           </button>
           {open === "voice" && (
             <div className="popover" role="listbox" aria-label="Voice">
-              {[{ id: "auto", name: "Director chooses", description: "A voice that suits the script" }, ...options.voices, { id: "own", name: "My own recording", description: "Claude asks you for the file when it's time" }].map((v) => (
+              {[{ id: "auto", name: "Director chooses", description: "A voice that suits the script" }, ...options.voices, { id: "own", name: "My own recording", description: "Upload your voice-over (WAV, MP3 or M4A): it becomes the narration" }].map((v) => (
                 <button
                   key={v.id}
                   type="button"
@@ -193,7 +214,11 @@ export function StartScreen() {
                   aria-checked={voice === v.id}
                   onClick={() => {
                     if (v.id === "own" && source.kind !== "live") notify("Using your own recording works with the live app.");
-                    else setVoice(v.id);
+                    else {
+                      setVoice(v.id);
+                      // Choosing your own recording asks for the file at once (it can be changed below).
+                      if (v.id === "own" && !recording) voiceFile.current?.click();
+                    }
                     setOpen(null);
                   }}
                 >
@@ -243,6 +268,48 @@ export function StartScreen() {
           )}
         </div>
       </div>
+
+      <input ref={voiceFile} type="file" accept=".wav,.mp3,.m4a,audio/wav,audio/mpeg,audio/mp4,audio/x-m4a" hidden onChange={(e) => (chooseRecording(e.target.files), (e.target.value = ""))} />
+      {voice === "own" && (
+        <div className="own-voice">
+          <Mic aria-hidden />
+          {recording ? (
+            <>
+              <span className="ov-name" dir="auto">
+                <b>{recording.name}</b>
+                <span>{MB(recording.file.size)} · your voice-over is the narration, as it is</span>
+              </span>
+              <audio src={recording.url} controls preload="metadata" aria-label="Listen to your voice-over" />
+              <span className="ov-actions">
+                <button type="button" className="btn quiet small" onClick={() => voiceFile.current?.click()}>
+                  Change
+                </button>
+                <button
+                  type="button"
+                  className="btn quiet small"
+                  aria-label="Remove the voice-over"
+                  onClick={() => {
+                    URL.revokeObjectURL(recording.url);
+                    setRecording(null);
+                  }}
+                >
+                  <X />
+                </button>
+              </span>
+            </>
+          ) : (
+            <>
+              <span className="ov-name">
+                <b>Your voice-over</b>
+                <span>WAV, MP3 or M4A. Or leave it for now: Claude asks you for it when it's time.</span>
+              </span>
+              <button type="button" className="btn small" onClick={() => voiceFile.current?.click()}>
+                <Upload /> Choose the file
+              </button>
+            </>
+          )}
+        </div>
+      )}
 
       {pickable.length > 0 && (
         <div className="choice skill-pick">
@@ -323,7 +390,7 @@ export function StartScreen() {
 
       <div className="start-go">
         <button type="button" className="btn primary big" disabled={!script.trim() || busy || !ready} onClick={() => void start()}>
-          {source.kind === "live" ? "Prepare for Claude" : "Start production"}
+          {busy && recording && voice === "own" ? "Uploading your voice-over…" : source.kind === "live" ? "Prepare for Claude" : "Start production"}
         </button>
         {source.kind === "live" && (
           <a className="btn quiet" href="#/courses">

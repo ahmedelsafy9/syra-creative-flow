@@ -25,7 +25,7 @@ import { SKILL_USES, SkillManager, UseList, useKeys } from "./skills/manage.ts";
 import { StudioClient } from "./studio/client.ts";
 import { ProductionStore } from "./store/productionStore.ts";
 
-const UPLOAD_TYPES = /^(image\/(png|jpeg|webp)|audio\/(wav|x-wav|wave|mpeg)|text\/plain)$/;
+const UPLOAD_TYPES = /^(image\/(png|jpeg|webp)|audio\/(wav|x-wav|wave|vnd\.wave|mpeg|mp3|mp4|x-m4a|m4a|aac)|text\/plain)$/;
 const AddSkill = z.object({
   from: z.literal("write").optional(),
   title: z.string().trim().min(2, "Give the skill a name.").max(80),
@@ -300,7 +300,7 @@ export class App {
   /** Stages an upload until a production uses it. Only images, audio and plain text are accepted. */
   async upload(name: string, type: string, data: Buffer): Promise<{ id: string; name: string }> {
     const mime = type.split(";")[0]!.trim().toLowerCase();
-    if (!UPLOAD_TYPES.test(mime)) throw new z.ZodError([{ code: "custom", path: ["file"], message: "Only PNG, JPEG or WebP images, WAV or MP3 audio, and plain text can be uploaded.", input: mime }]);
+    if (!UPLOAD_TYPES.test(mime)) throw new z.ZodError([{ code: "custom", path: ["file"], message: "Only PNG, JPEG or WebP images, WAV, MP3 or M4A audio, and plain text can be uploaded.", input: mime }]);
     const clean = decodeURIComponent(name).replace(/[^\p{L}\p{N}._ -]/gu, "_").replace(/^\.+/, "") || "file";
     // Long file names (e.g. images saved from the web) are shortened, keeping the extension, so the id stays well
     // inside what a production request accepts.

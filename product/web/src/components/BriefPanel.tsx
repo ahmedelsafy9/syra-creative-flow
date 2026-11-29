@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Pencil } from "lucide-react";
 import type { Command, Production } from "@syra-flow/shared";
 import { useMeta } from "../data/hooks.ts";
+import { TrackPlayer } from "./bits.tsx";
 
 const ASPECT_NAME = { "16:9": "Landscape 16:9", "9:16": "Vertical 9:16", "1:1": "Square 1:1" } as const;
 
@@ -11,6 +12,8 @@ export function BriefPanel({ p, send, notify }: { p: Production; send: (c: Comma
   const [text, setText] = useState("");
   const finished = p.status === "completed" || p.status === "cancelled";
   const { options } = useMeta();
+  // The voice-over the person uploaded on the start screen: it is the narration.
+  const own = p.assets.find((a) => a.kind === "voice" && a.source === "You" && a.title === "Your recording");
   const skillTitles = (p.input.skills ?? [])
     .map((id) => options.skills.find((k) => k.id === id))
     .filter((k) => k && !k.always && k.source !== "built-in")
@@ -38,6 +41,11 @@ export function BriefPanel({ p, send, notify }: { p: Production; send: (c: Comma
             {openScript ? "Show less" : "Show the whole script"}
           </button>
         </div>
+        {own && (
+          <div className="own-voice-brief">
+            <TrackPlayer url={own.url} title="Your recording" durationSec={own.durationSec} onNotice={notify} />
+          </div>
+        )}
         <div>
           <dl className="facts">
             <dt>Format</dt>
@@ -45,7 +53,7 @@ export function BriefPanel({ p, send, notify }: { p: Production; send: (c: Comma
             <dt>Look</dt>
             <dd>{p.direction?.look.name ?? (p.input.style ? p.input.style : "Director chooses")}</dd>
             <dt>Voice</dt>
-            <dd>{p.direction?.voice.voiceName ?? "Director chooses"}</dd>
+            <dd>{p.direction?.voice.voiceName ?? (p.input.voice === "own" ? "Your own recording" : p.input.voice === "fish" ? "Fish Audio" : p.input.voice === "ai-studio" ? "Google AI Studio" : "Director chooses")}</dd>
             <dt>Checks</dt>
             <dd>{p.input.approvals === "guided" ? "At the key moments" : "Only if stuck"}</dd>
             {skillTitles.length > 0 && (

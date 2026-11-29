@@ -159,4 +159,27 @@ describe("application API", () => {
     const p = app.store.get(((await r.json()) as { id: string }).id)!;
     expect(p.assets.some((a) => a.kind === "reference")).toBe(true);
   });
+
+  it("takes the person's own voice-over with the production, and Claude's voice steps use it as it is", async () => {
+    // A phone recording (M4A) uploads like any other file.
+    const up = await fetch(`${base}/api/uploads`, { method: "POST", headers: { "Content-Type": "audio/x-m4a", "X-File-Name": encodeURIComponent("My voice-over.m4a") }, body: new Uint8Array([0, 0, 0, 24, 102, 116, 121, 112]) });
+    expect(up.status).toBe(200);
+    const { id: voiceUploadId } = (await up.json()) as { id: string };
+    const r = await fetch(`${base}/api/productions`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ script: "A test read in my own voice.", voice: "own", voiceUploadId }) });
+    expect(r.status).toBe(201);
+    const p = app.store.get(((await r.json()) as { id: string }).id)!;
+    const rec = p.assets.find((a) => a.kind === "voice");
+    expect(rec).toMatchObject({ title: "Your recording", source: "You" });
+    expect(rec!.file).toMatch(/\.m4a$/);
+
+    // The voice and direction cards point Claude at that file and say not to ask or record another voice.
+    const { taskCard, ownRecording } = await import("../src/director/cards.ts");
+    expect(ownRecording(p)?.id).toBe(rec!.id);
+    const ctx = (kind: "voice" | "creative_direction") => ({ p, t: { id: "t1", kind, title: kind, why: "test", status: "running", deps: [] } as any, inboxDir: "C:/inbox", assetsDir: "C:/assets", voiceRoute: "own" as const });
+    const voice = taskCard(ctx("voice"), []);
+    expect(voice).toContain(`asset ${rec!.id} "Your recording"`);
+    expect(voice).toMatch(/never ask for it, never record another voice/);
+    expect(voice).not.toMatch(/drop the voice-over file into the production's inbox/);
+    expect(taskCard(ctx("creative_direction"), [])).toMatch(/no voice to choose or audition/);
+  });
 });

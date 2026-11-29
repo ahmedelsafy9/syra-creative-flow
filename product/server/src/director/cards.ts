@@ -2,6 +2,7 @@
 // person has connected), the skills to follow, and the output flow_submit expects. Kept precise and short: Claude
 // already knows how to use tools; the card says which, in what order, and what "done" means here.
 
+import { join } from "node:path";
 import type { Production, Task, TaskKind } from "@syra-flow/shared";
 
 export interface CardContext {
@@ -20,16 +21,34 @@ const VOICE_HOW: Record<CardContext["voiceRoute"], string> = {
   own: `The person's own recording: ask them (flow_ask, kind choice) to drop the voice-over file into the production's inbox folder, then flow_wait; register it with flow_add_asset(path).`,
 };
 
+/** The title of the voice-over the person uploaded on the start screen (tracker.prepare). */
+export const OWN_RECORDING = "Your recording";
+
+/** The voice-over the person uploaded with the production, if any: it is the narration, used as it is. */
+export function ownRecording(p: Production) {
+  return p.assets.find((a) => a.kind === "voice" && a.source === "You" && a.title === OWN_RECORDING);
+}
+
+/** A line that names the person's uploaded recording for a card, with its file path. */
+function ownLine(c: CardContext): string | undefined {
+  const rec = ownRecording(c.p);
+  if (!rec) return undefined;
+  return `The person uploaded their own voice-over with the production: asset ${rec.id} "${rec.title}", file ${join(c.assetsDir, rec.file ?? "")}${rec.durationSec ? `, ${Math.round(rec.durationSec)} s` : ""}. It is the narration, as it is: never ask for it, never record another voice, and never change its words or timing.`;
+}
+
 const HOW: Record<TaskKind, (c: CardContext) => string> = {
   analyze_script: (c) => `Read the script in the brief twice.${c.p.input.directionPrompt ? " Read the person's direction (brief.directionPrompt) as carefully: the plan, the length, the pace and the skills you pick serve it." : ""} Follow the script-analysis skill (included below) and the egyptian-arabic-explainer skill when the script is Arabic (flow_skill). Report progress with flow_report in plain sentences. Then flow_submit the analysis AND the production plan: every task after this one, from the kinds listed in script-analysis, with ids, dependencies and the skill ids each task should start with. Plan one build_scene per expected scene (number them with "scene"); the plan is adjusted to the real scene count after plan_scenes. Always include preview_gate before render.`,
 
   creative_direction: (c) => `Choose ONE direction (creative-direction skill below).${c.p.input.directionPrompt ? ` Start from the person's own direction (brief.directionPrompt): "${c.p.input.directionPrompt.replace(/\s+/g, " ").slice(0, 600)}". The look, tone, pacing and voice you pick must match it; in the direction check, say in one line how your choice follows it.` : ""}
 1. Look: syra-studio list_styles(query) with 2–3 queries from the script's world (Arabic search words work), then get_style(id) for 2–3 candidates. Pick one; to show it, call flow_capture_style(styleId) — it registers the look's thumbnail and returns its asset id.
-2. Voice (route "${c.voiceRoute}"): ${VOICE_HOW[c.voiceRoute]} Audition 1–2 candidates with the script's first sentence; register each sample with flow_add_asset(kind "voice", title "<voice name>: sample", url or path).
+2. Voice (route "${c.voiceRoute}"): ${ownLine(c) ? `${ownLine(c)} There is no voice to choose or audition: in the direction, the voice is the person's own recording.` : `${VOICE_HOW[c.voiceRoute]} Audition 1–2 candidates with the script's first sentence; register each sample with flow_add_asset(kind "voice", title "<voice name>: sample", url or path).`}
 3. ${c.p.input.approvals === "guided" ? `Show the person: flow_ask(kind "direction", question "Is this the right direction?", options continue / look / voice, assetIds [thumbnail, sample]) and flow_wait. If they want a change, change it and ask again.` : "Autopilot: decide yourself and record it with flow_decide."}
 4. flow_decide for the look and the voice, then flow_submit.`,
 
-  voice: (c) => `Record the whole narration (analysis.narration in the brief, exactly those words) with the chosen voice (direction.voice). ${VOICE_HOW[(c.p.direction?.voice as { route?: CardContext["voiceRoute"] })?.route ?? c.voiceRoute]} Split very long texts at idea boundaries only if the service requires it, then register every part. Register the narration with flow_add_asset(kind "voice", title "Narration"). Listen-check what you can (length vs the estimate). flow_submit its assetId and duration; the next step plays it to the person.`,
+  voice: (c) =>
+    ownLine(c)
+      ? `${ownLine(c)} Register it as the narration: flow_add_asset(kind "voice", title "Narration", path = that file). Listen-check what you can (its length against the script's estimate; if it clearly reads a different script, say so with flow_report). flow_submit its assetId and duration; the next step plays it to the person.`
+      : `Record the whole narration (analysis.narration in the brief, exactly those words) with the chosen voice (direction.voice). ${VOICE_HOW[(c.p.direction?.voice as { route?: CardContext["voiceRoute"] })?.route ?? c.voiceRoute]} Split very long texts at idea boundaries only if the service requires it, then register every part. Register the narration with flow_add_asset(kind "voice", title "Narration"). Listen-check what you can (length vs the estimate). flow_submit its assetId and duration; the next step plays it to the person.`,
 
   voice_review: () => `The person listens to the whole narration before anything is built on it. Ask in the app: flow_ask(kind "voice", question "Listen to the narration", why "Everything is timed to this voice, so this is the moment to change it", options continue "Sounds good, continue" (recommended) / redo "Record it again", assetIds [the newest "Narration" asset]). Tell them in the chat too, then flow_wait. If they choose redo, their note says what to change (voice, speed, pronunciation, a word, the feeling): record the whole narration again with the change (same tools as the voice step), register it with flow_add_asset(kind "voice", title "Narration"), and ask again with the new asset. flow_submit approved: true with the approved narration's assetId and duration once they say continue.`,
 

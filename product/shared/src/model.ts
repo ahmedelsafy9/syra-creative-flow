@@ -310,6 +310,8 @@ export interface NewProductionRequest {
   instructions?: string;
   directionPrompt?: string;
   referenceAssetIds: string[];
+  /** The person's own voice-over, uploaded with the production (POST /api/uploads); it becomes the narration. */
+  voiceUploadId?: string;
   approvals: ApprovalMode;
   /** Skill ids for this production; absent means the ones that are on in Settings. */
   skills?: string[];

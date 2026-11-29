@@ -8,7 +8,7 @@ import { extname, isAbsolute, join } from "node:path";
 import type { Approval, ApprovalOption, Asset, AssetKind, Command, NewEvent, NewProductionRequest, Production, Task, TaskKind } from "@syra-flow/shared";
 import type { Paths } from "../config/paths.ts";
 import type { Settings } from "../config/settings.ts";
-import { brief, taskCard } from "../director/cards.ts";
+import { brief, OWN_RECORDING, taskCard } from "../director/cards.ts";
 import { OUTPUTS, outputShape } from "../director/outputs.ts";
 import type { SkillCatalog } from "../skills/catalog.ts";
 import type { StudioClient } from "../studio/client.ts";
@@ -150,6 +150,8 @@ export class Tracker {
         /* an upload that vanished is skipped */
       }
     }
+    // The person's own voice-over: it is the narration, so the voice steps use it as it is (cards.ts, ownRecording).
+    if (req.voiceUploadId) await this.addAsset(id, { path: join(this.d.paths.dataDir, "uploads", req.voiceUploadId), kind: "voice", title: OWN_RECORDING, source: "You" });
     return id;
   }
 

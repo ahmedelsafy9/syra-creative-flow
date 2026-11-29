@@ -16,7 +16,8 @@ import { handleMcp } from "../mcp/server.ts";
 
 const LOCAL_HOSTS = new Set(["127.0.0.1", "localhost", "[::1]"]);
 const JSON_LIMIT = 25_000_000;
-const UPLOAD_LIMIT = 60_000_000;
+// Voice-overs are the big uploads: a long WAV runs to hundreds of MB.
+const UPLOAD_LIMIT = 500_000_000;
 const SKILL_UPLOAD_LIMIT = 300_000_000;
 
 export class HttpError extends Error {
@@ -36,6 +37,7 @@ const NewProduction = z.object({
   instructions: z.string().max(4000).optional(),
   directionPrompt: z.string().trim().max(4000).optional(),
   referenceAssetIds: z.array(z.string().max(120)).max(8).default([]),
+  voiceUploadId: z.string().max(120).optional(),
   approvals: z.enum(["guided", "autopilot"]).default("guided"),
   skills: z.array(z.string().max(64)).max(60).optional(),
 });
