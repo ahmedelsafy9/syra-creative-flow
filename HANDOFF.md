@@ -1,9 +1,61 @@
 # SYRA Creative Flow — development handoff
 
-Last updated **2026-11-28** after three build sessions (27th: the product; 27th evening: desktop app and skills;
-28th: visual identity, look search, own-skills picker, direction prompt, voice review, data-folder fix). Give this file
-to a new session first: it is the shortest complete picture. Everything here was checked when written; verify anything
-marked *unverified* before relying on it.
+Last updated **2026-11-29**. Give this file to a new session first: it is the shortest complete picture. Everything
+here was checked when written; verify anything marked *unverified* before relying on it.
+
+---
+
+## START HERE (2026-11-29, evening) — the state today
+
+**Released: 0.2.12** (GitHub, public installer). **Installed on the owner's PC: 0.2.10** (it updates itself; the owner
+may install by hand). Git: `main` = `24b2a0b`, everything pushed, working tree clean.
+
+**How shipping works now (no manual installer builds):**
+- Code: **private** repo `ahmedelsafy9/syra-creative-flow` (this folder; `gh` CLI signed in as `ahmedelsafy9`, at
+  `C:\Program Files\GitHub CLI\gh.exe`, not on bash's PATH).
+- **Every push to `main` = a release for all users.** `.github/workflows/release.yml`: typecheck → tests → version
+  `0.2.<run number>` → build (`--publish never`) → upload installer + blockmap + `latest.yml` to a draft in the
+  **public** repo `ahmedelsafy9/syra-creative-flow-releases` → check → publish. A failed check publishes nothing.
+  Secret `RELEASES_TOKEN` = fine-grained PAT (Contents R/W on the releases repo only), **expires ~2027-11**.
+  Batch edits before pushing; a doc-only push also makes a release.
+- Download link for users (always newest): https://github.com/ahmedelsafy9/syra-creative-flow-releases/releases/latest/download/SYRA-Creative-Flow-Setup.exe
+  (running it over an install updates in place). Unsigned → SmartScreen "More info → Run anyway".
+- Installed apps update themselves (`desktop/src/updates.ts`, electron-updater): check at start + every 2 h (owner
+  wants 2 h, not shorter), download quietly, "Restart to update" bar in the app + tray; installs on quit otherwise.
+- App UI in a browser while the app runs: http://127.0.0.1:4310/ . Claude's MCP: http://127.0.0.1:4310/mcp (token).
+
+**Built 2026-11-29 (all tested; see git log for details):**
+1. *Skill Center for everyone:* `product/skills-library` (13 skills from the owner's PC; refresh with
+   `node scripts/sync-skills.mjs` in `product/`, then push). On every start the installed app installs missing skills
+   into `~/.claude/skills`, updates only the ones it installed and the user didn't change, never touches the user's own
+   (or skills added in the app), and connects Claude to `syra-creative-flow` and `google-flow` when missing
+   (`server/src/setup/claude.ts`, `skills/library.ts`). Google Flow MCP ships in `product/vendor/google-flow-mcp` (MIT
+   fork) and runs on the app's own Node. Skills are stored byte for byte (`.gitattributes`); empty folders go through
+   the manifest (the installer builder drops dot-files).
+2. *Save to folder:* courses and single videos can name a folder; narrations and videos land there by themselves.
+3. *Realistic scenes (Google Flow):* credit budget set up front; `flow_spend` / `flow_work_spend` book each clip's
+   dry-run price, refused past the budget. **Unverified live** (no real clip made yet; a `<video>` in a lesson not
+   rendered by Studio yet).
+4. *Own voice-overs in courses:* Voice = "Upload our own voice-overs": a folder, matched to lessons by number → title
+   → order (`courses/intake.ts` `scanVoices`); voice-overs beside the scripts are found by themselves. The course
+   records nothing (no `course_voice` / `lesson_voice`); WAV/MP3/M4A all work (tested with real files).
+5. *Render by itself:* "Looks good, render it" on a production now renders in SYRA Studio from the app
+   (`tracker.renderInStudio`); before, it waited for a Claude chat and "did nothing". Try again re-renders.
+   **Not yet tried on the owner's real production** ("The Version of You Ahead", eacx, still waiting for its render).
+6. Course page per course (`#/c/<id>`), voice listening step, per-course choices, Studio projects reopen by themselves.
+
+**Open / next:**
+- Owner's courses BK-RET-02 and BK-RET-04 are paused waiting on Google AI Studio voices (need a Claude session with a
+  browser). BK-RET-04's stuck Studio setup is fixed in 0.2.11+: press Try again after updating.
+- The experiment server (port 4399, scratchpad) is gone; its report was never written.
+- Workers load every MCP server registered in Claude (Creative OS, Google Flow) → memory: consider
+  `--strict-mcp-config` plus the servers they need.
+- Ideas the owner parked: a per-course "course director" session (like course-animate's master session: frame and
+  3-second-sample approvals, final course check).
+
+**Gotchas from these sessions:** backslashes in tool commands are halved (write scripts with the Write tool, or use
+forward slashes); PowerShell variables ignore case (`$s` = `$S`); in a `&&` chain, `grep` hides a failing test —
+check the test summary before committing; GitHub's build machine is faster, so tests must not depend on timing.
 
 ---
 
