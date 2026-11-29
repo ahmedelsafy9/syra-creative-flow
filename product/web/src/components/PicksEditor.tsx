@@ -8,6 +8,7 @@ import { normalizeHex, themeHints, type CoursePicks, type SavedTheme } from "@sy
 import type { LookOption, SkillOption, VoiceOption } from "../data/source.ts";
 import { Dialog } from "./bits.tsx";
 import { LookPicker } from "./LookPicker.tsx";
+import { RealScenesField } from "./RealScenesField.tsx";
 
 export type PicksDraft = CoursePicks;
 
@@ -210,6 +211,8 @@ export function PicksEditor({
           placeholder={"Tell the Director the feel you want: mood, pace, audience, music, references.\nمثلاً: إحساس دافي وهادي، لجمهور موظفين جداد"}
         />
       </div>
+
+      <RealScenesField value={value.realScenes} onChange={(r) => set({ realScenes: r })} what="this course (all its lessons)" />
 
       <SaveFolderField value={value.saveFolder} onChange={(f) => set({ saveFolder: f })} onPick={onPickFolder} what="voices and videos" />
 

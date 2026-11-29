@@ -292,6 +292,16 @@ function build(app: App): McpServer {
   );
 
   server.registerTool(
+    "flow_work_spend",
+    {
+      title: "Bulk: book Google Flow credits",
+      description: "Before generating a realistic-scene clip: book its exact price (the dry run's credit_estimate) inside the course's approved Google Flow credits. Refused when they are used up: then submit { skipped } and the scene becomes motion graphics. Never spend Flow credits without a booking.",
+      inputSchema: { ...taskRef, credits: z.number().int().min(1).max(500), what: z.string().min(3).max(160) },
+    },
+    (a) => work("flow_work_spend", async () => ({ text: await app.engine.spend(a.taskId, a.lease, a.credits, a.what) })),
+  );
+
+  server.registerTool(
     "flow_work_fail",
     {
       title: "Bulk: a task can't be done",

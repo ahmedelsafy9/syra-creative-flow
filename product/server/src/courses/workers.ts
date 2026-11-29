@@ -120,7 +120,10 @@ export class WorkerManager {
 
   private launch(name: string, exe: string, config: string, fish: string): void {
     const model = this.d.settings().workers.model;
-    const tools = ["flow_work", "flow_work_submit", "flow_work_try", "flow_work_frame", "flow_work_add_font", "flow_work_decide", "flow_work_fail", "flow_skill"].map((t) => `mcp__${SERVER}__${t}`);
+    const tools = ["flow_work", "flow_work_submit", "flow_work_try", "flow_work_frame", "flow_work_add_font", "flow_work_decide", "flow_work_fail", "flow_work_spend", "flow_skill"].map((t) => `mcp__${SERVER}__${t}`);
+    // Realistic scenes: the Google Flow MCP the app connects to Claude (setup/claude.ts). Paid generation still needs
+    // a booking (flow_work_spend) and Flow's own approval token from the dry run.
+    const googleFlow = ["flow_status", "flow_connect", "flow_project_open", "flow_capabilities", "flow_generate_video", "flow_media_download", "flow_screenshot", "flow_inspect"].map((t) => `mcp__google-flow__${t}`);
     const voice = ["text_to_speech", "get_speech", "list_speech_history", "search_voices"].map((t) => `${fish}__${t}`);
     const args = [
       "-p",
@@ -132,7 +135,7 @@ export class WorkerManager {
       "--permission-mode",
       "dontAsk",
       "--allowedTools",
-      [...tools, ...voice].join(","),
+      [...tools, ...voice, ...googleFlow].join(","),
       "--no-session-persistence",
       "--output-format",
       "stream-json",

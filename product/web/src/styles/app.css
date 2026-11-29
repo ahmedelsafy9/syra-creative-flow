@@ -821,3 +821,5 @@ a.tile.done:hover { box-shadow: 0 0 0 2px var(--done-wash); }
 .rs-presets button { min-width: 52px; padding: 5px 10px; border-radius: 999px; border: 1px solid var(--line-2); background: transparent; color: var(--ink-2); cursor: pointer; font: inherit; font-size: 13px; }
 .rs-presets button[aria-checked="true"] { background: var(--violet-wash); border-color: var(--violet); color: var(--ink); }
 .rs-presets input { width: 90px; border: 1px solid var(--line); border-radius: 8px; padding: 5px 8px; background: var(--surface-solid); color: var(--ink); font-size: 13px; }
+.clip-tag { display: inline-block; margin-inline-end: 6px; padding: 1px 8px; border-radius: 999px; font-size: 11.5px; background: var(--violet-wash); color: var(--violet-2); border: 1px solid var(--violet); vertical-align: 1px; }
+.clip-tag.off { background: var(--tint); color: var(--mute); border-color: var(--line); }

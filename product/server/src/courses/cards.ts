@@ -28,7 +28,12 @@ export interface CardInput {
   /** Word timings: [index, start, end, text]. */
   words?: [number, number, number, string][];
   skills: CardSkill[];
+  /** Realistic scenes: how many this lesson may mark (lesson_scenes), and where Flow saves clips (scene_clip). */
+  clips?: { allowed: number; left: number; budget: number; dir: string };
 }
+
+/** Footage is an add-on inside the course's design, never the whole look (owner's rule). */
+const FOOTAGE_RULE = `Footage is an add-on inside the course's look, never the look itself: the clip sits in a frame, shape or window of the design, graded toward the course theme, with the course's type and motion graphics over it, and its own sound muted.`;
 
 const RULES = `How bulk work goes: you are one of several workers making whole courses unattended. Never ask a question and never wait for a person: decide inside the course's choices (style, voice, theme, plan), record a real choice with flow_work_decide, and keep going. Hand in with flow_work_submit (taskId + lease from this card); a wrong output is refused with the reason: fix it and submit again. A scene or the course frame can be tried first with flow_work_try (same output): it is written into SYRA Studio, checked, and you get a frame back to judge. If a task really can't be done, flow_work_fail with the reason (forTeam: true when only the team can fix it, e.g. out of credits or signed out; don't try it again yourself). Skills below may name tools you don't have here (syra-studio, flow_submit, flow_ask…): Flow does those steps for you; follow the skills' design guidance.`;
 
@@ -180,7 +185,8 @@ Plan this lesson's scenes on its narration. The narration is ${l!.voiceSec!.toFi
 - Design for the idea, not the sentence: a process that builds, two ways side by side, a figure that grows, a checklist that ticks.
 - Each scene starts on the word that introduces it (use the word timings: index@seconds word), lasts at least 1.5 s, and scenes meet edge to edge from about 0 to the end of the narration (no gap over 1 s). Past ~8 s, the scene reveals something new.
 - Use the series devices where this lesson makes those moves, and your reserved ideas; end with the course's recap device.
-Submit: { scenes: [{ n, start, end, says, idea, onScreen: [key words, ≤ 6 per line], device? }] } with times in seconds of the narration.${direction}${planBlock(c, l!.n)}${styleBlock(c)}
+${i.clips?.allowed ? `- Realistic scenes are on for this course (Google Flow; ${i.clips.left} of ${i.clips.budget} credits left, shared by all its lessons): you may mark up to ${i.clips.allowed} scene(s) of this lesson with clip = a one-line shot (who or what, the action, the place, the camera; no one speaking, no readable text). Choose moments where real footage says more than graphics: a real place, a person doing something, a texture. ${FOOTAGE_RULE} Every other scene is motion graphics.` : "- No realistic scenes in this lesson: every scene is motion graphics (no clip)."}
+Submit: { scenes: [{ n, start, end, says, idea, onScreen: [key words, ≤ 6 per line], device?, clip? }] } with times in seconds of the narration.${direction}${planBlock(c, l!.n)}${styleBlock(c)}
 
 ### Script
 ${i.scripts[0]?.text ?? ""}
@@ -198,7 +204,7 @@ ${wordsText(i.words ?? [])}${skillsBlock(i.skills)}`;
 Build scene ${s.n} of this lesson as one composition. It plays from ${s.start.toFixed(2)} s to ${s.end.toFixed(2)} s of the narration (${dur} s long; times inside it start at 0).
 Idea: ${s.idea}
 Says: "${s.says}"
-On screen: ${s.onScreen.join(" · ")}${s.device ? `\nSeries device: ${s.device}` : ""}
+On screen: ${s.onScreen.join(" · ")}${s.device ? `\nSeries device: ${s.device}` : ""}${s.clipMedia ? `\nRealistic clip: this scene is built around footage already in the project: <video id="${id}-clip" src="../${s.clipMedia}" muted playsinline> (it starts with the scene; scale and place it with CSS, animate its frame, never its sound). ${FOOTAGE_RULE}` : s.clipSkipped ? `\nThe realistic clip planned here wasn't made (${s.clipSkipped}): build the scene as motion graphics.` : ""}
 Every key word, number and element appears as it is said: put its tween at the word's time below (already counted from the scene's start). Give it the effort of a hero shot: layered, alive, precise, and clearly this course.
 Try it with flow_work_try({ html }): SYRA Studio checks it (lint errors come back with the reason) and you get the scene's middle frame. Judge it against the course's style and the skill's self-review; fix and try again until it is right, then flow_work_submit.
 Submit: { html }${direction}
@@ -207,6 +213,21 @@ ${compositionRules(id, dur, c.picks.aspect)}
 
 ### Words in this scene (index@seconds from the scene's start)
 ${wordsText(inScene, s.start)}${styleBlock(c)}${planBlock(c, l!.n)}${skillsBlock(i.skills)}`;
+    }
+
+    case "scene_clip": {
+      const s = l!.scenes!.find((x) => x.n === t.scene)!;
+      return `${head(i, lease)}
+
+Make the realistic clip for scene ${s.n} of this lesson in Google Flow (the google-flow tools). It is footage for a moment inside the course's design, not a video of its own.
+Shot: ${s.clip}
+The scene says: "${s.says}" · its idea: ${s.idea} · it lasts ${(s.end - s.start).toFixed(1)} s.
+1. flow_status: Google Flow must be signed in, with a project open. If it is signed out, flow_work_fail with forTeam: true ("Google Flow is signed out: sign in in Flow's Chrome window"). With no project, flow_project_open one named "${c.title}".
+2. Price it: flow_generate_video(prompt = the shot, written for a camera: subject, action, place, light, lens; graded toward the course theme; no one speaking, no text, model "omni-1.2-flash", ratio "${c.picks.aspect === "9:16" ? "9:16" : "16:9"}", duration about ${Math.min(8, Math.max(4, Math.ceil(s.end - s.start)))}, count 1, project_url = the open project, output_dir "${i.clips?.dir ?? ""}", auto_confirm false). It returns credit_estimate and an approval_token.
+3. Book it: flow_work_spend(credits = credit_estimate, what = "${l!.code} scene ${s.n}: <the shot in a few words>"). ${i.clips ? `${i.clips.left} of ${i.clips.budget} credits are left for the course.` : ""} If it is refused, the budget is used up: flow_work_submit { skipped: "the course's Google Flow credits are used up" } and stop.
+4. Only after the booking: flow_generate_video(the same request, auto_confirm true, approval_token). Never spend Flow credits any other way, and never make a second take: one booking, one clip.
+5. Look at what came back (flow_screenshot if you need to see it). If it shows the wrong thing, garbled text, broken hands or someone speaking, flow_work_submit { skipped: "<what was wrong>" }: the scene becomes motion graphics. Otherwise flow_work_submit { path: <the downloaded file's full path> }: SYRA Creative Flow brings it into the course's SYRA Studio project, and the scene is built around it.
+Submit: { path } or { skipped }`;
     }
 
     case "lesson_review":
@@ -270,11 +291,16 @@ export const ScenesOutput = z.object({
         idea: z.string().trim().min(3).max(600),
         onScreen: z.array(z.string().max(200)).max(12),
         device: z.string().max(80).optional(),
+        /** A realistic scene: the shot to make in Google Flow (only when the course has realistic scenes on). */
+        clip: z.string().trim().min(5).max(300).optional(),
       }),
     )
     .min(1)
     .max(60),
 });
+
+/** A realistic-scene clip: the file Google Flow saved, or why it wasn't made (the scene becomes motion graphics). */
+export const ClipOutput = z.union([z.object({ path: z.string().trim().min(3).max(1000) }), z.object({ skipped: z.string().trim().min(3).max(500) })]);
 
 export const SceneOutput = z.object({ html });
 

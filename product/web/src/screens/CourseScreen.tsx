@@ -216,6 +216,20 @@ export function CourseScreen({ id }: { id: string }) {
                   <dd dir="auto">{c.picks.directionPrompt}</dd>
                 </>
               )}
+              {c.picks.realScenes && (
+                <>
+                  <dt>Realistic scenes</dt>
+                  <dd>
+                    Google Flow · {c.flowCredits?.spent ?? 0} of {c.picks.realScenes.budget} credits used
+                  </dd>
+                </>
+              )}
+              {c.picks.saveFolder && (
+                <>
+                  <dt>Saved to</dt>
+                  <dd dir="ltr">{c.picks.saveFolder}</dd>
+                </>
+              )}
               <dt>Voices</dt>
               <dd>{c.picks.listenFirst === false ? "Go on without listening" : "You listen to each first"}</dd>
               <dt>Started</dt>
@@ -442,6 +456,7 @@ function LessonDetail({ c, l, summary, onWatch, notify }: { c: Course; l: Course
         <ol className="scene-list">
           {l.scenes!.map((s) => (
             <li key={s.n}>
+              {s.clip && <span className={`clip-tag${s.clipSkipped ? " off" : ""}`} title={s.clipSkipped ? `Planned as realistic, made as motion graphics: ${s.clipSkipped}` : s.clip}>{s.clipSkipped ? "motion graphics instead" : s.clipMedia ? "realistic" : "realistic (to make)"}</span>}
               <b>{s.idea}</b>{" "}
               <span className="m">
                 {s.start.toFixed(1)}–{s.end.toFixed(1)} s{s.file ? "" : " · not built yet"}

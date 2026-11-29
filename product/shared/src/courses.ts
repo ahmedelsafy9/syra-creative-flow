@@ -1,5 +1,6 @@
 // Bulk production (docs/03-bulk-production.md): courses made from folders of scripts, several at a time.
 // A course holds its lessons and the team's picks (style, voice, theme). Each lesson later runs as a production.
+import type { RealScenes } from "./model.ts";
 
 /** A primary + a secondary colour: the course's theme (§3.7). Hex, "#RRGGBB". */
 export interface ThemeChoice {
@@ -37,6 +38,8 @@ export interface CoursePicks {
    * themselves, in a subfolder named after the course, as soon as they are made. Nobody clicks Save.
    */
   saveFolder?: string;
+  /** Realistic scenes from Google Flow for the course, with the credits approved for them (shared by its lessons). */
+  realScenes?: RealScenes;
 }
 
 /** A format's frame size and SYRA Studio's name for it. */
@@ -109,6 +112,12 @@ export interface LessonScene {
   device?: string;
   /** compositions/L03-s04.html once built. */
   file?: string;
+  /** A realistic scene: the shot to make in Google Flow (who or what, the action, the place, the camera). */
+  clip?: string;
+  /** The clip in the course's Studio project (media/…), once made and brought in. */
+  clipMedia?: string;
+  /** Why the planned clip wasn't made (budget used up, a bad take): the scene is motion graphics instead. */
+  clipSkipped?: string;
   /** Why it must be built again (from the lesson's review). */
   redo?: string;
 }
@@ -165,6 +174,7 @@ export type CourseTaskKind =
   | "voice_listen"
   | "lesson_transcribe"
   | "lesson_scenes"
+  | "scene_clip"
   | "scene_build"
   | "lesson_assemble"
   | "lesson_review"
@@ -233,6 +243,8 @@ export interface Course {
   fontFamilies?: string[];
   plan?: CoursePlan;
   frame?: CourseFrame;
+  /** Google Flow credits booked so far for realistic scenes (picks.realScenes.budget is the limit). */
+  flowCredits?: { spent: number };
   tasks?: CourseTask[];
   createdAt: string;
   updatedAt: string;

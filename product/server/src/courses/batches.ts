@@ -25,6 +25,7 @@ export const PicksSchema = z.object({
   skills: z.array(z.string().max(64)).max(60).optional(),
   listenFirst: z.boolean().optional(),
   saveFolder: z.string().trim().max(1000).optional(),
+  realScenes: z.object({ budget: z.number().int().min(1, "Give the realistic scenes a credit budget.").max(20000) }).optional(),
 });
 
 export const NewBatchSchema = z.object({

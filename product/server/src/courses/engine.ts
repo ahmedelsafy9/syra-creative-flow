@@ -14,7 +14,7 @@ import type { SkillCatalog } from "../skills/catalog.ts";
 import { StudioError, type StudioClient, type StudioResult } from "../studio/client.ts";
 import type { StudioWriter } from "../studio/writer.ts";
 import { fillFrame, lessonFields, lessonPage, lessonTimes, safeFileName } from "./assemble.ts";
-import { CourseVoiceOutput, courseCard, FrameOutput, PlanOutput, ReviewOutput, SceneOutput, sceneId, ScenesOutput, VoiceOutput, type CardSkill } from "./cards.ts";
+import { ClipOutput, CourseVoiceOutput, courseCard, FrameOutput, PlanOutput, ReviewOutput, SceneOutput, sceneId, ScenesOutput, VoiceOutput, type CardSkill } from "./cards.ts";
 import type { CourseStore } from "./store.ts";
 
 /** A refusal the worker should read and act on (shown to Claude as is). */
@@ -51,7 +51,9 @@ const SERVER_RETRIES = 2;
 const CLAUDE_RETRIES = 3;
 const TICK_MS = 3_000;
 
-const RANK: Partial<Record<CourseTaskKind, number>> = { course_plan: 0, course_voice: 0, course_frame: 1, lesson_voice: 2, lesson_review: 3, scene_build: 4, lesson_scenes: 5 };
+const RANK: Partial<Record<CourseTaskKind, number>> = { course_plan: 0, course_voice: 0, course_frame: 1, lesson_voice: 2, lesson_review: 3, scene_clip: 3, scene_build: 4, lesson_scenes: 5 };
+/** Credits a realistic-scene clip is planned at (Omni Flash takes about 7-15): how many clips a budget allows. */
+const CREDITS_PER_CLIP = 12;
 const SKILL_KIND: Partial<Record<CourseTaskKind, TaskKind>> = { course_plan: "analyze_script", course_frame: "creative_direction", lesson_scenes: "plan_scenes", scene_build: "build_scene", lesson_review: "review" };
 
 const code = (n: number) => `L${String(n).padStart(2, "0")}`;
@@ -305,6 +307,37 @@ export class CourseEngine {
     }, { lesson: n, note: text });
   }
 
+  /**
+   * How many realistic scenes a lesson may plan: the course's clips still affordable (credits left, less the clips
+   * planned but not made yet), shared by the lessons still to plan.
+   */
+  private clipAllowance(c: Course, n: number): number {
+    const rs = c.picks.realScenes;
+    if (!rs) return 0;
+    const pending = (c.tasks ?? []).filter((t) => t.kind === "scene_clip" && t.status !== "done" && t.lesson !== n).length;
+    const clipsLeft = Math.floor((rs.budget - (c.flowCredits?.spent ?? 0)) / CREDITS_PER_CLIP) - pending;
+    if (clipsLeft <= 0) return 0;
+    const toPlan = c.lessons.filter((l) => (c.tasks ?? []).find((t) => t.kind === "lesson_scenes" && t.lesson === l.n)?.status !== "done").length || 1;
+    return Math.max(1, Math.floor(clipsLeft / toPlan));
+  }
+
+  /** Books Google Flow credits for a realistic-scene clip, inside the course's approved budget. */
+  async spend(taskId: string, lease: string, credits: number, what: string): Promise<string> {
+    const { course, task } = await this.hold(taskId, lease);
+    if (task.kind !== "scene_clip") throw new WorkError("Google Flow credits are booked only for a realistic-scene clip.");
+    const budget = course.picks.realScenes?.budget ?? 0;
+    if (!budget) throw new WorkError("Realistic scenes are off for this course: no Google Flow credits may be spent.");
+    const spent = course.flowCredits?.spent ?? 0;
+    if (spent + credits > budget) throw new WorkError(`Not booked: that needs ${credits} credits and ${budget - spent} of the course's ${budget} are left. Submit { skipped: "the course's Google Flow credits are used up" }: the scene becomes motion graphics.`);
+    await this.mutate(course.id, "credits.booked", (c) => void (c.flowCredits = { spent: (c.flowCredits?.spent ?? 0) + credits }), { task: taskId, credits, what });
+    return `Booked ${credits} credits for ${what}: ${budget - spent - credits} of ${budget} left. Generate it now with exactly the request you priced.`;
+  }
+
+  /** A realistic clip is being made somewhere: Google Flow runs in one Chrome, so one at a time for the PC. */
+  private flowBusy(): boolean {
+    return this.d.courses.all().some((c) => (c.tasks ?? []).some((t) => t.kind === "scene_clip" && t.status === "leased"));
+  }
+
   private leasedBy(worker: string): { course: Course; task: CourseTask } | undefined {
     for (const course of this.d.courses.all()) for (const task of course.tasks ?? []) if (task.status === "leased" && task.lease?.worker === worker) return { course, task };
     return undefined;
@@ -323,7 +356,7 @@ export class CourseEngine {
     for (let i = all.length - 1; i >= 0; i--) {
       const x = all[i]!;
       // AI Studio narrations need a browser, and there is one browser: one at a time.
-      const drop = browserVoice(x) ? !caps.browser || this.aiStudioBusy() : caps.only === "voice";
+      const drop = browserVoice(x) ? !caps.browser || this.aiStudioBusy() : caps.only === "voice" || (x.task.kind === "scene_clip" && this.flowBusy());
       if (drop) all.splice(i, 1);
     }
     const key = (x: { course: Course; task: CourseTask }) => [
@@ -381,7 +414,8 @@ export class CourseEngine {
     const lookDesign = task.kind === "course_frame" && course.lookFile ? await readFile(join(this.d.courses.dir(course.id), course.lookFile), "utf8").catch(() => undefined) : undefined;
     const words = lesson?.wordsFile && (task.kind === "lesson_scenes" || task.kind === "scene_build") ? (JSON.parse(await readFile(join(this.d.courses.dir(course.id), lesson.wordsFile), "utf8")) as [number, number, number, string][]) : undefined;
     const looks = task.kind === "course_plan" && course.picks.lookId === "auto" ? await this.lookCards() : undefined;
-    const card = courseCard({ course, task, lesson, scripts, overview, lookDesign, words, looks, downloads: this.downloadsDir(), skills: this.cardSkills(course, task.kind) }, lease);
+    const clips = course.picks.realScenes && (task.kind === "lesson_scenes" || task.kind === "scene_clip") ? { allowed: lesson && task.kind === "lesson_scenes" ? this.clipAllowance(course, lesson.n) : 0, left: course.picks.realScenes.budget - (course.flowCredits?.spent ?? 0), budget: course.picks.realScenes.budget, dir: join(this.d.courses.dir(course.id), "clips") } : undefined;
+    const card = courseCard({ course, task, lesson, scripts, overview, lookDesign, words, looks, downloads: this.downloadsDir(), skills: this.cardSkills(course, task.kind), ...(clips ? { clips } : {}) }, lease);
     const images: Image[] = [];
     if (task.kind === "lesson_review" && lesson?.page && course.studio?.projectId) {
       const img = await this.contactSheet(course, lesson).catch(() => undefined);
@@ -693,6 +727,14 @@ export class CourseEngine {
           if (next && x.end - next.start > 0.5) problems.push(`scenes ${x.n} and ${next.n} overlap`);
         }
         if (problems.length) throw new WorkError(`The scenes don't fit the narration: ${problems.slice(0, 5).join("; ")}.`);
+        // Realistic scenes: only when the course has them on, and no more than this lesson's share of the credits.
+        const clipped = s.filter((x) => x.clip).length;
+        if (clipped) {
+          const allowed = this.clipAllowance(course, lesson.n);
+          if (!course.picks.realScenes) throw new WorkError("Realistic scenes are off for this course: leave out clip and plan every scene as motion graphics.");
+          if (clipped > allowed) throw new WorkError(allowed ? `Mark at most ${allowed} scene(s) of this lesson as a clip: the course's Google Flow credits are shared by its lessons.` : "No realistic scenes in this lesson: the course's Google Flow credits are used up or kept for its other lessons. Leave out clip.");
+          if (clipped > Math.max(1, Math.floor(s.length / 3))) throw new WorkError(`At most a third of the scenes can be realistic (${Math.max(1, Math.floor(s.length / 3))} here): the course's motion graphics carry the lesson.`);
+        }
         // Numbered in order, edge to edge, the last one held to the narration's end.
         const scenes = s.map((x, i) => ({ ...x, n: i + 1, start: i === 0 ? 0 : x.start, end: i === s.length - 1 ? dur : Math.max(x.end, s[i + 1]!.start) }));
         for (let i = 0; i < scenes.length - 1; i++) scenes[i]!.end = scenes[i + 1]!.start;
@@ -700,17 +742,51 @@ export class CourseEngine {
           message: `${scenes.length} scenes planned.`,
           apply: (c) => {
             const l = this.lesson(c, lesson.n);
-            l.scenes = scenes.map((x) => ({ n: x.n, start: r3(x.start), end: r3(x.end), says: x.says, idea: x.idea, onScreen: x.onScreen, ...(x.device ? { device: x.device } : {}) }));
+            l.scenes = scenes.map((x) => ({ n: x.n, start: r3(x.start), end: r3(x.end), says: x.says, idea: x.idea, onScreen: x.onScreen, ...(x.device ? { device: x.device } : {}), ...(x.clip ? { clip: x.clip } : {}) }));
             const L = lesson.code;
-            const ids = scenes.map((x) => `${c.id}:${L}-s${String(x.n).padStart(2, "0")}`);
-            c.tasks = c.tasks!.filter((t) => !(t.kind === "scene_build" && t.lesson === lesson.n));
+            const nn = (n: number) => String(n).padStart(2, "0");
+            const ids = scenes.map((x) => `${c.id}:${L}-s${nn(x.n)}`);
+            c.tasks = c.tasks!.filter((t) => !((t.kind === "scene_build" || t.kind === "scene_clip") && t.lesson === lesson.n));
             const at = c.tasks.findIndex((t) => t.id === `${c.id}:${L}-assemble`);
+            // A realistic scene's clip is made first (one at a time for the PC: one Chrome runs Google Flow).
+            const clipTasks = scenes.filter((x) => x.clip).map((x): CourseTask => ({ id: `${c.id}:${L}-c${nn(x.n)}`, kind: "scene_clip", by: "claude", title: `${L}: make the clip for scene ${x.n}`, lesson: lesson.n, scene: x.n, deps: [`${c.id}:${L}-scenes`], status: "waiting", attempts: 0 }));
             c.tasks.splice(
               at,
               0,
-              ...scenes.map((x, i): CourseTask => ({ id: ids[i]!, kind: "scene_build", by: "claude", title: `${L}: build scene ${x.n}`, lesson: lesson.n, scene: x.n, deps: [`${c.id}:${L}-scenes`], status: "waiting", attempts: 0 })),
+              ...clipTasks,
+              ...scenes.map((x, i): CourseTask => ({ id: ids[i]!, kind: "scene_build", by: "claude", title: `${L}: build scene ${x.n}`, lesson: lesson.n, scene: x.n, deps: [`${c.id}:${L}-scenes`, ...(x.clip ? [`${c.id}:${L}-c${nn(x.n)}`] : [])], status: "waiting", attempts: 0 })),
             );
             c.tasks.find((t) => t.id === `${c.id}:${L}-assemble`)!.deps = [`${c.id}:${L}-scenes`, ...ids];
+          },
+        };
+      }
+
+      case "scene_clip": {
+        const o = parse(ClipOutput, output);
+        const lesson = this.lesson(course, task.lesson);
+        const scene = lesson.scenes?.find((x) => x.n === task.scene);
+        if (!scene) throw new WorkError("That scene isn't in the lesson's plan.");
+        if ("skipped" in o) {
+          return {
+            message: `Scene ${scene.n} will be motion graphics.`,
+            apply: (c) => {
+              const sc = this.lesson(c, lesson.n).scenes!.find((x) => x.n === scene.n)!;
+              Object.assign(sc, { clipSkipped: o.skipped, clipMedia: undefined });
+            },
+          };
+        }
+        if (!isAbsolute(o.path) || !/\.(mp4|mov|m4v|webm)$/i.test(o.path)) throw new WorkError("Give the full path of the clip Google Flow saved (an .mp4).");
+        const st = await stat(o.path).catch(() => null);
+        if (!st?.isFile() || st.size < 1000) throw new WorkError(`There is no clip at ${o.path}.`);
+        const pid = this.projectOf(course);
+        const imp = await this.d.writer.edit(pid, `${lesson.code} scene ${scene.n} clip`, (s) => s.call("import_media", { paths: [o.path] }, 300_000));
+        const media = String(imp.json?.imported?.[0]?.path ?? "");
+        if (!media) throw new WorkError(`SYRA Studio didn't bring the clip in: ${imp.text.slice(0, 200)}`);
+        return {
+          message: `The clip is in SYRA Studio (${media}); the scene is built around it next.`,
+          apply: (c) => {
+            const sc = this.lesson(c, lesson.n).scenes!.find((x) => x.n === scene.n)!;
+            Object.assign(sc, { clipMedia: media, clipSkipped: undefined });
           },
         };
       }
@@ -1055,7 +1131,7 @@ export function settle(c: Course): void {
     else if (st("lesson_render") === "done") state = "done";
     else if (st("lesson_render") === "running" || st("lesson_render") === "ready") state = "rendering";
     else if (active(["lesson_assemble", "lesson_review"])) state = "in_studio";
-    else if (active(["lesson_scenes", "scene_build"])) state = "designing";
+    else if (active(["lesson_scenes", "scene_clip", "scene_build"])) state = "designing";
     else if (st("voice_listen") === "ready") state = "listen";
     // Once the team approved the voice, the lesson goes on into SYRA Studio (import, word timings): not "voice" again.
     else if (st("voice_listen") === "done") state = "in_studio";

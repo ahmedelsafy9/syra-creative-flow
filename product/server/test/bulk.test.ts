@@ -147,7 +147,7 @@ beforeAll(async () => {
   client = new Client({ name: "test-worker", version: "1" });
   await client.connect(new StreamableHTTPClientTransport(new URL(`http://127.0.0.1:${(server.address() as AddressInfo).port}/mcp`), { requestInit: { headers: { Authorization: `Bearer ${token}` } } }));
   const [scan] = await app.scanCourses({ folders: [folder] });
-  await app.createBatch({ courses: [{ folder, title: "Speaking", lessonFiles: scan!.lessons.map((l) => l.file) }], picks: { lookId: "calm-serif", lookName: "Calm Serif", voice: "fish", aspect: "16:9", theme: { primary: "#F0468E", secondary: "#5CC8C2" }, saveFolder: join(dir, "Team share") } });
+  await app.createBatch({ courses: [{ folder, title: "Speaking", lessonFiles: scan!.lessons.map((l) => l.file) }], picks: { lookId: "calm-serif", lookName: "Calm Serif", voice: "fish", aspect: "16:9", theme: { primary: "#F0468E", secondary: "#5CC8C2" }, saveFolder: join(dir, "Team share"), realScenes: { budget: 30 } } });
   await app.engine.start();
 });
 
@@ -239,8 +239,26 @@ describe("a whole course, the way a worker makes it", () => {
         // A recap placed after the narration (found in the live run) is refused, not squeezed to nothing.
         const late = await tool("flow_work_submit", { taskId, lease, worker: "w1", output: { scenes: [{ n: 1, start: 0, end: 9.6, says: "all", idea: "Everything", onScreen: [] }, { n: 2, start: 9.65, end: 12, says: "recap", idea: "Recap", onScreen: [] }] } });
         expect(late.text).toMatch(/scene 2 starts at 9\.65 s, but the narration ends/);
-        output = { scenes: [{ n: 1, start: 0.1, end: 5, says: "Welcome…", idea: "A calm room", onScreen: ["Confidence"] }, { n: 2, start: 5, end: 9.6, says: "stand still", idea: "Feet planted", onScreen: ["Stand still"] }] };
+        const plan = (clips: number) => ({ scenes: [{ n: 1, start: 0.1, end: 5, says: "Welcome…", idea: "A calm room", onScreen: ["Confidence"], ...(clips > 0 ? { clip: "A wide shot of an empty meeting room at dawn, slow push in" } : {}) }, { n: 2, start: 5, end: 9.6, says: "stand still", idea: "Feet planted", onScreen: ["Stand still"], ...(clips > 1 ? { clip: "Close-up of shoes on a wooden stage" } : {}) }] });
+        if (kind === "L01-scenes") {
+          // Realistic scenes are on (30 credits ≈ 2 clips, shared by 2 lessons): this lesson's share is one.
+          expect(card).toMatch(/Realistic scenes are on for this course.*up to 1 scene/);
+          const greedy = await tool("flow_work_submit", { taskId, lease, worker: "w1", output: plan(2) });
+          expect(greedy.text).toMatch(/Mark at most 1 scene/);
+        }
+        output = plan(kind === "L01-scenes" ? 1 : 0);
+      } else if (/-c\d\d$/.test(kind)) {
+        // The realistic clip: priced, booked inside the course's budget, made, handed in.
+        expect(card).toMatch(/A wide shot of an empty meeting room/);
+        expect(card).toMatch(/flow_work_spend\(credits = credit_estimate/);
+        expect((await tool("flow_work_spend", { taskId, lease, worker: "w1", credits: 31, what: "L01 scene 1: too dear" })).text).toMatch(/Not booked: that needs 31 credits and 30 of the course's 30 are left/);
+        expect((await tool("flow_work_spend", { taskId, lease, worker: "w1", credits: 12, what: "L01 scene 1: empty room" })).text).toMatch(/Booked 12 credits.*18 of 30 left/);
+        const clip = join(dir, "clips", "flow_room.mp4");
+        await mkdir(join(dir, "clips"), { recursive: true });
+        await writeFile(clip, Buffer.alloc(4096, 1));
+        output = { path: clip };
       } else if (/-s\d\d$/.test(kind)) {
+        if (kind === "L01-s01") expect(card).toMatch(/Realistic clip: this scene is built around footage.*src="\.\.\/media\/flow_room\.mp4"/);
         const id = card.match(/data-composition-id="(L\d\d-s\d\d)"/)![1]!;
         expect((await tool("flow_work_try", { taskId, lease, output: { html: scene(id) } })).images).toBe(1);
         output = { html: scene(id) };
@@ -262,6 +280,11 @@ describe("a whole course, the way a worker makes it", () => {
     expect(cards.get("L02-voice")).toHaveLength(2);
     expect(cards.get("L02-voice")![1]).toMatch(/asked for it again: "Slower, and warmer on the last line"/);
     expect(course.lessons[1]!.voiceRedo).toBeUndefined();
+    // The realistic scene: its clip was made first, booked inside the budget, and brought into the course's project.
+    expect(seen.indexOf("L01-c01")).toBeLessThan(seen.indexOf("L01-s01"));
+    expect(course.flowCredits).toEqual({ spent: 12 });
+    expect(course.lessons[0]!.scenes![0]).toMatchObject({ clip: expect.stringMatching(/empty meeting room/), clipMedia: "media/flow_room.mp4" });
+    expect(studio.calls.some((x) => x.name === "import_media" && String(x.args.paths?.[0]).endsWith("flow_room.mp4"))).toBe(true);
     expect(course.status).toBe("done");
     expect(course.lessons.map((l) => l.state)).toEqual(["done", "done"]);
     for (const l of course.lessons) expect(existsSync(l.videoFile!)).toBe(true);
