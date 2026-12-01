@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, Check, ChevronDown, ChevronRight, CopyCheck, FolderOpen, FolderPlus, Headphones, Layers, RotateCcw, TriangleAlert, X } from "lucide-react";
 import type { CourseLanguage, CourseScan, CourseSummary, LessonState, NewBatchRequest, SavedTheme, VoiceScan } from "@syra-flow/shared";
 import { useToast } from "../components/bits.tsx";
+import { CheckpointBox } from "../components/CheckpointBox.tsx";
 import { ListenBox } from "../components/ListenBox.tsx";
 import { VoiceFolder } from "../components/VoiceFolder.tsx";
 import { EMPTY_PICKS, PicksEditor, picksProblems, type PicksDraft } from "../components/PicksEditor.tsx";
@@ -390,20 +391,20 @@ export function CoursesScreen() {
           {made.workers && (
             <div className="workers-line">
               <span>
-                <i className={made.workers.running.length ? "live" : ""} /> {made.workers.running.length ? `${made.workers.running.length} Claude worker${made.workers.running.length === 1 ? "" : "s"} working` : "No Claude worker running"}
-                {made.workers.waiting > 0 && ` · ${made.workers.waiting} step${made.workers.waiting === 1 ? "" : "s"} waiting for a worker`}
+                <i className={made.workers.running.length ? "live" : ""} /> {made.workers.running.length ? `${made.workers.running.length} Claude session${made.workers.running.length === 1 ? "" : "s"} working` : "No Claude session running"}
+                {made.workers.waiting > 0 && ` · ${made.workers.waiting} waiting for a free place`}
                 {made.studio === "waiting" && " · waiting for SYRA Studio: open it"}
               </span>
-              <label className="max-workers">
-                At most
-                <select value={made.workers.max} onChange={(e) => void bulk.setWorkers(Number(e.target.value)).then(() => refresh()).catch((x: Error) => notify(x.message))}>
-                  {[0, 1, 2, 3, 4, 5, 6, 8, 10, 12].map((n) => (
+              <label className="max-workers" title="Every course has a master session and one session per lesson. This many run at the same time; the others wait their turn and continue where they stopped.">
+                Sessions at once
+                <select value={made.workers.auto ? "auto" : String(made.workers.max)} onChange={(e) => void bulk.setWorkers(e.target.value === "auto" ? "auto" : Number(e.target.value)).then(() => refresh()).catch((x: Error) => notify(x.message))}>
+                  <option value="auto">{made.workers.auto ? `Automatic (${made.workers.max}, from this PC's memory)` : "Automatic (from this PC's memory)"}</option>
+                  {[0, 2, 4, 6, 8, 10, 13, 16, 20, 26, 32, 40, 52, 65].map((n) => (
                     <option key={n} value={n}>
-                      {n}
+                      {n === 0 ? "0 (none)" : n === 65 ? "65 (5 courses × 13, all at once)" : n}
                     </option>
                   ))}
                 </select>
-                at once
               </label>
               {made.workers.running.some((w) => w.task) && (
                 <ul className="worker-tasks">
@@ -471,6 +472,7 @@ export function CoursesScreen() {
                           </span>
                         )}
                       </span>
+                      <CheckpointBox courseId={c.id} title={c.title} checkpoints={c.checkpoints} onDone={refresh} notify={notify} />
                       <ListenBox course={c} onDone={refresh} notify={notify} />
                       {c.lessons
                         .filter((l) => l.state === "needs_you" || l.note)
@@ -485,7 +487,7 @@ export function CoursesScreen() {
               </div>
             );
           })}
-          <p className="hint">Courses start as soon as they are saved. Claude workers start by themselves while there is creative work and stop when there is none; SYRA Studio uses one window per course and renders one video at a time. A green square plays the finished lesson.</p>
+          <p className="hint">Courses start as soon as they are saved. Each course has its own Claude sessions: a master session (plan, voice, frame, sample, final check) and one session per lesson. They run while they have work and continue their own conversation when they start again. Before any lesson is designed, you approve each course's frame and a 3-second sample on its course page. SYRA Studio uses one window per course and renders one video at a time. A green square plays the finished lesson.</p>
         </section>
       )}
       {toast}

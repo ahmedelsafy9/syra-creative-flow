@@ -20,7 +20,7 @@ At the start of a chat, read the Director's charter once: flow_skill(id "directo
 - If a task can't be done, flow_fail with the reason. Never spend credits (Flow, Fish) beyond what the person approved: book every paid Google Flow clip with flow_spend first.
 - No API keys are used anywhere; never ask the person for one. A new chat continues a production with flow_status and flow_next.
 
-Bulk production (whole courses): when told you are a SYRA Creative Flow worker, loop flow_work → do the card → flow_work_submit (it returns your next card) until flow_work says no course is running. Workers never ask and never wait for a person.`;
+Bulk production (whole courses): each course is made by its own sessions, started by the app: a master session ("<courseId>.master") and one session per lesson ("<courseId>.L03"). When told you are one of them, loop flow_work (with that worker name) → do the card → flow_work_submit (it returns your next card) until flow_work says to stop. Sessions never ask and never wait for a person. A chat with a browser can make Google AI Studio narrations: flow_work {browser: true, only: "voice"}.`;
 
 const ok = (value: unknown) => ({ content: [{ type: "text" as const, text: typeof value === "string" ? value : JSON.stringify(value, null, 1) }] });
 
@@ -236,7 +236,7 @@ function build(app: App): McpServer {
     );
   const cardText = (r: WorkResult) => (r.kind === "card" ? r.card : r.message);
   const cardImages = (r: WorkResult) => (r.kind === "card" ? r.images : []);
-  const worker = z.string().max(60).default("worker").describe("Your worker name, the same on every call (e.g. worker-2)");
+  const worker = z.string().max(60).default("worker").describe("Your session name, the same on every call: \"<courseId>.master\" or \"<courseId>.L03\" (the app gives it); any other name gets only Google AI Studio narrations");
   const taskRef = { taskId: z.string().min(3), lease: z.string().min(4) };
 
   server.registerTool(
@@ -244,7 +244,7 @@ function build(app: App): McpServer {
     {
       title: "Bulk: next task",
       description:
-        "Bulk production: the next task card for you as a worker (a course plan, a frame, a narration, scenes, a scene, a review), with its taskId and lease. Waits up to ~40 s for one. browser: true when you can use a browser (the Claude app's built-in browser, or Chrome): only then do you get Google AI Studio narrations. only \"voice\": narrations only. A card saying stop means stop.",
+        "Bulk production: the next task card for your session (the master: course plan, voice, frame, sample, final check; a lesson session: its narration, scenes, each scene, review), with its taskId and lease. Waits up to ~40 s for one. browser: true when you can use a browser (the Claude app's built-in browser, or Chrome): only then do you get Google AI Studio narrations. only \"voice\": narrations only. A card saying stop means stop.",
       inputSchema: { worker, browser: z.boolean().optional(), only: z.enum(["voice"]).optional() },
     },
     (a) => work("flow_work", async () => {

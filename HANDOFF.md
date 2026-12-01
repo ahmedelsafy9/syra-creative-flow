@@ -5,6 +5,22 @@ here was checked when written; verify anything marked *unverified* before relyin
 
 ---
 
+## NEWEST (2026-12-01) — course sessions (docs/04-course-sessions.md)
+
+The owner chose to make bulk production work like the course-animate skill. Each course now has **one master session**
+(plan, voice, frame, 3-second sample, final check) and **one Claude session per lesson**, and these replace the shared
+pool of 4–5 workers. The app starts and resumes sessions itself (`--session-id` / `--resume`). How many run at once is
+the team's choice on the Courses screen, or by default set from the PC's memory (16 GB → 8, up to 65).
+
+Before any lesson is designed, the team approves the course frame (stills) and the sample (video) on the Courses screen
+or the course page. At the end the master compares every lesson and sends one round of fixes back.
+
+Typecheck is clean and 65 tests pass; the UI was checked on an isolated server. **Not run live yet** with real
+Claude/Studio. **Uncommitted**, so not released: every push to main is a release, and committing needs the owner's OK.
+course-animate itself is still not installed on this PC (only `Downloads\course-animate2.0.rar` and `3.0.rar`).
+
+---
+
 ## START HERE (2026-11-29, evening) — the state today
 
 **Released: 0.2.12** (GitHub, public installer). **Installed on the owner's PC: 0.2.10** (it updates itself; the owner

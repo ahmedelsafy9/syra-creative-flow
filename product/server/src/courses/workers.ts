@@ -1,17 +1,20 @@
-// The Claude workers of bulk production (docs/03-bulk-production.md §3.3), started and stopped by the app itself.
-// Efficient by design: a worker runs only while creative work waits for it (an idle worker is told to stop and frees
-// its memory), at most `settings.workers.max` at once, and a worker that stopped holding a task is started again under
-// the same name, so it picks that task straight back up. Each worker is the Claude Code CLI on this PC's own Claude
-// login (no API key), locked to Flow's work tools and Fish's voice tools: no shell, no files, no Studio tools, no
-// browser. Google AI Studio narrations need a browser, so they go to a Claude session in the app that says it has one.
+// The Claude sessions of bulk production (docs/04-course-sessions.md), started and stopped by the app itself.
+// Every course has a master session (plan, voice, frame, sample, final check) and one session per lesson (its
+// narration, scenes and review). A session is one Claude Code conversation on this PC's own login (no API key), kept on
+// disk: its process runs only while the session has work, then stops and frees its memory, and the app starts it again
+// with the same conversation (--resume) when work comes back. At most `sessionsAtOnce` processes run at once; the
+// others wait their turn. Each is locked to Flow's work tools and Fish's voice tools: no shell, no files, no Studio
+// tools, no browser. Google AI Studio narrations need a browser, so they go to a Claude session in the app that has one.
 
 import { spawn as nodeSpawn, execFile, type ChildProcess } from "node:child_process";
-import { createWriteStream, existsSync, type WriteStream } from "node:fs";
-import { mkdir, writeFile } from "node:fs/promises";
+import { randomUUID } from "node:crypto";
+import { createWriteStream, type WriteStream } from "node:fs";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
-import type { Settings } from "../config/settings.ts";
+import { parseSession, type SessionView } from "@syra-flow/shared";
+import { sessionsAtOnce, type Settings } from "../config/settings.ts";
 import { findClaude } from "../setup/claude.ts";
 import type { CourseEngine } from "./engine.ts";
 
@@ -26,7 +29,7 @@ export interface WorkerDeps {
   engine: CourseEngine;
   settings: () => Settings;
   dataDir: string;
-  /** The Flow server's port and the MCP token workers connect with. */
+  /** The Flow server's port and the MCP token sessions connect with. */
   port: () => number;
   token: () => string;
   /** Tests replace starting a real Claude. */
@@ -39,21 +42,39 @@ interface Running {
   name: string;
   proc: ChildProcess;
   startedAt: number;
+  resumed: boolean;
   log?: WriteStream;
 }
 
 export interface WorkersView {
+  /** Sessions allowed to run at once, and whether that is this PC's own default (from its memory). */
   max: number;
+  auto: boolean;
   running: { name: string; since: string; task?: string; course?: string }[];
+  /** Sessions with work that wait for a free place. */
   waiting: number;
-  /** Google AI Studio narrations waiting for a worker with a browser (a Claude session in the app). */
+  /** Google AI Studio narrations waiting for a Claude session with a browser (in the app). */
   waitingForBrowser: number;
+  /** Every course's sessions. */
+  sessions: SessionView[];
   problem?: string;
 }
 
-export const WORKER_BRIEF = `You are a SYRA Creative Flow worker: bulk production of whole courses. Work alone; nobody will answer questions.
-Loop: call flow_work (worker "{NAME}"), do exactly what its card says with the tools it names (Flow's work tools, and the Fish Audio tools for narration), then flow_work_submit; it returns your next card. Stop as soon as a card or flow_work tells you to stop.
-Give every task full creative effort and follow each card's rules and the course's style precisely. When you stop, reply with a short report: what you made, decisions you took alone, anything you are unsure about.`;
+const COMMON = `Work alone; nobody will answer questions. Loop: call flow_work (worker "{NAME}"), do exactly what its card says with the tools it names (Flow's work tools, and the Fish Audio tools for narration), then flow_work_submit; it returns your next card. Stop as soon as a card or flow_work tells you to stop: the app starts you again, with this conversation, when there is more work for you. Give every task full creative effort and follow each card's rules and the course's style precisely. When you stop, reply with a short report: what you made, decisions you took alone, anything you are unsure about.`;
+
+/** The brief a session starts with: its role in the course, then the work loop. */
+export function sessionBrief(name: string): string {
+  const p = parseSession(name);
+  if (!p) return `You are a SYRA Creative Flow worker: bulk production of whole courses. ${COMMON}`.replaceAll("{NAME}", name);
+  const role =
+    p.role === "master"
+      ? `You are the master session of one course in SYRA Creative Flow's bulk production (worker "${name}"). You keep the course one series: you plan it from every script, choose its voice, design its frame, make a 3-second sample the team approves, and at the end compare every lesson side by side and send fixes back to the lessons that don't match. Twelve or so lesson sessions make the lessons at the same time from what you set.`
+      : `You are the session of lesson ${p.lesson} of one course in SYRA Creative Flow's bulk production (worker "${name}"). You make this lesson, and only it, from start to finish: its narration, its scene plan, every one of its scenes, and its review, in the course's approved look, plan and style. The other lessons have sessions of their own, and the course's master session may send you fixes.`;
+  return `${role}\n${COMMON}`.replaceAll("{NAME}", name);
+}
+
+/** What a session that already worked is told when it is started again. */
+const resumeBrief = (name: string) => `Continue as the same session (worker "${name}"): there is work for you again. Call flow_work (worker "${name}") and keep going as before.`;
 
 export class WorkerManager {
   private readonly workers = new Map<string, Running>();
@@ -62,6 +83,9 @@ export class WorkerManager {
   private fishChecked = false;
   private crashes: number[] = [];
   private pausedUntil = 0;
+  /** Session name → its Claude conversation id (kept on disk, so a session continues after the app restarts). */
+  private ids: Record<string, string> = {};
+  private idsLoaded = false;
   problem: string | undefined;
 
   constructor(private readonly d: WorkerDeps) {}
@@ -80,10 +104,13 @@ export class WorkerManager {
 
   view(): WorkersView {
     const d = this.d.engine.demand();
+    const live = new Set(this.workers.keys());
     return {
-      max: this.d.settings().workers.max,
-      waiting: d.ready,
+      max: sessionsAtOnce(this.d.settings()),
+      auto: this.d.settings().workers.sessions === undefined,
+      waiting: d.ready.filter((r) => !live.has(r.name)).length,
       waitingForBrowser: d.browserReady,
+      sessions: this.d.engine.sessionList(live),
       running: [...this.workers.values()].map((w) => {
         const task = d.leased.find((l) => l.worker === w.name);
         return { name: w.name, since: new Date(w.startedAt).toISOString(), ...(task ? { task: task.title, course: task.course } : {}) };
@@ -92,30 +119,33 @@ export class WorkerManager {
     };
   }
 
-  /** Starts the workers that are useful now. */
+  /** Starts the sessions that have work, up to the number allowed at once. */
   async check(): Promise<void> {
-    const max = this.d.settings().workers.max;
+    const max = sessionsAtOnce(this.d.settings());
     if (!max || Date.now() < this.pausedUntil) return;
     const d = this.d.engine.demand();
     const live = new Set(this.workers.keys());
-    // Tasks held by a worker of ours that isn't running: start it again under that name to pick the task back up.
-    const orphans = [...new Set(d.leased.map((l) => l.worker))].filter((n) => /^w\d+$/.test(n) && !live.has(n));
-    const busy = d.leased.filter((l) => live.has(l.worker)).length;
-    const idle = live.size - busy;
-    const useful = Math.max(0, d.ready - idle) + orphans.length;
+    // A task held by a session that isn't running (the app restarted, the process stopped): that session first.
+    const orphans = [...new Set(d.leased.map((l) => l.worker))].filter((n) => parseSession(n) && !live.has(n));
+    // Then the sessions with work: masters first (they unblock whole courses), then lesson 1 of every course, then
+    // lesson 2…, so every course moves and the render queue always has work.
+    const ready = d.ready
+      .filter((r) => !live.has(r.name) && !orphans.includes(r.name))
+      .sort((a, b) => (a.role === b.role ? 0 : a.role === "master" ? -1 : 1) || (a.lesson ?? 0) - (b.lesson ?? 0) || a.courseAt.localeCompare(b.courseAt));
+    const want = [...orphans, ...ready.map((r) => r.name)];
     const room = Math.max(0, max - live.size);
-    const count = Math.min(room, useful);
-    if (!count) return;
+    const names = want.slice(0, room);
+    if (!names.length) return;
     const exe = this.claudeExe();
     if (!exe) {
       this.problem = "Claude Code isn't installed on this PC (or isn't where SYRA Creative Flow looks). Install it and sign in, or set its path in Settings.";
       return;
     }
-    const names = [...orphans];
-    for (let i = 1; names.length < count && i <= 12; i++) if (!live.has(`w${i}`) && !names.includes(`w${i}`)) names.push(`w${i}`);
     const config = await this.writeConfig();
     const fish = await this.fishPrefix();
-    for (const name of names.slice(0, count)) this.launch(name, exe, config, fish);
+    await this.loadIds();
+    for (const name of names) this.launch(name, exe, config, fish);
+    await this.saveIds();
   }
 
   private launch(name: string, exe: string, config: string, fish: string): void {
@@ -125,9 +155,14 @@ export class WorkerManager {
     // a booking (flow_work_spend) and Flow's own approval token from the dry run.
     const googleFlow = ["flow_status", "flow_connect", "flow_project_open", "flow_capabilities", "flow_generate_video", "flow_media_download", "flow_screenshot", "flow_inspect"].map((t) => `mcp__google-flow__${t}`);
     const voice = ["text_to_speech", "get_speech", "list_speech_history", "search_voices"].map((t) => `${fish}__${t}`);
+    // The same conversation every time: a new session gets its id, a known one continues it.
+    const known = this.ids[name];
+    const id = known ?? randomUUID();
+    this.ids[name] = id;
     const args = [
       "-p",
-      WORKER_BRIEF.replace("{NAME}", name),
+      known ? resumeBrief(name) : sessionBrief(name),
+      ...(known ? ["--resume", id] : ["--session-id", id]),
       "--mcp-config",
       config,
       "--tools",
@@ -136,7 +171,6 @@ export class WorkerManager {
       "dontAsk",
       "--allowedTools",
       [...tools, ...voice, ...googleFlow].join(","),
-      "--no-session-persistence",
       "--output-format",
       "stream-json",
       "--verbose",
@@ -144,10 +178,11 @@ export class WorkerManager {
     ];
     const cwd = join(this.d.dataDir, "workers");
     const proc = (this.d.spawn ?? ((c, a, o) => nodeSpawn(c, a, { cwd: o.cwd, windowsHide: true, stdio: ["ignore", "pipe", "pipe"] })))(exe, args, { cwd });
-    const w: Running = { name, proc, startedAt: Date.now() };
+    const w: Running = { name, proc, startedAt: Date.now(), resumed: !!known };
     this.workers.set(name, w);
+    this.d.engine.sessionStarted(name);
     w.log = this.openLog(name);
-    w.log?.write(`\n=== ${new Date().toISOString()} ${name} started\n`);
+    w.log?.write(`\n=== ${new Date().toISOString()} ${name} ${known ? "continued" : "started"} (conversation ${id})\n`);
     let buf = "";
     proc.stdout?.on("data", (chunk: Buffer) => {
       buf += chunk.toString("utf8");
@@ -165,12 +200,18 @@ export class WorkerManager {
       w.log?.write(`=== ${new Date().toISOString()} ${name} stopped (${code})\n`);
       w.log?.end();
       this.workers.delete(name);
-      // A worker that keeps failing at once (signed out of Claude, CLI broken): wait two minutes, say why.
-      if (code && Date.now() - w.startedAt < 30_000) {
+      const quick = Date.now() - w.startedAt < 30_000;
+      if (code && quick && w.resumed) {
+        // Its conversation couldn't be continued (removed, or from another PC): it starts a fresh one next time.
+        delete this.ids[name];
+        void this.saveIds();
+      }
+      // A session that keeps failing at once (signed out of Claude, CLI broken): wait two minutes, say why.
+      if (code && quick) {
         this.crashes = [...this.crashes.filter((t) => Date.now() - t < 120_000), Date.now()];
         if (this.crashes.length >= 3) {
           this.pausedUntil = Date.now() + 120_000;
-          this.problem = "Claude workers keep stopping right after they start. Is Claude Code signed in on this PC? Trying again in two minutes.";
+          this.problem = "Claude sessions keep stopping right after they start. Is Claude Code signed in on this PC? Trying again in two minutes.";
         }
       } else if (!code) {
         this.problem = undefined;
@@ -181,13 +222,31 @@ export class WorkerManager {
 
   private openLog(name: string): WriteStream | undefined {
     try {
-      return createWriteStream(join(this.d.dataDir, "logs", `worker-${name}.log`), { flags: "a" });
+      return createWriteStream(join(this.d.dataDir, "logs", `session-${name}.log`), { flags: "a" });
     } catch {
       return undefined;
     }
   }
 
-  /** The MCP config workers use: Flow's own server, with the local token. */
+  private async loadIds(): Promise<void> {
+    if (this.idsLoaded) return;
+    this.idsLoaded = true;
+    try {
+      this.ids = { ...JSON.parse(await readFile(join(this.d.dataDir, "workers", "sessions.json"), "utf8")), ...this.ids };
+    } catch {
+      /* none yet */
+    }
+  }
+
+  private async saveIds(): Promise<void> {
+    try {
+      await writeFile(join(this.d.dataDir, "workers", "sessions.json"), JSON.stringify(this.ids, null, 1));
+    } catch {
+      /* the next start makes fresh conversations */
+    }
+  }
+
+  /** The MCP config sessions use: Flow's own server, with the local token. */
   private async writeConfig(): Promise<string> {
     const dir = join(this.d.dataDir, "workers");
     await mkdir(dir, { recursive: true });
@@ -223,7 +282,7 @@ export class WorkerManager {
   }
 }
 
-/** One readable log line from a worker's stream-json output (tool calls, errors and its report; never images). */
+/** One readable log line from a session's stream-json output (tool calls, errors and its report; never images). */
 export function summarize(line: string): string | undefined {
   let m: any;
   try {

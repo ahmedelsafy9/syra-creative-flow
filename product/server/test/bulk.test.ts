@@ -162,15 +162,54 @@ describe("a whole course, the way a worker makes it", () => {
     const seen: string[] = [];
     const cards = new Map<string, string[]>();
     let reviews = 0;
+    let checks = 0;
     // The team in the app: listens to each narration before anything of the lesson goes into SYRA Studio. Lesson 2's
     // first narration is sent back once with a note; everything else sounds good.
     const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
     const heard: string[] = [];
     let answering = false;
+    const post = (path: string, b: unknown) => fetch(`${base}${path}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(b) });
+    const looked: string[] = [];
     const team = setInterval(async () => {
       const c = app.courses.all()[0];
-      const ready = c?.lessons.filter((l) => l.state === "listen") ?? [];
-      if (!c || !ready.length || answering) return;
+      if (!c || answering) return;
+      // The master session's checkpoints, on the course page: the frame is sent back once with a note, then approved;
+      // the sample is played and approved.
+      const cps = (((await (await fetch(`${base}/api/courses`)).json()) as any).courses[0].checkpoints ?? []) as any[];
+      const frame = cps.find((x) => x.kind === "frame" && x.state === "ready");
+      const sample = cps.find((x) => x.kind === "sample" && x.state === "ready");
+      if (frame || sample) {
+        answering = true;
+        try {
+          if (frame) {
+            expect(frame.stills).toBe(2);
+            const still = await fetch(`${base}/api/courses/${c.id}/frame/1`);
+            expect(still.headers.get("content-type")).toBe("image/png");
+            await still.arrayBuffer();
+            if (!looked.includes("frame")) {
+              looked.push("frame");
+              expect((await post(`/api/courses/${c.id}/checkpoint/frame`, { redo: "Make the logo corner quieter" })).status).toBe(200);
+            } else {
+              looked.push("frame-ok");
+              expect((await post(`/api/courses/${c.id}/checkpoint/frame`, { ok: true })).status).toBe(200);
+            }
+          } else if (sample) {
+            expect(sample.video).toBe(true);
+            const v = await fetch(`${base}/api/courses/${c.id}/sample`);
+            expect(v.headers.get("content-type")).toBe("video/mp4");
+            await v.arrayBuffer();
+            // Nothing of any lesson was designed before the team's yes to the sample.
+            expect(c.tasks!.some((t) => t.kind === "lesson_scenes" && t.status !== "waiting")).toBe(false);
+            looked.push("sample-ok");
+            expect((await post(`/api/courses/${c.id}/checkpoint/sample`, { ok: true })).status).toBe(200);
+          }
+        } finally {
+          answering = false;
+        }
+        return;
+      }
+      const ready = c.lessons.filter((l) => l.state === "listen");
+      if (!ready.length) return;
       answering = true;
       try {
         for (const l of ready) {
@@ -198,14 +237,23 @@ describe("a whole course, the way a worker makes it", () => {
         answering = false;
       }
     }, 20);
-    let card = (await tool("flow_work", { worker: "w1" })).text;
-    for (let i = 0; i < 80 && !/No course is running/.test(card); i++) {
-      const taskId = card.match(/taskId: (\S+)/)?.[1];
-      const lease = card.match(/lease: (\S+)/)?.[1];
-      if (!taskId || !lease) {
-        card = (await tool("flow_work", { worker: "w1" })).text;
+    // The course's sessions, the way the app runs them: the master and one per lesson, each taking only its own work.
+    const courseId = app.courses.all()[0]!.id;
+    const sessions = [`${courseId}.master`, `${courseId}.L01`, `${courseId}.L02`];
+    const ran: string[] = [];
+    for (let round = 0; round < 600 && app.courses.all()[0]!.status !== "done"; round++) {
+      const ready = new Set(app.engine.demand().ready.map((r) => r.name));
+      const worker = sessions.find((n) => ready.has(n));
+      if (!worker) {
+        await new Promise((r) => setTimeout(r, 15));
         continue;
       }
+      ran.push(worker);
+      let card = (await tool("flow_work", { worker })).text;
+      for (let i = 0; i < 60; i++) {
+      const taskId = card.match(/taskId: (\S+)/)?.[1];
+      const lease = card.match(/lease: (\S+)/)?.[1];
+      if (!taskId || !lease) break;
       const kind = taskId.split(":")[1]!;
       seen.push(kind);
       cards.set(kind, [...(cards.get(kind) ?? []), card]);
@@ -220,30 +268,30 @@ describe("a whole course, the way a worker makes it", () => {
         expect(broken.isError).toBe(true);
         expect(broken.text).toMatch(/Something is broken \(fix: Fix it\)/);
         const tried = await tool("flow_work_try", { taskId, lease, output: frame });
-        expect(tried.images).toBe(1);
+        expect(tried.images).toBe(2); // lesson 1's intro and outro
         expect((await tool("flow_work_add_font", { taskId, lease, family: "Readex Pro" })).isError).toBe(false);
         output = frame;
       } else if (kind === "voice") {
         // The course's one narrator, chosen once from the team's voice choice (Fish Audio here).
         expect(card).toMatch(/The team chose Fish Audio/);
-        const wrong = await tool("flow_work_submit", { taskId, lease, worker: "w1", output: { provider: "ai-studio", voice: "Kore", name: "Kore", style: "calm" } });
+        const wrong = await tool("flow_work_submit", { taskId, lease, worker, output: { provider: "ai-studio", voice: "Kore", name: "Kore", style: "calm" } });
         expect(wrong.text).toMatch(/The team chose Fish Audio/);
         output = { provider: "fish", voice: "0123456789ABCDEF0123456789abcdef", name: "Jordan", style: "calm, measured" };
       } else if (/-voice$/.test(kind)) {
         expect(card).toMatch(/0123456789abcdef0123456789abcdef/);
-        const short = await tool("flow_work_submit", { taskId, lease, worker: "w1", output: { parts: [{ url: "https://fish.example/a.mp3", text: "Welcome" }] } });
+        const short = await tool("flow_work_submit", { taskId, lease, worker, output: { parts: [{ url: "https://fish.example/a.mp3", text: "Welcome" }] } });
         expect(short.text).toMatch(/cover only/);
         output = { parts: [{ url: "https://fish.example/a.mp3", text: SCRIPT.slice(0, 60) }, { url: "https://fish.example/b.mp3", text: SCRIPT.slice(60) }] };
       } else if (/-scenes$/.test(kind)) {
         expect(card).toMatch(/0@0\.00 Welcome/);
         // A recap placed after the narration (found in the live run) is refused, not squeezed to nothing.
-        const late = await tool("flow_work_submit", { taskId, lease, worker: "w1", output: { scenes: [{ n: 1, start: 0, end: 9.6, says: "all", idea: "Everything", onScreen: [] }, { n: 2, start: 9.65, end: 12, says: "recap", idea: "Recap", onScreen: [] }] } });
+        const late = await tool("flow_work_submit", { taskId, lease, worker, output: { scenes: [{ n: 1, start: 0, end: 9.6, says: "all", idea: "Everything", onScreen: [] }, { n: 2, start: 9.65, end: 12, says: "recap", idea: "Recap", onScreen: [] }] } });
         expect(late.text).toMatch(/scene 2 starts at 9\.65 s, but the narration ends/);
         const plan = (clips: number) => ({ scenes: [{ n: 1, start: 0.1, end: 5, says: "Welcome…", idea: "A calm room", onScreen: ["Confidence"], ...(clips > 0 ? { clip: "A wide shot of an empty meeting room at dawn, slow push in" } : {}) }, { n: 2, start: 5, end: 9.6, says: "stand still", idea: "Feet planted", onScreen: ["Stand still"], ...(clips > 1 ? { clip: "Close-up of shoes on a wooden stage" } : {}) }] });
         if (kind === "L01-scenes") {
           // Realistic scenes are on (30 credits ≈ 2 clips, shared by 2 lessons): this lesson's share is one.
           expect(card).toMatch(/Realistic scenes are on for this course.*up to 1 scene/);
-          const greedy = await tool("flow_work_submit", { taskId, lease, worker: "w1", output: plan(2) });
+          const greedy = await tool("flow_work_submit", { taskId, lease, worker, output: plan(2) });
           expect(greedy.text).toMatch(/Mark at most 1 scene/);
         }
         output = plan(kind === "L01-scenes" ? 1 : 0);
@@ -251,8 +299,8 @@ describe("a whole course, the way a worker makes it", () => {
         // The realistic clip: priced, booked inside the course's budget, made, handed in.
         expect(card).toMatch(/A wide shot of an empty meeting room/);
         expect(card).toMatch(/flow_work_spend\(credits = credit_estimate/);
-        expect((await tool("flow_work_spend", { taskId, lease, worker: "w1", credits: 31, what: "L01 scene 1: too dear" })).text).toMatch(/Not booked: that needs 31 credits and 30 of the course's 30 are left/);
-        expect((await tool("flow_work_spend", { taskId, lease, worker: "w1", credits: 12, what: "L01 scene 1: empty room" })).text).toMatch(/Booked 12 credits.*18 of 30 left/);
+        expect((await tool("flow_work_spend", { taskId, lease, worker, credits: 31, what: "L01 scene 1: too dear" })).text).toMatch(/Not booked: that needs 31 credits and 30 of the course's 30 are left/);
+        expect((await tool("flow_work_spend", { taskId, lease, worker, credits: 12, what: "L01 scene 1: empty room" })).text).toMatch(/Booked 12 credits.*18 of 30 left/);
         const clip = join(dir, "clips", "flow_room.mp4");
         await mkdir(join(dir, "clips"), { recursive: true });
         await writeFile(clip, Buffer.alloc(4096, 1));
@@ -266,10 +314,28 @@ describe("a whole course, the way a worker makes it", () => {
         reviews++;
         // The first review of lesson 1 sends scene 1 back once; every other review passes.
         output = kind === "L01-review" && reviews === 1 ? { passed: false, redo: [{ scene: 1, why: "Make the title bigger" }] } : { passed: true, redo: [] };
+      } else if (kind === "sample") {
+        // The master's 3-second sample: a real moment of lesson 1, inside its narration (10 s here).
+        expect(worker).toBe(`${courseId}.master`);
+        expect(card).toMatch(/0@0\.00 Welcome/);
+        const late = await tool("flow_work_submit", { taskId, lease, worker, output: { start: 8, html: scene("sample-scene") } });
+        expect(late.text).toMatch(/must start by 7\.00 s/);
+        const wrongId = await tool("flow_work_submit", { taskId, lease, worker, output: { start: 2.1, html: scene("L01-s01") } });
+        expect(wrongId.text).toMatch(/must be the composition "sample-scene"/);
+        expect((await tool("flow_work_try", { taskId, lease, output: { start: 2.1, html: scene("sample-scene") } })).images).toBe(1);
+        output = { start: 2.1, html: scene("sample-scene") };
+      } else if (kind === "check") {
+        // The master's final check: one contact sheet per lesson; one round of fixes for lesson 2.
+        expect(worker).toBe(`${courseId}.master`);
+        checks++;
+        output = checks === 1 ? { passed: false, fixes: [{ lesson: 2, scenes: [{ scene: 2, why: "Use the course's step device, as lesson 1 does" }] }] } : { passed: true, fixes: [] };
       } else throw new Error(`Unexpected card ${kind}`);
-      const r = await tool("flow_work_submit", { taskId, lease, worker: "w1", output });
+      // Every card goes to its own session: the master's to the master, a lesson's to that lesson's session.
+      expect(worker).toBe(/^L(\d\d)-/.test(kind) ? `${courseId}.${kind.slice(0, 3)}` : `${courseId}.master`);
+      const r = await tool("flow_work_submit", { taskId, lease, worker, output });
       expect(r.isError, r.text).toBe(false);
-      card = r.text.split("\n---\n")[1] ?? (await tool("flow_work", { worker: "w1" })).text;
+      card = r.text.split("\n---\n")[1] ?? "";
+      }
     }
     clearInterval(team);
 
@@ -310,7 +376,10 @@ describe("a whole course, the way a worker makes it", () => {
     expect(studio.overlaps).toEqual([]);
     // Each lesson rendered alone as its own page, with the narration after the intro.
     // (Either may render first: lesson 1 is checked twice, so lesson 2 can be ready before it.)
-    expect(studio.calls.filter((c) => c.name === "render").map((c) => c.args.composition).sort()).toEqual(["lesson-01.html", "lesson-02.html"]);
+    // The sample rendered first; lesson 2 rendered again after the master's final check sent it a fix.
+    const renders = studio.calls.filter((c) => c.name === "render").map((c) => c.args.composition);
+    expect(renders[0]).toBe("sample.html");
+    expect(renders.slice(1).sort()).toEqual(["lesson-01.html", "lesson-02.html", "lesson-02.html"]);
     const page = studio.files.get("lesson-02.html")!;
     expect(page).toMatch(/id="L02-voice" src="media\/L02-voice\.wav" data-start="4"/);
     expect(page).toMatch(/data-composition-src="compositions\/L02-s02\.html"/);
@@ -319,6 +388,26 @@ describe("a whole course, the way a worker makes it", () => {
     // The course font's @font-face rules were put into every scene, pointing at the project's fonts folder.
     expect(studio.files.get("compositions/L02-s01.html")).toMatch(/@font-face \{ font-family: "Readex Pro"; src: url\("\.\.\/fonts\/readex\.woff2"\)/);
     expect(studio.files.get("compositions/L02-outro.html")).toMatch(/Course complete: Speaking/);
+
+    // The master session's checkpoints: the frame went back once with the team's note, then both were approved.
+    expect(looked).toEqual(["frame", "frame-ok", "sample-ok"]);
+    expect(cards.get("frame")).toHaveLength(2);
+    expect(cards.get("frame")![1]).toMatch(/asked: "Make the logo corner quieter"/);
+    expect(course.frame!.stills).toHaveLength(2);
+    // The sample: lesson 1's narration from 2.1 s, between the course background and the logo overlay.
+    expect(course.sample).toMatchObject({ lesson: 1, start: 2.1, duration: 3, page: "sample.html" });
+    expect(studio.files.get("sample.html")).toMatch(/id="sample-voice" src="media\/L01-voice\.wav" data-start="0" data-duration="3" data-media-start="2\.1"/);
+    expect(seen.indexOf("sample")).toBeLessThan(seen.indexOf("L01-scenes"));
+    expect(seen.indexOf("sample")).toBeLessThan(seen.indexOf("L02-scenes"));
+    // The final check came last, once; its fix rebuilt lesson 2's scene 2 and lesson 2 was checked and rendered again.
+    expect(seen.filter((k) => k === "check")).toHaveLength(1);
+    expect(seen.filter((k) => k === "L02-s02")).toHaveLength(2);
+    expect(cards.get("L02-s02")![1]).toMatch(/master session compared every lesson and asked: Use the course's step device/);
+    expect(course.checkRounds).toBe(1);
+    // The scene cards after the first in a session's conversation don't repeat the skills.
+    expect(cards.get("L02-s02")![0]).toMatch(/Skills: the same as on your first card of this kind/);
+    // Only the course's own sessions worked: a master and one per lesson.
+    expect(new Set(ran)).toEqual(new Set(sessions));
   }, 120_000);
 
   it("tells the course page who works on it and what happened, in plain words", async () => {
@@ -331,7 +420,10 @@ describe("a whole course, the way a worker makes it", () => {
     expect(lines.some((t) => /^You asked for L02's voice again: “Slower, and warmer on the last line”$/.test(t))).toBe(true);
     expect(lines.some((t) => /^You approved the voice of L0[12]/.test(t))).toBe(true);
     expect(lines.some((t) => /^Done: L02: render the video$/.test(t))).toBe(true);
-    expect(lines.some((t) => /^Claude \(w1\) started: Plan the course$/.test(t))).toBe(true);
+    expect(lines.some((t) => /^The master session started: Check the whole course$/.test(t))).toBe(true);
+    expect(lines.some((t) => /^L02's session started: L02: plan the scenes$/.test(t))).toBe(true);
+    expect(lines.some((t) => /^You sent the course frame back: “Make the logo corner quieter”$/.test(t))).toBe(true);
+    expect(lines.some((t) => /^You approved the sample: the lessons are designed now\.$/.test(t))).toBe(true);
     // Newest first.
     expect(Date.parse(a.activity[0].at)).toBeGreaterThanOrEqual(Date.parse(a.activity.at(-1).at));
     expect((await fetch(`${base}/api/courses/nope/activity`)).status).toBe(404);

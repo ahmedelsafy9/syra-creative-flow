@@ -6,9 +6,9 @@ import { existsSync, readFileSync } from "node:fs";
 import { cp, mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { z } from "zod";
-import { normalizeHex, type AppUpdate, type CourseActivity, type NewProductionRequest, type SavedTheme } from "@syra-flow/shared";
+import { normalizeHex, parseSession, type AppUpdate, type CourseActivity, type NewProductionRequest, type SavedTheme } from "@syra-flow/shared";
 import type { Paths } from "./config/paths.ts";
-import { SettingsSchema, SettingsStore, type Settings } from "./config/settings.ts";
+import { MAX_SESSIONS, SettingsSchema, SettingsStore, type Settings } from "./config/settings.ts";
 import { studioFfmpeg } from "./config/paths.ts";
 import { joinVoice, probeSeconds } from "./courses/assemble.ts";
 import { BatchError, createBatch } from "./courses/batches.ts";
@@ -375,7 +375,12 @@ export class App {
   }
 
   coursesView() {
-    return { batches: this.courses.allBatches(), courses: this.courses.summaries(), workers: this.workers.view(), studio: this.engine.studioMissing ? "waiting" : "ok" };
+    const courses = this.courses.summaries().map((s) => {
+      const c = this.courses.get(s.id);
+      const checkpoints = c ? this.engine.checkpoints(c) : [];
+      return checkpoints.length ? { ...s, checkpoints } : s;
+    });
+    return { batches: this.courses.allBatches(), courses, workers: this.workers.view(), studio: this.engine.studioMissing ? "waiting" : "ok" };
   }
 
   /** The course page's live side: who works on the course now, what happened (plain words) and the choices made. */
@@ -396,12 +401,14 @@ export class App {
         case "course.paused": text = "You paused the course."; break;
         case "course.resumed": text = "You resumed the course."; break;
         case "course.retried": text = "You pressed Try again."; break;
-        case "task.leased": text = `Claude (${d.worker}) started: ${title(d.task)}`; break;
+        case "task.leased": text = `${sessionLabel(String(d.worker ?? ""))} started: ${title(d.task)}`; break;
         case "task.done": text = `Done: ${title(d.task)}`; break;
         case "task.failed_by_worker": text = `${title(d.task)} stopped: ${String(d.message ?? "").slice(0, 300)}`; break;
         case "task.error": text = d.message === undefined ? undefined : `${title(d.task)} didn't work: ${String(d.message).slice(0, 300)}`; break;
         case "voice.approved": text = `You approved the voice of ${codes(d.lessons)}.`; break;
         case "voice.redo": text = `You asked for L${String(d.lesson).padStart(2, "0")}'s voice again: “${String(d.note ?? "").slice(0, 200)}”`; break;
+        case "checkpoint.approved": text = d.which === "frame" ? "You approved the course frame." : "You approved the sample: the lessons are designed now."; break;
+        case "checkpoint.revised": text = `You sent the ${d.which === "frame" ? "course frame" : "sample"} back: “${String(d.note ?? "").slice(0, 200)}”`; break;
         case "decision":
           decisions.push({ at: e.at, topic: String(d.topic ?? ""), choice: String(d.choice ?? ""), reason: String(d.reason ?? ""), ...(lessonOf(d.task) ? { lesson: lessonOf(d.task) } : {}) });
           text = `Decided: ${String(d.topic ?? "")}`;
@@ -412,7 +419,13 @@ export class App {
     const working = (c.tasks ?? [])
       .filter((t) => t.status === "leased" && t.lease)
       .map((t) => ({ worker: t.lease!.worker, task: t.title, ...(t.lesson ? { lesson: t.lesson } : {}), ...(t.lease!.since ? { since: t.lease!.since } : {}) }));
-    return { working, activity: activity.reverse().slice(0, 60), decisions: decisions.reverse() };
+    return {
+      working,
+      activity: activity.reverse().slice(0, 60),
+      decisions: decisions.reverse(),
+      sessions: this.workers.view().sessions.filter((s) => s.courseId === id),
+      checkpoints: this.engine.checkpoints(c),
+    };
   }
 
   /** Opens the course's SYRA Studio project in a window, for the team to look or edit. */
@@ -422,12 +435,24 @@ export class App {
     await this.writer.ensureOpen(pid);
   }
 
-  /** How many Claude workers may run at once (0 = none: the team starts workers by hand). */
+  /**
+   * How many Claude sessions may run at once (0 = none: the team starts sessions by hand; `auto`: as many as this PC's
+   * memory holds).
+   */
   async setWorkers(body: unknown) {
-    const { max } = z.object({ max: z.number().int().min(0, "At least 0.").max(12, "At most 12 workers at once.") }).parse(body);
-    await this.settings.update({ workers: { ...this.settings.get().workers, max } });
+    const b = z.union([z.object({ auto: z.literal(true) }), z.object({ max: z.number().int().min(0, "At least 0.").max(MAX_SESSIONS, `At most ${MAX_SESSIONS} sessions at once.`) })]).parse(body);
+    const { sessions: _old, ...rest } = this.settings.get().workers;
+    await this.settings.update({ workers: "auto" in b ? rest : { ...rest, sessions: b.max } });
     void this.workers.check();
     return this.workers.view();
+  }
+
+  /** The team's answer to the course frame or the sample: approved, or notes for the master session. */
+  async answerCheckpoint(id: string, which: string, body: unknown): Promise<void> {
+    const w = z.enum(["frame", "sample"]).parse(which);
+    const a = z.union([z.object({ ok: z.literal(true) }), z.object({ redo: z.string().trim().min(1, "Say what to change.").max(1500) })]).parse(body);
+    if ("ok" in a) await this.engine.approveCheckpoint(id, w);
+    else await this.engine.reviseCheckpoint(id, w, a.redo);
   }
 
   /** The Courses screen's extras: saved themes and the folder picker (look, voice and skills come with /api/options, as on the start screen). */
@@ -446,4 +471,11 @@ export class App {
   async removeTheme(name: string): Promise<void> {
     await this.settings.update({ themes: this.settings.get().themes.filter((t) => t.name !== name) });
   }
+}
+
+/** A session's name in the app's words: "The master session", "L03's session", or another Claude by its name. */
+function sessionLabel(worker: string): string {
+  const p = parseSession(worker);
+  if (!p) return `Claude (${worker})`;
+  return p.role === "master" ? "The master session" : `L${String(p.lesson).padStart(2, "0")}'s session`;
 }

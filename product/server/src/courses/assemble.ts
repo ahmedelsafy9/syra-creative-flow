@@ -122,6 +122,47 @@ window.__timelines["${id}"] = tl;
 `;
 }
 
+/** The sample's length: a real 3-second moment of lesson 1 (docs/04 §3). */
+export const SAMPLE_SEC = 3;
+
+/**
+ * The sample's page: the course background, the master's sample scene, the logo overlay, and lesson 1's narration
+ * from `start` for 3 seconds, rendered alone like a lesson. Tracks 1–4: lessons use 10 and up.
+ */
+export function samplePage(lesson: CourseLesson, start: number, aspect?: Course["picks"]["aspect"]): string {
+  const { width: W, height: H } = aspectSize(aspect);
+  if (!lesson.voiceMedia) throw new AssembleError(`${lesson.code} has no narration in SYRA Studio yet.`);
+  const D = SAMPLE_SEC;
+  const comp = (cid: string, src: string, track: number, z: number) =>
+    `  <div class="clip" id="sample-${cid}" data-composition-src="${src}" data-composition-id="${cid}" data-start="0" data-duration="${D}" data-playback-start="0" data-track-index="${track}" data-width="${W}" data-height="${H}" style="position: absolute; left: 0px; top: 0px; width: ${W}px; height: ${H}px; z-index: ${z}"></div>`;
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>${esc(`Sample · ${lesson.code} ${lesson.title}`)}</title>
+<style>
+html, body { margin: 0; background: #000; }
+#stage { position: relative; width: ${W}px; height: ${H}px; overflow: hidden; background: #000; }
+</style>
+</head>
+<body>
+<div id="stage" data-composition-id="sample" data-start="0" data-duration="${D}" data-fps="30" data-width="${W}" data-height="${H}">
+${comp("frame-background", "compositions/frame-background.html", 1, 1)}
+${comp("sample-scene", "compositions/sample-scene.html", 2, 2)}
+${comp("frame-overlay", "compositions/frame-overlay.html", 3, 9)}
+  <audio class="clip" id="sample-voice" src="${lesson.voiceMedia}" data-start="0" data-duration="${D}" data-media-start="${Math.round(start * 1000) / 1000}" data-track-index="4" data-volume="1"></audio>
+</div>
+<script src="vendor/gsap.min.js"></script>
+<script>
+window.__timelines = window.__timelines || {};
+const tl = gsap.timeline({ paused: true });
+window.__timelines["sample"] = tl;
+</script>
+</body>
+</html>
+`;
+}
+
 /** A file name safe on Windows, keeping Arabic and spaces. */
 export function safeFileName(s: string): string {
   return s.replace(/[<>:"/\\|?*\u0000-\u001f]+/g, " ").replace(/\s+/g, " ").trim().replace(/[. ]+$/, "").slice(0, 120) || "lesson";

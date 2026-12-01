@@ -4,8 +4,9 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { ArrowLeft, ChevronDown, CircleCheck, Film, MonitorPlay, Pause, Play, RotateCcw, TriangleAlert } from "lucide-react";
-import type { Course, CourseActivity, CourseLesson, CourseSummary, CourseTask, LessonState, StageState, TaskStatus } from "@syra-flow/shared";
+import { parseSession, type Course, type CourseActivity, type CourseLesson, type CourseSummary, type CourseTask, type LessonState, type StageState, type TaskStatus } from "@syra-flow/shared";
 import { DirectorMark, StageIcon, TaskIcon, TrackPlayer, useToast } from "../components/bits.tsx";
+import { CheckpointBox } from "../components/CheckpointBox.tsx";
 import { ListenBox } from "../components/ListenBox.tsx";
 import { bulk } from "../data/bulk.ts";
 import { timeAgo, useMeta, useSource } from "../data/hooks.ts";
@@ -50,6 +51,12 @@ function summaryOf(c: Course): CourseSummary {
       };
     }),
   };
+}
+
+/** A Claude session's short name: "Master session", "L03 session", or another Claude by its name. */
+function sessionName(worker: string): string {
+  const p = parseSession(worker);
+  return !p ? `Claude (${worker})` : p.role === "master" ? "Master session" : `L${String(p.lesson).padStart(2, "0")} session`;
 }
 
 const mins = (sec?: number) => (sec ? (sec < 60 ? `${Math.round(sec)} s` : `${Math.floor(sec / 60)} min ${String(Math.round(sec % 60)).padStart(2, "0")} s`) : "");
@@ -108,6 +115,9 @@ export function CourseScreen({ id }: { id: string }) {
   const listening = c.lessons.filter((l) => l.state === "listen");
   const tasks = c.tasks ?? [];
   const stepsDone = tasks.filter((t) => t.status === "done").length;
+  const sessions = act.sessions ?? [];
+  const running = sessions.filter((s) => s.state === "running");
+  const approvals = (act.checkpoints ?? []).filter((x) => x.state === "ready");
   const shown = c.lessons.find((l) => l.n === watch && l.videoFile) ?? done.at(-1);
   const skillTitles = (c.picks.skills ?? []).map((k) => options.skills.find((x) => x.id === k)?.title ?? k);
   const shape = c.picks.aspect === "9:16" ? " tall" : c.picks.aspect === "1:1" ? " square" : "";
@@ -125,8 +135,9 @@ export function CourseScreen({ id }: { id: string }) {
   const headline =
     c.status === "done" ? "The course is finished"
     : c.status === "paused" ? "Paused"
+    : approvals.length ? `The ${approvals[0]!.kind === "frame" ? "course frame" : "sample"} is waiting for you`
     : listening.length ? `${listening.length} voice${listening.length === 1 ? "" : "s"} waiting for you`
-    : act.working.length ? `${act.working.length} Claude worker${act.working.length === 1 ? "" : "s"} on this course`
+    : running.length ? `${running.length} Claude session${running.length === 1 ? "" : "s"} working on this course`
     : stuck.length ? "Waiting for you"
     : "Between steps";
 
@@ -178,6 +189,7 @@ export function CourseScreen({ id }: { id: string }) {
           </button>
         </section>
       )}
+      <CheckpointBox courseId={c.id} title={c.title} checkpoints={act.checkpoints} onDone={refresh} notify={notify} />
       <ListenBox course={summary} onDone={refresh} notify={notify} />
 
       <div className="prod-grid">
@@ -245,9 +257,9 @@ export function CourseScreen({ id }: { id: string }) {
         <div className="col">
           <section className="director" aria-labelledby="crew-h">
             <div className="director-top">
-              <DirectorMark live={act.working.length > 0 && c.status === "running"} />
+              <DirectorMark live={running.length > 0 && c.status === "running"} />
               <div>
-                <div className="who">AI Directors · Claude</div>
+                <div className="who">Course sessions · Claude</div>
                 <h2 className="headline" id="crew-h">
                   {headline}
                 </h2>
@@ -263,8 +275,18 @@ export function CourseScreen({ id }: { id: string }) {
               <ul className="crew">
                 {act.working.map((w) => (
                   <li key={w.worker}>
-                    <b>{w.worker}</b> <span dir="auto">{w.task}</span>
+                    <b>{sessionName(w.worker)}</b> <span dir="auto">{w.task}</span>
                     {w.since && <span className="m"> · since {timeAgo(w.since)}</span>}
+                  </li>
+                ))}
+              </ul>
+            )}
+            {sessions.length > 0 && (
+              <ul className="session-list" aria-label="This course's Claude sessions">
+                {sessions.map((s) => (
+                  <li key={s.name} className={s.state} title={`${s.role === "master" ? "The master session: plan, voice, frame, sample, final check" : `Lesson ${s.lesson}'s session`} · ${{ running: "working now", queued: "has work, waiting for a free place", resting: "nothing to do now", done: "finished" }[s.state]}${s.task ? ` · ${s.task}` : ""}`}>
+                    <i aria-hidden /> {s.role === "master" ? "Master" : `L${String(s.lesson).padStart(2, "0")}`}
+                    <span className="sr-only"> {s.state}</span>
                   </li>
                 ))}
               </ul>
@@ -445,7 +467,7 @@ function LessonDetail({ c, l, summary, onWatch, notify }: { c: Course; l: Course
             <TaskIcon status={TASK_STATUS[t.status]} />
             <span>
               {t.title.replace(/^L\d\d: /, "")}
-              {t.status === "leased" && t.lease && <span className="tm"> · Claude ({t.lease.worker})</span>}
+              {t.status === "leased" && t.lease && <span className="tm"> · {sessionName(t.lease.worker)}</span>}
               {t.kind === "voice_listen" && t.status === "ready" && <span className="tm"> · waiting for you</span>}
             </span>
             <span className="ts">{t.doneAt ? timeAgo(t.doneAt) : ""}</span>

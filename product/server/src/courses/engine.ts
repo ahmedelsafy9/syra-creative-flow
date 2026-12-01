@@ -7,14 +7,14 @@ import { createHash, randomUUID } from "node:crypto";
 import { copyFile, mkdir, open, readdir, readFile, stat, writeFile } from "node:fs/promises";
 import { extname, isAbsolute, join } from "node:path";
 import { homedir } from "node:os";
-import { AI_STUDIO_VOICES, aspectSize, type Course, type CourseLesson, type CourseTask, type CourseTaskKind, type LessonState, type TaskKind } from "@syra-flow/shared";
+import { AI_STUDIO_VOICES, aspectSize, parseSession, sessionFor, type Course, type CourseCheckpoint, type CourseLesson, type CourseTask, type CourseTaskKind, type LessonState, type SessionView, type TaskKind } from "@syra-flow/shared";
 import type { Paths } from "../config/paths.ts";
 import type { Settings } from "../config/settings.ts";
 import type { SkillCatalog } from "../skills/catalog.ts";
 import { StudioError, type StudioClient, type StudioResult } from "../studio/client.ts";
 import type { StudioWriter } from "../studio/writer.ts";
-import { fillFrame, lessonFields, lessonPage, lessonTimes, safeFileName } from "./assemble.ts";
-import { ClipOutput, CourseVoiceOutput, courseCard, FrameOutput, PlanOutput, ReviewOutput, SceneOutput, sceneId, ScenesOutput, VoiceOutput, type CardSkill } from "./cards.ts";
+import { fillFrame, lessonFields, lessonPage, lessonTimes, safeFileName, samplePage, SAMPLE_SEC } from "./assemble.ts";
+import { CheckOutput, ClipOutput, CourseVoiceOutput, courseCard, FrameOutput, PlanOutput, ReviewOutput, SampleOutput, SAMPLE_ID, SceneOutput, sceneId, ScenesOutput, VoiceOutput, type CardSkill } from "./cards.ts";
 import type { CourseStore } from "./store.ts";
 
 /** A refusal the worker should read and act on (shown to Claude as is). */
@@ -42,6 +42,16 @@ export interface Image {
   mimeType: string;
 }
 
+/** A session with work ready for it (the session manager starts the ones that fit). */
+export interface SessionDemand {
+  name: string;
+  role: "master" | "lesson";
+  lesson?: number;
+  task: string;
+  course: string;
+  courseAt: string;
+}
+
 export type WorkResult =
   | { kind: "card"; taskId: string; lease: string; card: string; images: Image[] }
   | { kind: "idle"; message: string; running: number };
@@ -51,10 +61,12 @@ const SERVER_RETRIES = 2;
 const CLAUDE_RETRIES = 3;
 const TICK_MS = 3_000;
 
-const RANK: Partial<Record<CourseTaskKind, number>> = { course_plan: 0, course_voice: 0, course_frame: 1, lesson_voice: 2, lesson_review: 3, scene_clip: 3, scene_build: 4, lesson_scenes: 5 };
+const RANK: Partial<Record<CourseTaskKind, number>> = { course_plan: 0, course_voice: 0, course_frame: 1, course_sample: 1, course_check: 1, lesson_voice: 2, lesson_review: 3, scene_clip: 3, scene_build: 4, lesson_scenes: 5 };
 /** Credits a realistic-scene clip is planned at (Omni Flash takes about 7-15): how many clips a budget allows. */
 const CREDITS_PER_CLIP = 12;
-const SKILL_KIND: Partial<Record<CourseTaskKind, TaskKind>> = { course_plan: "analyze_script", course_frame: "creative_direction", lesson_scenes: "plan_scenes", scene_build: "build_scene", lesson_review: "review" };
+const SKILL_KIND: Partial<Record<CourseTaskKind, TaskKind>> = { course_plan: "analyze_script", course_frame: "creative_direction", course_sample: "build_scene", lesson_scenes: "plan_scenes", scene_build: "build_scene", lesson_review: "review", course_check: "review" };
+/** Team checkpoints: their task id, the Claude task their notes go back to, and the course's note key. */
+const CHECKPOINTS = { frame: { ok: "frame-ok", redo: "frame" }, sample: { ok: "sample-ok", redo: "sample" } } as const;
 
 const code = (n: number) => `L${String(n).padStart(2, "0")}`;
 
@@ -118,7 +130,18 @@ export class CourseEngine {
       // The team's own voice-overs (voice "own"): no voice to choose and nothing to record.
       ...(own ? [] : [t("voice", "course_voice", "claude", "Choose the course's voice", [])]),
       t("frame", "course_frame", "claude", "Design the course frame", ["setup", "plan"]),
+      // The master session's two checkpoints with the team, before any lesson is designed (docs/04 §3).
+      t("frame-ok", "frame_approve", "team", "Approve the course frame", ["frame"]),
     ];
+    const first = c.lessons[0];
+    if (first) {
+      const F = code(first.n);
+      tasks.push(
+        t("sample", "course_sample", "claude", "Make the 3-second sample", ["frame-ok", `${F}-transcribe`], { lesson: first.n }),
+        t("sample-render", "sample_render", "server", "Render the sample", ["sample"]),
+        t("sample-ok", "sample_approve", "team", "Approve the sample", ["sample-render"]),
+      );
+    }
     // The team listens to each narration before anything of the lesson goes into SYRA Studio (unless they turned it off).
     const listen = c.picks.listenFirst !== false;
     for (const l of c.lessons) {
@@ -128,12 +151,14 @@ export class CourseEngine {
         t(`${L}-join`, "voice_join", "server", own ? `${L}: prepare your voice-over` : `${L}: join the narration`, own ? [] : [`${L}-voice`], { lesson: l.n }),
         ...(listen ? [t(`${L}-listen`, "voice_listen", "team", `${L}: listen to the narration`, [`${L}-join`], { lesson: l.n })] : []),
         t(`${L}-transcribe`, "lesson_transcribe", "server", `${L}: time every word`, [listen ? `${L}-listen` : `${L}-join`, "setup"], { lesson: l.n }),
-        t(`${L}-scenes`, "lesson_scenes", "claude", `${L}: plan the scenes`, [`${L}-transcribe`, "frame"], { lesson: l.n }),
+        t(`${L}-scenes`, "lesson_scenes", "claude", `${L}: plan the scenes`, [`${L}-transcribe`, "frame", ...(first ? ["sample-ok"] : [])], { lesson: l.n }),
         t(`${L}-assemble`, "lesson_assemble", "server", `${L}: put the lesson together`, [`${L}-scenes`], { lesson: l.n }),
         t(`${L}-review`, "lesson_review", "claude", `${L}: check the lesson`, [`${L}-assemble`], { lesson: l.n }),
         t(`${L}-render`, "lesson_render", "server", `${L}: render the video`, [`${L}-review`], { lesson: l.n }),
       );
     }
+    // The master session compares every rendered lesson and sends fixes back (one round).
+    if (c.lessons.length) tasks.push(t("check", "course_check", "claude", "Check the whole course", c.lessons.map((l) => `${code(l.n)}-render`)));
     return tasks;
   }
 
@@ -206,13 +231,23 @@ export class CourseEngine {
         return this.issue(fresh.course, fresh.task, worker, token);
       }
       const running = this.d.courses.all().filter((c) => c.status === "running" || c.status === "queued").length;
-      if (Date.now() >= end || !running) {
-        // An idle worker stops, so it holds no memory while the server or SYRA Studio works; the app starts a worker
-        // again as soon as there is creative work (WorkerManager).
+      const session = parseSession(worker);
+      const finished = session ? this.sessionFinished(worker) : false;
+      // A session waits only for work the server is about to hand it (a join, a transcription, putting a lesson
+      // together); for the team, another session or a render it stops at once and frees its memory.
+      if (Date.now() >= end || !running || finished || (session && !this.soon(worker))) {
+        // A session with nothing to do stops, so it holds no memory while the server, SYRA Studio or the team works;
+        // the app starts it again, with this same conversation, as soon as it has work (SessionManager).
         return {
           kind: "idle",
           running,
-          message: running ? "Nothing for you right now: stop now. The app starts a worker again when there is work." : "No course is running: stop now.",
+          message: finished
+            ? `Your ${session!.role === "master" ? "course" : "lesson"} has no work left: stop now, with a short report.`
+            : session
+              ? "Nothing for you right now: stop now. The app starts you again, with this same conversation, when there is work for you."
+              : running
+                ? "Nothing for you right now: stop now. The app's course sessions do the courses' work."
+                : "No course is running: stop now.",
         };
       }
       await new Promise<void>((ok) => {
@@ -224,23 +259,101 @@ export class CourseEngine {
   }
 
   /**
-   * Creative work waiting (ready) and in hand (leased), over every running course: how many background workers are
-   * useful. AI Studio narrations are counted apart: only a worker with a browser can make them.
+   * Every Claude session's work (docs/04-course-sessions.md §2): the sessions with a task ready to start, the tasks
+   * leased now (and to which session), and the Google AI Studio narrations waiting for a Claude session with a browser.
    */
-  demand(): { ready: number; browserReady: number; leased: { worker: string; title: string; course: string }[] } {
-    let ready = 0;
+  demand(): { ready: SessionDemand[]; browserReady: number; leased: { worker: string; title: string; course: string }[] } {
+    const ready = new Map<string, SessionDemand & { rank: number }>();
     let browserReady = 0;
     const leased: { worker: string; title: string; course: string }[] = [];
     for (const c of this.d.courses.all()) {
       for (const t of c.tasks ?? []) {
         if (t.by !== "claude") continue;
-        if (t.status === "ready" && c.status === "running" && t.kind === "lesson_voice" && c.voice?.provider === "ai-studio") browserReady++;
-        else if (t.status === "ready" && c.status === "running") ready++;
         if (t.status === "leased" && t.lease) leased.push({ worker: t.lease.worker, title: t.title, course: c.title });
+        if (t.status !== "ready" || c.status !== "running") continue;
+        if (this.needsBrowser(c, t)) {
+          browserReady++;
+          continue;
+        }
+        const name = sessionFor(c.id, t);
+        const p = parseSession(name)!;
+        const rank = RANK[t.kind] ?? 9;
+        const known = ready.get(name);
+        if (!known || rank < known.rank) ready.set(name, { name, role: p.role, ...(p.lesson ? { lesson: p.lesson } : {}), task: t.title, course: c.title, courseAt: c.createdAt, rank });
       }
     }
-    return { ready, browserReady, leased };
+    return { ready: [...ready.values()].map(({ rank: _rank, ...d }) => d), browserReady, leased };
   }
+
+  /** A Google AI Studio narration: made in a browser, so only a Claude session that has one makes it. */
+  private needsBrowser(c: Course, t: CourseTask): boolean {
+    return t.kind === "lesson_voice" && c.voice?.provider === "ai-studio";
+  }
+
+  /** A session's own Claude tasks (the master's: its course's; a lesson session's: its lesson's). */
+  private tasksOf(c: Course, name: string): CourseTask[] {
+    return (c.tasks ?? []).filter((t) => t.by === "claude" && !this.needsBrowser(c, t) && sessionFor(c.id, t) === name);
+  }
+
+  /**
+   * A task of this session will be ready shortly: it waits only on the server's own steps that are running or about to
+   * run now (not on the team, another session or a render, which can take minutes to hours).
+   */
+  private soon(name: string): boolean {
+    const p = parseSession(name);
+    const c = p ? this.d.courses.get(p.courseId) : undefined;
+    if (!c?.tasks || c.status !== "running") return false;
+    const byId = new Map(c.tasks.map((t) => [t.id, t]));
+    return this.tasksOf(c, name).some(
+      (t) =>
+        t.status === "waiting" &&
+        t.deps.every((d) => {
+          const dep = byId.get(d);
+          if (!dep || dep.status === "done") return true;
+          // With SYRA Studio away, its steps won't run soon (joining a narration needs no Studio).
+          if (this.studioMissing && dep.kind !== "voice_join") return false;
+          return dep.by === "server" && dep.kind !== "lesson_render" && dep.kind !== "sample_render" && (dep.status === "ready" || dep.status === "running");
+        }),
+    );
+  }
+
+  /** A session whose every Claude task is done (its lesson or its course needs nothing more from it). */
+  private sessionFinished(name: string): boolean {
+    const p = parseSession(name);
+    const c = p ? this.d.courses.get(p.courseId) : undefined;
+    if (!c?.tasks) return false;
+    const mine = this.tasksOf(c, name);
+    return mine.length > 0 && mine.every((t) => t.status === "done");
+  }
+
+  /**
+   * Every session of every course, for the app (the session manager says which run a Claude process now). A course
+   * started before sessions existed shows its sessions all the same: each task's owner follows from its kind.
+   */
+  sessionList(running: Set<string>): SessionView[] {
+    const out: SessionView[] = [];
+    for (const c of this.d.courses.all()) {
+      for (const name of [`${c.id}.master`, ...c.lessons.map((l) => `${c.id}.${code(l.n)}`)]) {
+        const p = parseSession(name)!;
+        const mine = this.tasksOf(c, name);
+        const held = mine.find((t) => t.status === "leased");
+        const next = c.status === "running" ? mine.find((t) => t.status === "ready") : undefined;
+        const state: SessionView["state"] = running.has(name) ? "running" : held || next ? "queued" : mine.length && mine.every((t) => t.status === "done") ? "done" : "resting";
+        const task = held ?? next;
+        out.push({ name, courseId: c.id, role: p.role, ...(p.lesson ? { lesson: p.lesson } : {}), state, ...(task ? { task: task.title } : {}), ...(held?.lease?.since ? { since: held.lease.since } : {}) });
+      }
+    }
+    return out;
+  }
+
+  /**
+   * A session's Claude process started (or started again). Its first card of each kind carries the skills in full; the
+   * next ones of that kind in the same process say they were given (docs/04 §2: a lesson's 15 scenes, one copy).
+   */
+  sessionStarted(name: string): void {
+    this.given.set(name, new Set());
+  }
+  private readonly given = new Map<string, Set<CourseTaskKind>>();
 
   /** Pause: no new work starts on the course (work already in hand finishes). */
   async pause(courseId: string): Promise<void> {
@@ -310,6 +423,70 @@ export class CourseEngine {
   }
 
   /**
+   * The team approves the course frame or the sample in the app (docs/04 §3): "Looks right" / "This is the course".
+   * The lessons are designed only after both.
+   */
+  async approveCheckpoint(courseId: string, which: keyof typeof CHECKPOINTS): Promise<void> {
+    const id = `${courseId}:${CHECKPOINTS[which].ok}`;
+    const t = this.course(courseId).tasks?.find((x) => x.id === id);
+    if (t?.status !== "ready") throw new WorkError(which === "frame" ? "The course frame isn't waiting for your approval." : "The sample isn't waiting for your approval.");
+    await this.mutate(courseId, "checkpoint.approved", (c) => {
+      Object.assign(c.tasks!.find((x) => x.id === id)!, { status: "done", doneAt: new Date().toISOString() });
+      if (c.notes) c.notes[which] = undefined;
+    }, { which });
+  }
+
+  /** The team's notes on the frame or the sample: the master session works them in, and the team looks again. */
+  async reviseCheckpoint(courseId: string, which: keyof typeof CHECKPOINTS, note: string): Promise<void> {
+    const c0 = this.course(courseId);
+    const okId = `${courseId}:${CHECKPOINTS[which].ok}`;
+    if (c0.tasks?.find((x) => x.id === okId)?.status !== "ready") throw new WorkError(which === "frame" ? "The course frame isn't waiting for your approval." : "The sample isn't waiting for your approval.");
+    const text = note.trim().slice(0, 1500);
+    if (!text) throw new WorkError("Say what to change.");
+    const redoId = `${courseId}:${CHECKPOINTS[which].redo}`;
+    await this.mutate(courseId, "checkpoint.revised", (c) => {
+      for (const t of c.tasks ?? []) {
+        if (t.id === redoId) {
+          Object.assign(t, {
+            status: "ready",
+            attempts: 0,
+            lease: undefined,
+            error: undefined,
+            doneAt: undefined,
+            note: `The team looked at the ${which === "frame" ? "course frame (stills of lesson 1's intro and outro)" : "3-second sample"} in the app and asked: "${text}". Work that in, keep everything they didn't mention, and hand it in again: they look once more.`,
+          });
+        }
+        // Everything after it waits again: the frame's notes also remake the sample, if one was made.
+        const after = which === "frame" ? ["frame-ok", "sample", "sample-render", "sample-ok"] : ["sample-render", "sample-ok"];
+        if (after.some((a) => t.id === `${courseId}:${a}`)) Object.assign(t, { status: "waiting", attempts: 0, error: undefined, doneAt: undefined, lease: undefined });
+      }
+      c.notes = { ...c.notes, [which]: text };
+    }, { which, note: text });
+  }
+
+  /** The checkpoints as the app shows them (a course started before they existed has none). */
+  checkpoints(c: Course): CourseCheckpoint[] {
+    const out: CourseCheckpoint[] = [];
+    for (const which of ["frame", "sample"] as const) {
+      const t = c.tasks?.find((x) => x.id === `${c.id}:${CHECKPOINTS[which].ok}`);
+      if (!t) continue;
+      const state = t.status === "done" ? "done" : t.status === "ready" ? "ready" : "waiting";
+      out.push({
+        kind: which,
+        state,
+        ...(which === "frame" && c.frame?.stills?.length ? { stills: c.frame.stills.length } : {}),
+        ...(which === "sample" && c.sample?.video ? { video: true } : {}),
+        ...(c.notes?.[which] && state === "waiting" ? { note: c.notes[which] } : {}),
+        ...(() => {
+          const made = c.tasks?.find((x) => x.id === `${c.id}:${which === "frame" ? "frame" : "sample-render"}`)?.doneAt;
+          return made ? { at: made } : {};
+        })(),
+      });
+    }
+    return out;
+  }
+
+  /**
    * How many realistic scenes a lesson may plan: the course's clips still affordable (credits left, less the clips
    * planned but not made yet), shared by the lessons still to plan.
    */
@@ -348,17 +525,23 @@ export class CourseEngine {
   private pick(worker: string): { course: Course; task: CourseTask } | undefined {
     const last = this.lastLesson.get(worker);
     const caps = this.caps.get(worker) ?? {};
+    // A course session takes only its own work: the master its course's, a lesson session its lesson's (docs/04 §2).
+    // Any other Claude (a chat in the app with a browser) takes only Google AI Studio narrations.
+    const session = parseSession(worker);
     const all: { course: Course; task: CourseTask }[] = [];
     for (const course of this.d.courses.all()) {
       if (course.status !== "running") continue;
-      for (const task of course.tasks ?? []) if (task.by === "claude" && task.status === "ready") all.push({ course, task });
+      if (session && course.id !== session.courseId) continue;
+      for (const task of course.tasks ?? []) {
+        if (task.by !== "claude" || task.status !== "ready") continue;
+        if (this.needsBrowser(course, task) ? !!session : !session || sessionFor(course.id, task) !== worker) continue;
+        all.push({ course, task });
+      }
     }
-    // AI Studio narrations are made in the team's one Chrome: one at a time, for every course.
-    const browserVoice = (x: { course: Course; task: CourseTask }) => x.task.kind === "lesson_voice" && x.course.voice?.provider === "ai-studio";
     for (let i = all.length - 1; i >= 0; i--) {
       const x = all[i]!;
       // AI Studio narrations need a browser, and there is one browser: one at a time.
-      const drop = browserVoice(x) ? !caps.browser || this.aiStudioBusy() : caps.only === "voice" || (x.task.kind === "scene_clip" && this.flowBusy());
+      const drop = this.needsBrowser(x.course, x.task) ? !caps.browser || this.aiStudioBusy() : caps.only === "voice" || (x.task.kind === "scene_clip" && this.flowBusy());
       if (drop) all.splice(i, 1);
     }
     const key = (x: { course: Course; task: CourseTask }) => [
@@ -414,14 +597,27 @@ export class CourseEngine {
     const scripts = await this.scripts(course, task.kind === "course_plan" ? undefined : task.lesson);
     const overview = task.kind === "course_plan" && course.overview ? await readFile(join(this.d.courses.dir(course.id), course.overview.textFile), "utf8").catch(() => undefined) : undefined;
     const lookDesign = task.kind === "course_frame" && course.lookFile ? await readFile(join(this.d.courses.dir(course.id), course.lookFile), "utf8").catch(() => undefined) : undefined;
-    const words = lesson?.wordsFile && (task.kind === "lesson_scenes" || task.kind === "scene_build") ? (JSON.parse(await readFile(join(this.d.courses.dir(course.id), lesson.wordsFile), "utf8")) as [number, number, number, string][]) : undefined;
+    const words = lesson?.wordsFile && (task.kind === "lesson_scenes" || task.kind === "scene_build" || task.kind === "course_sample") ? (JSON.parse(await readFile(join(this.d.courses.dir(course.id), lesson.wordsFile), "utf8")) as [number, number, number, string][]) : undefined;
     const looks = task.kind === "course_plan" && course.picks.lookId === "auto" ? await this.lookCards() : undefined;
     const clips = course.picks.realScenes && (task.kind === "lesson_scenes" || task.kind === "scene_clip") ? { allowed: lesson && task.kind === "lesson_scenes" ? this.clipAllowance(course, lesson.n) : 0, left: course.picks.realScenes.budget - (course.flowCredits?.spent ?? 0), budget: course.picks.realScenes.budget, dir: join(this.d.courses.dir(course.id), "clips") } : undefined;
-    const card = courseCard({ course, task, lesson, scripts, overview, lookDesign, words, looks, downloads: this.downloadsDir(), skills: this.cardSkills(course, task.kind), ...(clips ? { clips } : {}) }, lease);
+    // In a session's own process, the skills come in full on its first card of a kind; after that they were given.
+    let given = this.given.get(worker);
+    if (!given && parseSession(worker)) this.given.set(worker, (given = new Set()));
+    const brief = !!given?.has(task.kind);
+    given?.add(task.kind);
+    const card = courseCard({ course, task, lesson, scripts, overview, lookDesign, words, looks, downloads: this.downloadsDir(), skills: this.cardSkills(course, task.kind), brief, ...(clips ? { clips } : {}) }, lease);
     const images: Image[] = [];
     if (task.kind === "lesson_review" && lesson?.page && course.studio?.projectId) {
       const img = await this.contactSheet(course, lesson).catch(() => undefined);
       if (img) images.push(img);
+    }
+    // The master's final check: one contact sheet per lesson, in order, to compare them side by side.
+    if (task.kind === "course_check" && course.studio?.projectId) {
+      for (const l of course.lessons) {
+        if (!l.page) continue;
+        const img = await this.contactSheet(course, l).catch(() => undefined);
+        if (img) images.push(img);
+      }
     }
     return { kind: "card", taskId: task.id, lease, card, images };
   }
@@ -496,7 +692,7 @@ export class CourseEngine {
    */
   async preview(taskId: string, lease: string, output: unknown): Promise<{ checked: string; images: Image[] }> {
     const { course, task } = await this.hold(taskId, lease);
-    if (task.kind !== "scene_build" && task.kind !== "course_frame") throw new WorkError("Only a scene or the course frame can be tried before handing it in.");
+    if (task.kind !== "scene_build" && task.kind !== "course_frame" && task.kind !== "course_sample") throw new WorkError("Only a scene, the course frame or the sample can be tried before handing it in.");
     const r = await this.accept(course, task, output);
     return { checked: "Written into SYRA Studio and checked: no errors. Look at the frame; submit when it is right (submitting writes it again as it is then).", images: r.images ?? [] };
   }
@@ -553,7 +749,13 @@ export class CourseEngine {
     if (!pid) throw new WorkError("The course's SYRA Studio project isn't ready yet.");
     const lesson = task.lesson ? this.lesson(course, task.lesson) : course.lessons[0]!;
     const composition =
-      task.kind === "scene_build" ? `compositions/${sceneId(lesson, { n: task.scene! })}.html` : task.kind === "course_frame" ? `compositions/${lesson.code}-intro.html` : (lesson.page ?? undefined);
+      task.kind === "scene_build"
+        ? `compositions/${sceneId(lesson, { n: task.scene! })}.html`
+        : task.kind === "course_frame"
+          ? `compositions/${lesson.code}-intro.html`
+          : task.kind === "course_sample"
+            ? course.sample?.page
+            : (lesson.page ?? undefined);
     if (!composition) throw new WorkError("There is nothing to look at for this task yet.");
     return this.renderFrame(pid, composition, time);
   }
@@ -641,10 +843,22 @@ export class CourseEngine {
         await writeFile(join(dir, files.overlay), o.overlay);
         await writeFile(join(dir, "style", "style.md"), o.styleMd);
         const img = await this.renderFrame(pid, `compositions/${first.code}-intro.html`, Math.max(0.5, o.introSec * 0.7)).catch(() => undefined);
+        const outro = await this.renderFrame(pid, `compositions/${first.code}-outro.html`, Math.max(0.5, o.outroSec * 0.6)).catch(() => undefined);
+        // Stills for the team's approval in the app (docs/04 §3): lesson 1's intro and outro.
+        const stills: string[] = [];
+        for (const [i, im] of [img, outro].entries()) {
+          if (!im) continue;
+          const rel = `style/frame-still-${i + 1}.${im.mimeType.includes("jpeg") ? "jpg" : "png"}`;
+          await writeFile(join(dir, rel), Buffer.from(im.data, "base64"));
+          stills.push(rel);
+        }
         return {
-          message: "Course frame saved and checked in SYRA Studio. The frame of lesson 1's intro is attached.",
-          images: img ? [img] : [],
-          apply: (c) => void (c.frame = { introSec: o.introSec, outroSec: o.outroSec, styleMd: o.styleMd, soundMap: o.soundMap, files }),
+          message: "Course frame saved and checked in SYRA Studio. Frames of lesson 1's intro and outro are attached.",
+          images: [img, outro].filter((x): x is Image => !!x),
+          apply: (c) => {
+            c.frame = { introSec: o.introSec, outroSec: o.outroSec, styleMd: o.styleMd, soundMap: o.soundMap, files, stills };
+            if (c.notes) c.notes.frame = undefined;
+          },
         };
       }
 
@@ -842,6 +1056,62 @@ export class CourseEngine {
         };
       }
 
+      case "course_sample": {
+        // A real 3-second moment of lesson 1, made the way every lesson will be: the team plays it before any lesson
+        // is designed (docs/04 §3).
+        const raw = parse(SampleOutput, output);
+        const lesson = this.lesson(course, task.lesson);
+        if (!lesson.voiceSec || !lesson.voiceMedia) throw new WorkError("Lesson 1's narration isn't in SYRA Studio yet.");
+        const start = r3(raw.start);
+        if (start + SAMPLE_SEC > lesson.voiceSec + 0.01) throw new WorkError(`The narration is ${lesson.voiceSec.toFixed(2)} s long: the moment must start by ${(lesson.voiceSec - SAMPLE_SEC).toFixed(2)} s.`);
+        const html = this.withFonts(course, raw.html);
+        if (!html.includes(`data-composition-id="${SAMPLE_ID}"`)) throw new WorkError(`The sample's scene must be the composition "${SAMPLE_ID}" (data-composition-id="${SAMPLE_ID}").`);
+        if (!/<template[\s>]/.test(html)) throw new WorkError(`Wrap the scene in <template id="${SAMPLE_ID}-template">.`);
+        const pid = this.projectOf(course);
+        const page = "sample.html";
+        await this.d.writer.edit(pid, "Course sample", async (s) => {
+          await writeChecked(s, `compositions/${SAMPLE_ID}.html`, html, "Sample scene");
+          await writeChecked(s, page, samplePage(lesson, start, course.picks.aspect), "Sample");
+        });
+        const img = await this.renderFrame(pid, page, SAMPLE_SEC / 2).catch(() => undefined);
+        return {
+          message: `The sample is in SYRA Studio (${lesson.code} at ${start.toFixed(2)} s); its middle frame is attached. Once handed in it renders, and the team plays it in the app.`,
+          images: img ? [img] : [],
+          apply: (c) => {
+            c.sample = { lesson: lesson.n, start, duration: SAMPLE_SEC, page };
+            if (raw.styleMd && c.frame) c.frame.styleMd = raw.styleMd;
+            if (c.notes) c.notes.sample = undefined;
+          },
+        };
+      }
+
+      case "course_check": {
+        // The master compares every lesson; one round of fixes goes back to the lessons that don't match.
+        const o = parse(CheckOutput, output);
+        const fixes = o.passed ? [] : o.fixes.filter((f) => course.lessons.some((l) => l.n === f.lesson && l.scenes?.some((s) => f.scenes.some((x) => x.scene === s.n))));
+        if (!o.passed && !fixes.length) throw new WorkError("Not passed but no lesson to fix: list each lesson's scenes to change (and why), or pass the course.");
+        if (!fixes.length || (course.checkRounds ?? 0) >= 1) return { message: fixes.length ? "The course had its round of fixes: it is finished." : "Passed: the course is finished.", apply: () => {} };
+        return {
+          message: `Fixes sent to ${fixes.map((f) => code(f.lesson)).join(", ")}: their sessions rebuild those scenes, and those lessons render again.`,
+          apply: (c) => {
+            c.checkRounds = (c.checkRounds ?? 0) + 1;
+            for (const f of fixes) {
+              const l = this.lesson(c, f.lesson);
+              // Their own review looks once more, but sends nothing back again: the master's round was the last.
+              l.reviewRounds = Math.max(1, l.reviewRounds ?? 0);
+              for (const x of f.scenes) {
+                const sc = l.scenes!.find((s) => s.n === x.scene);
+                const t = c.tasks!.find((y) => y.id === `${c.id}:${l.code}-s${String(x.scene).padStart(2, "0")}`);
+                if (!sc || !t) continue;
+                sc.redo = x.why;
+                Object.assign(t, { status: "ready", attempts: 0, note: `The course's master session compared every lesson and asked: ${x.why}`, lease: undefined, doneAt: undefined });
+              }
+              for (const k of ["assemble", "review", "render"]) Object.assign(c.tasks!.find((y) => y.id === `${c.id}:${l.code}-${k}`)!, { status: "waiting", doneAt: undefined });
+            }
+          },
+        };
+      }
+
       default:
         throw new WorkError("That task is the server's own.");
     }
@@ -889,6 +1159,8 @@ export class CourseEngine {
         for (const task of course.tasks ?? []) if (task.by === "server" && task.status === "ready" && !this.running.has(task.id)) ready.push({ course, task });
       }
       if (!ready.length) return;
+      // A sample renders before any lesson: the team waits for it, and a whole course's lessons wait for the team.
+      ready.sort((a, b) => Number(b.task.kind === "sample_render") - Number(a.task.kind === "sample_render"));
       if (ready.some((r) => r.task.kind !== "voice_join")) {
         const st = await this.d.studio.connect();
         this.studioMissing = st !== "connected";
@@ -899,7 +1171,8 @@ export class CourseEngine {
           if (this.busy.transcribe) continue;
           this.busy.transcribe = true;
         }
-        if (r.task.kind === "lesson_render") {
+        const renders = r.task.kind === "lesson_render" || r.task.kind === "sample_render";
+        if (renders) {
           if (this.busy.render) continue;
           this.busy.render = true;
         }
@@ -907,7 +1180,7 @@ export class CourseEngine {
         void this.runServerTask(r.course.id, r.task.id).finally(() => {
           this.running.delete(r.task.id);
           if (r.task.kind === "lesson_transcribe") this.busy.transcribe = false;
-          if (r.task.kind === "lesson_render") this.busy.render = false;
+          if (renders) this.busy.render = false;
           this.kick();
         });
       }
@@ -1079,6 +1352,25 @@ export class CourseEngine {
         return (c) => void (this.lesson(c, lesson.n).videoFile = to);
       }
 
+      case "sample_render": {
+        const pid = this.projectOf(course);
+        const page = course.sample?.page;
+        if (!page) throw new WorkError("The sample isn't made yet.");
+        await this.d.writer.ensureOpen(pid);
+        const s = this.d.writer.session(pid);
+        const r = await s.call("render", { preset: "high", composition: page }, 120_000);
+        if (r.json?.status === "refused_lint_errors") throw new WorkError(`SYRA Studio's check refused the sample's render: ${(r.json.errors ?? []).map((e: any) => e.message).slice(0, 3).join(" | ")}`);
+        if (!r.json?.job) throw new WorkError(`SYRA Studio didn't start the sample's render: ${r.text.slice(0, 200)}`);
+        const done = await s.followJob(String(r.json.job), () => {}, undefined, 3_000);
+        if (done.status !== "complete" || !done.file?.path) throw new WorkError(`The sample's render failed: ${done.error ?? done.status}`);
+        const from = isAbsolute(done.file.path) ? done.file.path : join(course.studio!.dir!, done.file.path);
+        await mkdir(join(dir, "output"), { recursive: true });
+        // A new name for every version, so the app plays the new one.
+        const rel = `output/_sample ${new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-")}.mp4`;
+        await copyFile(from, join(dir, rel));
+        return (c) => void (c.sample = { ...c.sample!, video: rel });
+      }
+
       default:
         throw new WorkError(`${task.kind} is Claude's task.`);
     }
@@ -1149,6 +1441,8 @@ export function settle(c: Course): void {
     else if (st("lesson_render") === "running" || st("lesson_render") === "ready") state = "rendering";
     else if (active(["lesson_assemble", "lesson_review"])) state = "in_studio";
     else if (active(["lesson_scenes", "scene_clip", "scene_build"])) state = "designing";
+    // Narration in, ready to design, but the team hasn't approved the course's frame and sample yet.
+    else if (st("lesson_transcribe") === "done" && byId.get(`${c.id}:sample-ok`) && byId.get(`${c.id}:sample-ok`)!.status !== "done") state = "waiting";
     else if (st("voice_listen") === "ready") state = "listen";
     // Once the team approved the voice, the lesson goes on into SYRA Studio (import, word timings): not "voice" again.
     else if (st("voice_listen") === "done") state = "in_studio";
@@ -1156,7 +1450,9 @@ export function settle(c: Course): void {
     else if (!mine.some((t) => t.kind === "lesson_voice") && st("voice_join") === "done" && !mine.some((t) => t.kind === "voice_listen")) state = "in_studio";
     else if (active(["lesson_voice", "voice_join", "lesson_transcribe"])) state = "voice";
     l.state = state;
-    l.note = failed ? `${failed.title}: ${failed.error ?? "failed"}` : mine.find((t) => t.error === "Waiting for SYRA Studio") ? "Waiting for SYRA Studio" : undefined;
+    const approvals = state === "waiting" && st("lesson_transcribe") === "done" ? "Waiting for you to approve the course's frame and sample" : undefined;
+    l.note = failed ? `${failed.title}: ${failed.error ?? "failed"}` : mine.find((t) => t.error === "Waiting for SYRA Studio") ? "Waiting for SYRA Studio" : approvals;
   }
-  if (c.status === "running" && c.lessons.length && c.lessons.every((l) => l.state === "done")) c.status = "done";
+  // Done when every lesson is rendered and the master's final check is done too (courses from before it: no check).
+  if (c.status === "running" && c.lessons.length && c.lessons.every((l) => l.state === "done") && tasks.every((t) => t.status === "done")) c.status = "done";
 }

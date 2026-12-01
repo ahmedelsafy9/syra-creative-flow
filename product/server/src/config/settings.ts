@@ -1,9 +1,13 @@
 // The person's settings: one small JSON file. There are no API keys anywhere: Claude is the Director (docs/02).
 
 import { readFile } from "node:fs/promises";
+import { totalmem } from "node:os";
 import { join } from "node:path";
 import { z } from "zod";
 import { writeJsonAtomic } from "../store/atomic.ts";
+
+/** Five courses of twelve lessons, each with its master: every session of a full batch at once. */
+export const MAX_SESSIONS = 65;
 
 export const SettingsSchema = z.object({
   productionsFolder: z.string().default("C:\\SYRA\\Productions"),
@@ -22,14 +26,35 @@ export const SettingsSchema = z.object({
   /** Saved primary + secondary pairs (§3.7). */
   themes: z.array(z.object({ name: z.string(), primary: z.string(), secondary: z.string() })).default([]),
   /**
-   * Claude workers the app starts for bulk production (§3.3): at most `max` at once, and only while creative work
-   * waits. `claudePath` when the Claude CLI isn't found by itself; `model` to choose one (empty: Claude's default).
+   * The Claude sessions of bulk production (docs/04-course-sessions.md): a master session per course and a session per
+   * lesson, at most `sessions` running at once (unset: as many as this PC's memory holds, `defaultSessions()`; 0: none,
+   * the team starts sessions by hand). `max` is the old worker count, no longer used. `claudePath` when the Claude CLI
+   * isn't found by itself; `model` to choose one (empty: Claude's default).
    */
   workers: z
-    .object({ max: z.number().int().min(0).max(12).default(4), model: z.string().max(60).optional(), claudePath: z.string().max(400).optional() })
+    .object({
+      max: z.number().int().min(0).max(12).default(4),
+      sessions: z.number().int().min(0).max(MAX_SESSIONS).optional(),
+      model: z.string().max(60).optional(),
+      claudePath: z.string().max(400).optional(),
+    })
     .default({ max: 4 }),
 });
 export type Settings = z.infer<typeof SettingsSchema>;
+
+/**
+ * How many Claude sessions this PC holds at once: about 0.5 GB each, after ~12 GB for Windows, SYRA Studio (its
+ * renders) and the app (live run 2026-11-28, 16 GB laptop: 4 sessions left ~3 GB free). 16 GB → 8, 32 GB → 40.
+ */
+export function defaultSessions(totalBytes = totalmem()): number {
+  const gb = totalBytes / 1024 ** 3;
+  return Math.max(2, Math.min(MAX_SESSIONS, Math.floor((gb - 12) / 0.5)));
+}
+
+/** The sessions allowed at once now: the team's number, or this PC's default. */
+export function sessionsAtOnce(s: Settings): number {
+  return s.workers.sessions ?? defaultSessions();
+}
 
 export class SettingsStore {
   private value: Settings = SettingsSchema.parse({});

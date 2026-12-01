@@ -61,26 +61,33 @@ describe("Google AI Studio voices", () => {
     // A worker's abilities come with each call: "narrations only" once doesn't stick to the name (live run: a
     // background worker under a name an app session had used got no work for an hour).
     expect((await app.engine.work("w1", 0, { only: "voice" })).kind).toBe("idle");
-    const plan = await cardOf("w1");
-    const voice = await cardOf("w2");
-    expect(plan.kind === "card" && plan.taskId.endsWith(":plan")).toBe(true);
+    // Any other Claude gets none of a course's own work: the plan and the voice are the master session's.
+    expect((await cardOf("w1")).kind).toBe("idle");
+    const master = `${courseId}.master`;
+    const plan = await cardOf(master);
+    if (plan.kind !== "card" || !plan.taskId.endsWith(":plan")) throw new Error("no plan card");
+    const planned = await app.engine.submit(plan.taskId, plan.lease, { arc: "From a vague email to one that gets its answer the same day.", devices: [1, 2, 3].map((n) => ({ name: `Device ${n}`, principle: "Show it the same way", example: "A term lands big" })), lessons: [1, 2].map((n) => ({ n, point: `Point ${n}`, moments: ["the point first"], reserved: [`idea ${n}`] })) }, master);
+    const voice = planned.next;
     if (voice.kind !== "card") throw new Error("no voice card");
     expect(voice.taskId).toMatch(/:voice$/);
     expect(voice.card).toMatch(/The team chose Google AI Studio/);
     expect(voice.card).toMatch(/Kore: firm/);
     expect(voice.card).toMatch(/newer ones such as Rami/);
-    await expect(app.engine.submit(voice.taskId, voice.lease, { provider: "ai-studio", voice: "12345", name: "12345", style: "calm" }, "w2")).rejects.toThrow(/doesn't look like an AI Studio voice name/);
+    await expect(app.engine.submit(voice.taskId, voice.lease, { provider: "ai-studio", voice: "12345", name: "12345", style: "calm" }, master)).rejects.toThrow(/doesn't look like an AI Studio voice name/);
     // The live run's mix-up: named "Rami" but saved as another voice.
-    await expect(app.engine.submit(voice.taskId, voice.lease, { provider: "ai-studio", voice: "Iapetus", name: "Rami", style: "calm" }, "w2")).rejects.toThrow(/voice and name are the same/);
+    await expect(app.engine.submit(voice.taskId, voice.lease, { provider: "ai-studio", voice: "Iapetus", name: "Rami", style: "calm" }, master)).rejects.toThrow(/voice and name are the same/);
     // Any of AI Studio's 2,000+ voices is fine, including newer ones such as Rami.
-    afterVoice = (await app.engine.submit(voice.taskId, voice.lease, { provider: "ai-studio", voice: "Rami", name: "Rami", style: "Warm and approachable, a teacher's pace" }, "w2")).next;
+    afterVoice = (await app.engine.submit(voice.taskId, voice.lease, { provider: "ai-studio", voice: "Rami", name: "Rami", style: "Warm and approachable, a teacher's pace" }, master)).next;
     expect(app.courses.get(courseId)!.voice).toEqual({ provider: "ai-studio", voice: "Rami", name: "Rami", style: "Warm and approachable, a teacher's pace" });
   });
 
   it("gives narrations only to a worker with a browser, one at a time, and picks the download up", async () => {
-    // The background worker that chose the voice has no browser: it doesn't get the narrations.
+    // The master session that chose the voice has no browser: it doesn't get the narrations, and stops at once (its
+    // frame waits for SYRA Studio, which is away).
     expect(afterVoice.kind).toBe("idle");
-    expect(app.engine.demand()).toMatchObject({ ready: 0, browserReady: 2 });
+    expect(app.engine.demand()).toMatchObject({ ready: [], browserReady: 2 });
+    // Nor does a lesson session: they go to a Claude session with a browser.
+    expect((await app.engine.work(`${courseId}.L01`, 0)).kind).toBe("idle");
     // A Claude session in the app with its browser takes them, narrations only.
     const first = await app.engine.work("browser", 0, { browser: true, only: "voice" });
     if (first.kind !== "card") throw new Error("no narration card");

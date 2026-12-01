@@ -1,6 +1,6 @@
 // Bulk production's calls to the Flow Server (docs/03-bulk-production.md). Live only: the simulation has no courses.
 
-import type { Batch, Course, CourseActivity, CourseScan, CourseSummary, NewBatchRequest, SavedTheme, VoiceScan } from "@syra-flow/shared";
+import type { Batch, Course, CourseActivity, CourseScan, CourseSummary, NewBatchRequest, SavedTheme, SessionView, VoiceScan } from "@syra-flow/shared";
 
 async function api<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(path, init);
@@ -18,10 +18,15 @@ export interface BulkOptions {
   coursesFolder: string;
 }
 
+/** The course sessions (docs/04-course-sessions.md): a master and one per lesson, at most `max` running at once. */
 export interface WorkersView {
   max: number;
+  /** `max` is this PC's own number, from its memory (the team didn't choose one). */
+  auto?: boolean;
   running: { name: string; since: string; task?: string; course?: string }[];
+  /** Sessions with work that wait for a free place. */
   waiting: number;
+  sessions?: SessionView[];
   problem?: string;
 }
 
@@ -36,7 +41,13 @@ const command = (id: string, what: "pause" | "resume" | "retry") => post<{ ok?: 
 
 export const bulk = {
   command,
-  setWorkers: (max: number) => post<WorkersView>("/api/workers", { max }),
+  /** How many sessions may run at once; "auto": as many as this PC's memory holds. */
+  setWorkers: (max: number | "auto") => post<WorkersView>("/api/workers", max === "auto" ? { auto: true } : { max }),
+  /** The course frame's stills and the sample's video, for the team's approval. */
+  frameStillUrl: (courseId: string, i: number, version?: string) => `/api/courses/${encodeURIComponent(courseId)}/frame/${i}${version ? `?v=${encodeURIComponent(version)}` : ""}`,
+  sampleUrl: (courseId: string, version?: string) => `/api/courses/${encodeURIComponent(courseId)}/sample${version ? `?v=${encodeURIComponent(version)}` : ""}`,
+  /** "Looks right" / "This is the course", or notes for the master session. */
+  answerCheckpoint: (courseId: string, which: "frame" | "sample", answer: { ok: true } | { redo: string }) => post<{ ok: true }>(`/api/courses/${encodeURIComponent(courseId)}/checkpoint/${which}`, answer),
   videoUrl: (courseId: string, n: number) => `/api/courses/${encodeURIComponent(courseId)}/video/${n}`,
   /** A lesson's narration; `version` (when it was made) makes a new recording play instead of the old one. */
   voiceUrl: (courseId: string, n: number, version?: string) => `/api/courses/${encodeURIComponent(courseId)}/voice/${n}${version ? `?v=${encodeURIComponent(version)}` : ""}`,

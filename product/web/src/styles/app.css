@@ -741,6 +741,23 @@ a.tile.done:hover { box-shadow: 0 0 0 2px var(--done-wash); }
 
 /* A course's own page (#/c/<id>): the production page's panels, for a whole course. */
 .course-page .listen-box { margin-bottom: 18px; }
+/* The master session's checkpoints: the course frame's stills and the 3-second sample (docs/04 §3). */
+.checkpoint-box { border-color: var(--violet); background: var(--violet-wash); }
+.checkpoint-box .lb-head > svg { color: var(--violet); }
+.checkpoint-box .cp { display: grid; gap: 10px; }
+.checkpoint-box .cp + .cp { padding-top: 10px; border-top: 1px solid var(--line); }
+.cp-stills { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+.cp-stills a, .recent li .cp-stills a { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; padding: 0; border: 0; color: inherit; text-decoration: none; }
+.cp-stills img { width: 100%; aspect-ratio: 16 / 9; object-fit: contain; background: #000; border-radius: var(--r-m); border: 1px solid var(--line); }
+.cp-stills .d { font-size: 12.5px; color: var(--mute); }
+.cp-video { width: min(100%, 640px); aspect-ratio: 16 / 9; background: #000; border-radius: var(--r-m); }
+.session-list { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.session-list li { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface-solid); font-size: 12.5px; color: var(--ink-2); }
+.session-list li i { width: 7px; height: 7px; border-radius: 50%; background: var(--line); flex: none; }
+.session-list li.running i { background: var(--done); box-shadow: 0 0 0 3px var(--done-wash); }
+.session-list li.queued i { background: var(--wait); }
+.session-list li.done { color: var(--mute); }
+.session-list li.done i { background: var(--ink-2); opacity: .4; }
 .course-page .brief .studio-line { display: grid; gap: 4px; align-items: start; }
 .course-stuck { grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; border-color: rgba(255, 107, 107, 0.38); background: rgba(255, 107, 107, 0.07); }
 .course-stuck > svg { width: 22px; height: 22px; color: var(--fail); margin-top: 2px; }

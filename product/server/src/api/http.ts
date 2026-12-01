@@ -214,6 +214,24 @@ async function handle(app: App, req: IncomingMessage, res: ServerResponse) {
       }
       return json(res, { approved: await app.engine.approveVoice(id, n) });
     }
+    // The master session's checkpoints (docs/04 §3): the frame's stills and the sample's video, then the team's answer.
+    if (id && method === "GET" && b === "frame" && sub) {
+      const rel = app.courses.get(id)?.frame?.stills?.[Number(sub) - 1];
+      const file = rel ? join(app.courses.dir(id), rel) : undefined;
+      if (!file || !isInside(app.settings.get().coursesFolder, file)) throw new HttpError(404, "There is no such still of the course frame.");
+      return sendFile(file, extname(file).toLowerCase() === ".jpg" ? "image/jpeg" : "image/png", req, res);
+    }
+    if (id && method === "GET" && b === "sample" && !sub) {
+      const rel = app.courses.get(id)?.sample?.video;
+      const file = rel ? join(app.courses.dir(id), rel) : undefined;
+      if (!file || !isInside(app.settings.get().coursesFolder, file)) throw new HttpError(404, "The sample isn't rendered yet.");
+      return sendFile(file, "video/mp4", req, res);
+    }
+    if (id && method === "POST" && b === "checkpoint" && sub) {
+      if (!app.courses.get(id)) throw new HttpError(404, "There is no course with that id.");
+      await app.answerCheckpoint(id, sub, await body(req));
+      return json(res, { ok: true });
+    }
     // A finished lesson's video, played in the app (only files in the courses folder).
     if (id && method === "GET" && b === "video" && sub) {
       const file = app.courses.get(id)?.lessons.find((l) => String(l.n) === sub)?.videoFile;

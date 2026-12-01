@@ -197,7 +197,36 @@ export type CourseTaskKind =
   | "scene_build"
   | "lesson_assemble"
   | "lesson_review"
-  | "lesson_render";
+  | "lesson_render"
+  /** The team looks at the course frame (stills) in the app: "Looks right", or notes for the master session. */
+  | "frame_approve"
+  /** The master session makes a real 3-second moment of lesson 1, the way every lesson will be made. */
+  | "course_sample"
+  | "sample_render"
+  /** The team plays the sample in the app: "This is the course", or notes for the master session. */
+  | "sample_approve"
+  /** The master session compares every rendered lesson and sends fixes back to the lessons that don't match. */
+  | "course_check";
+
+/**
+ * Who does a Claude task (docs/04-course-sessions.md): the course's master session, or the session of one lesson.
+ * Google AI Studio narrations are the exception: they need a browser, so any Claude session with one makes them.
+ */
+export type SessionRole = "master" | "lesson";
+
+const MASTER_KINDS: ReadonlySet<CourseTaskKind> = new Set(["course_plan", "course_voice", "course_frame", "course_sample", "course_check"]);
+
+/** The session a Claude task belongs to: "<courseId>.master" or "<courseId>.L03". */
+export function sessionFor(courseId: string, task: Pick<CourseTask, "kind" | "lesson">): string {
+  return MASTER_KINDS.has(task.kind) || !task.lesson ? `${courseId}.master` : `${courseId}.L${String(task.lesson).padStart(2, "0")}`;
+}
+
+/** A session name read back: its course, its role and its lesson. Undefined for any other worker name. */
+export function parseSession(name: string): { courseId: string; role: SessionRole; lesson?: number } | undefined {
+  const m = name.match(/^(.+)\.(master|L(\d{2,3}))$/);
+  if (!m) return undefined;
+  return m[2] === "master" ? { courseId: m[1]!, role: "master" } : { courseId: m[1]!, role: "lesson", lesson: Number(m[3]) };
+}
 
 export type CourseTaskStatus = "waiting" | "ready" | "leased" | "running" | "done" | "failed";
 
@@ -236,6 +265,34 @@ export interface CourseFrame {
   soundMap?: string;
   /** Course-relative paths of the frame templates (intro/outro carry {{fields}}). */
   files: { background: string; intro: string; outro: string; overlay: string };
+  /** Stills of lesson 1's intro and outro (course-relative PNGs) for the team to approve. */
+  stills?: string[];
+}
+
+/** The 3-second sample the master session makes for the team's approval (a real moment of lesson 1). */
+export interface CourseSample {
+  lesson: number;
+  /** Where the moment starts in the lesson's narration (seconds) and how long it is. */
+  start: number;
+  duration: number;
+  /** sample.html in the Studio project, and the rendered MP4 (course-relative) once made. */
+  page?: string;
+  video?: string;
+}
+
+/** A checkpoint the team answers in the app before the lessons are designed. */
+export interface CourseCheckpoint {
+  kind: "frame" | "sample";
+  /** "waiting": the master session is still making it; "ready": the team's turn; "done": approved. */
+  state: "waiting" | "ready" | "done";
+  /** How many stills (frame) there are to show: GET /api/courses/:id/frame/:i. */
+  stills?: number;
+  /** The sample's video is ready to play: GET /api/courses/:id/sample. */
+  video?: boolean;
+  /** The team's last note, while the master session works on it. */
+  note?: string;
+  /** When the stills or the video were last made (a new version plays instead of the old one). */
+  at?: string;
 }
 
 export interface Course {
@@ -262,6 +319,11 @@ export interface Course {
   fontFamilies?: string[];
   plan?: CoursePlan;
   frame?: CourseFrame;
+  sample?: CourseSample;
+  /** The team's notes on the frame / the sample, while the master session works on them. */
+  notes?: { frame?: string; sample?: string };
+  /** Rounds of fixes the master session's final check sent to the lessons (one at most). */
+  checkRounds?: number;
   /** Google Flow credits booked so far for realistic scenes (picks.realScenes.budget is the limit). */
   flowCredits?: { spent: number };
   tasks?: CourseTask[];
@@ -302,7 +364,22 @@ export interface CourseSummary {
   voice?: CourseVoice;
   /** Tasks done / all, for an honest progress count. */
   progress?: { done: number; total: number };
+  /** The frame and sample approvals (courses started before them have none). */
+  checkpoints?: CourseCheckpoint[];
   updatedAt: string;
+}
+
+/** One Claude session of a course, as the app shows it. */
+export interface SessionView {
+  name: string;
+  courseId: string;
+  role: SessionRole;
+  lesson?: number;
+  /** running: a Claude process works now; queued: it has work and waits for a free place; resting: nothing to do now; done. */
+  state: "running" | "queued" | "resting" | "done";
+  /** The step it is on (running), or about to start (queued). */
+  task?: string;
+  since?: string;
 }
 
 /** The New batch screen's request (POST /api/batches). */
@@ -329,6 +406,9 @@ export interface CourseActivity {
   activity: { at: string; text: string; lesson?: number }[];
   /** The creative choices the workers recorded (flow_work_decide), newest first. */
   decisions: { at: string; topic: string; choice: string; reason: string; lesson?: number }[];
+  /** The course's sessions (its master and one per lesson) and the frame and sample approvals. */
+  sessions?: SessionView[];
+  checkpoints?: CourseCheckpoint[];
 }
 
 /**
