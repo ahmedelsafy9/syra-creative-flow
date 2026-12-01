@@ -68,8 +68,32 @@ every Lxx-render ─ check (master) ─ fixes → those lessons' scenes, review,
 
 - Tests: `bulk.test.ts` runs a whole 2-lesson course with its master and 2 lesson sessions over MCP, the frame sent
   back once, the sample, and a final check with a fix. `workers.test.ts` covers the limit, masters first, resume and
-  the memory default. `ai-studio.test.ts` covers browser narrations with sessions. 65 tests pass.
+  the memory default. `ai-studio.test.ts` covers browser narrations with sessions. Also `workers.test.ts`: the course line and the limit (parsing, pause, held task, resume). 69 tests pass.
 - Seen in the browser on an isolated server with a stand-in Studio: both panels, send back with notes, the course page
   note and the session chips.
 - **Not yet:** a live run with real Claude sessions and SYRA Studio. Still to measure: how many sessions a production
   PC holds, how long `--resume` takes, and whether context grows too much over a long lesson.
+
+## 5. Courses one at a time (owner, 2026-12-01)
+
+Several courses are **produced in order**, oldest first, then in each batch's own order. Before that, every course's
+master makes its frame and sample, and the team approves them all while at the PC.
+- Only the oldest unfinished course designs its lessons (`lesson_scenes` and everything after it).
+- Every later course gets `queuedBehind`: its lessons wait with the note "Waiting for “X” to finish".
+- Masters, voices, listening and transcription of later courses go on meanwhile.
+- A course is "finished" for this rule when its status is done.
+- Paused courses don't hold the line, and neither does a course whose only open work is failed steps (it waits for
+  Try again).
+- Session order: masters first, then lessons course by course (the course in production first).
+
+## 6. Claude's usage limit (owner, 2026-12-01)
+
+All sessions share the PC's Claude account, so the master can't watch the limit (it is stopped by it too). The app's
+session manager does:
+- **Detecting it.** It reads each session's own Claude Code messages, never tool results. It recognises "usage limit
+  reached|<unix time>", "… limit reached ∙ resets 4:50pm" and "resets Dec 3, 9am"; "now using Sonnet" is not a limit.
+- **While limited.** It starts no session until the reset time plus 1 minute; with no time given, it tries again after
+  30 minutes. Every task a session holds stays reserved for it until then (`holdLeasesUntil`), so nothing is handed out
+  again or counted as a failure. The Courses screen says when work continues.
+- **At the reset.** The stopped sessions continue first, each in its own conversation. A limit exit doesn't count as a
+  crash and doesn't drop the conversation.

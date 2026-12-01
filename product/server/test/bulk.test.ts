@@ -170,17 +170,26 @@ describe("a whole course, the way a worker makes it", () => {
     let answering = false;
     const post = (path: string, b: unknown) => fetch(`${base}${path}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(b) });
     const looked: string[] = [];
+    // One answer at a time: the team marks itself busy before anything it awaits, so two ticks never overlap (on a
+    // slower machine a tick can outlast the 20 ms between them: GitHub's build, 2026-12-01).
     const team = setInterval(async () => {
-      const c = app.courses.all()[0];
-      if (!c || answering) return;
+      if (answering || !app.courses.all()[0]) return;
+      answering = true;
+      try {
+        await answerOnce();
+      } finally {
+        answering = false;
+      }
+    }, 20);
+    const answerOnce = async () => {
       // The master session's checkpoints, on the course page: the frame is sent back once with a note, then approved;
       // the sample is played and approved.
       const cps = (((await (await fetch(`${base}/api/courses`)).json()) as any).courses[0].checkpoints ?? []) as any[];
+      const c = app.courses.all()[0]!;
       const frame = cps.find((x) => x.kind === "frame" && x.state === "ready");
       const sample = cps.find((x) => x.kind === "sample" && x.state === "ready");
       if (frame || sample) {
-        answering = true;
-        try {
+        {
           if (frame) {
             expect(frame.stills).toBe(2);
             const still = await fetch(`${base}/api/courses/${c.id}/frame/1`);
@@ -203,15 +212,12 @@ describe("a whole course, the way a worker makes it", () => {
             looked.push("sample-ok");
             expect((await post(`/api/courses/${c.id}/checkpoint/sample`, { ok: true })).status).toBe(200);
           }
-        } finally {
-          answering = false;
         }
         return;
       }
       const ready = c.lessons.filter((l) => l.state === "listen");
       if (!ready.length) return;
-      answering = true;
-      try {
+      {
         for (const l of ready) {
           // Nothing of the lesson is in SYRA Studio yet.
           expect(studio.calls.some((x) => x.name === "import_media" && String(x.args.paths?.[0]).includes(`${l.code}-voice`))).toBe(false);
@@ -233,10 +239,8 @@ describe("a whole course, the way a worker makes it", () => {
           const r = await fetch(`${base}/api/courses/${c.id}/voice/${l.n}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ok: true }) });
           expect(await r.json()).toEqual({ approved: 1 });
         }
-      } finally {
-        answering = false;
       }
-    }, 20);
+    };
     // The course's sessions, the way the app runs them: the master and one per lesson, each taking only its own work.
     const courseId = app.courses.all()[0]!.id;
     const sessions = [`${courseId}.master`, `${courseId}.L01`, `${courseId}.L02`];

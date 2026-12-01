@@ -13,7 +13,9 @@ import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { App } from "../src/app.ts";
 import { defaultSessions } from "../src/config/settings.ts";
-import { sessionBrief, summarize } from "../src/courses/workers.ts";
+import { settle } from "../src/courses/engine.ts";
+import { limitIn, limitMessage, sessionBrief, summarize } from "../src/courses/workers.ts";
+import type { Course } from "@syra-flow/shared";
 import { StudioClient, type StudioState } from "../src/studio/client.ts";
 
 class NoStudio extends StudioClient {
@@ -179,5 +181,88 @@ describe("a problem only the team can fix", () => {
     expect(t.attempts).toBe(1);
     expect(await app.engine.retry(courseIds[1]!)).toBe(1); // Try again after the team fixed it
     expect(app.courses.get(courseIds[1]!)!.tasks!.find((x) => x.id === card.taskId)!.status).toBe("ready");
+  });
+});
+
+describe("courses made one at a time (owner, 2026-12-01)", () => {
+  it("puts every later course's lessons behind the oldest course still in production", async () => {
+    await app.engine.tick();
+    expect(app.courses.get(courseId)!.queuedBehind).toBeUndefined();
+    expect(app.courses.get(courseIds[1]!)!.queuedBehind).toEqual({ id: courseId, title: "Course A" });
+    expect(app.courses.get(courseIds[2]!)!.queuedBehind).toEqual({ id: courseId, title: "Course A" });
+  });
+
+  it("keeps a waiting course's lesson design waiting, and says why", () => {
+    const t = (id: string, kind: string, status: string, deps: string[] = []) => ({ id: `c:${id}`, kind, by: "claude", title: id, lesson: 1, deps: deps.map((d) => `c:${d}`), status, attempts: 0 });
+    const c = {
+      id: "c",
+      status: "running",
+      lessons: [{ n: 1, code: "L01", title: "One", state: "waiting" }],
+      queuedBehind: { id: "a", title: "Course A" },
+      tasks: [t("L01-transcribe", "lesson_transcribe", "done"), t("L01-scenes", "lesson_scenes", "waiting", ["L01-transcribe"])],
+    } as unknown as Course;
+    settle(c);
+    expect(c.tasks![1]!.status).toBe("waiting");
+    expect(c.lessons[0]).toMatchObject({ state: "waiting", note: "Waiting for “Course A” to finish: courses are made one at a time" });
+    // Its turn: the design starts.
+    delete c.queuedBehind;
+    settle(c);
+    expect(c.tasks![1]!.status).toBe("ready");
+  });
+});
+
+describe("Claude's usage limit (owner, 2026-12-01)", () => {
+  it("reads when the limit resets, only from Claude Code's own messages", () => {
+    const now = new Date(2026, 11, 1, 15, 0);
+    expect(limitMessage("5-hour limit reached ∙ resets 4:50pm", now)).toEqual({ resetAt: new Date(2026, 11, 1, 16, 50).getTime() });
+    expect(limitMessage("Session limit reached · resets 2pm (Africa/Cairo)", now)).toEqual({ resetAt: new Date(2026, 11, 2, 14, 0).getTime() }); // tomorrow
+    expect(limitMessage("Claude AI usage limit reached|1733065200", now)).toEqual({ resetAt: 1733065200000 });
+    expect(limitMessage("You've hit your limit · resets Dec 3, 9am", now)).toEqual({ resetAt: new Date(2026, 11, 3, 9, 0).getTime() });
+    expect(limitMessage("Opus limit reached ∙ now using Sonnet", now)).toBeUndefined();
+    expect(limitMessage("Done: 6 scenes", now)).toBeUndefined();
+    // A lesson's script in a tool result may say it: that is not a limit.
+    expect(limitIn(JSON.stringify({ type: "user", message: { content: [{ type: "tool_result", content: "usage limit reached, resets 4pm" }] } }), now)).toBeUndefined();
+    expect(limitIn(JSON.stringify({ type: "result", is_error: true, result: "Claude AI usage limit reached|1733065200" }), now)).toEqual({ resetAt: 1733065200000 });
+  });
+
+  it("starts no session until the reset, keeps the stopped session's task, then continues it in its conversation", async () => {
+    await app.setWorkers({ max: 0 });
+    for (const p of live()) p.kill();
+    const before = spawned.length;
+    await app.setWorkers({ max: 2 });
+    await app.workers.check();
+    const first = spawned.slice(before)[0]!;
+    const name = first.args[1]!.match(/worker "([^"]+)"/)![1]!;
+    const flag = first.args.includes("--resume") ? "--resume" : "--session-id";
+    const id = first.args[first.args.indexOf(flag) + 1];
+    const card = await app.engine.work(name, 0);
+    if (card.kind !== "card") throw new Error("no card");
+    // Claude Code ends the session with its limit message, two hours before the reset.
+    const reset = Math.floor((Date.now() + 2 * 3600_000) / 1000);
+    first.stdout.write(`${JSON.stringify({ type: "result", is_error: true, result: `Claude AI usage limit reached|${reset}` })}
+`);
+    await new Promise((r) => setTimeout(r, 50));
+    first.emit("exit", 1);
+    await new Promise((r) => setTimeout(r, 50));
+    const view = app.workers.view();
+    expect(Date.parse(view.limitedUntil!)).toBeGreaterThanOrEqual(reset * 1000);
+    expect(view.problem).toMatch(/Claude's usage limit is reached on this PC.*continue by themselves at/);
+    // Its task stays its own past the reset: it isn't handed out again or counted as a failed attempt.
+    const held = app.courses.all().flatMap((c) => c.tasks ?? []).find((t) => t.id === card.taskId)!;
+    expect(held.status).toBe("leased");
+    expect(Date.parse(held.lease!.until)).toBeGreaterThan(reset * 1000);
+    // Nothing starts before the reset.
+    const count = spawned.length;
+    await app.workers.check();
+    expect(spawned.length).toBe(count);
+    // After the reset, the stopped session continues first, in its own conversation (not counted as a crash).
+    app.workers.limitedUntil = Date.now() - 1;
+    await app.workers.check();
+    const again = spawned.slice(count).find((p) => p.args[1]!.includes(`worker "${name}"`))!;
+    expect(again.args[again.args.indexOf("--resume") + 1]).toBe(id);
+    expect(app.workers.view().problem).toBeUndefined();
+    const back = await app.engine.work(name, 0);
+    expect(back.kind === "card" && back.taskId === card.taskId).toBe(true);
+    await app.setWorkers({ max: 0 });
   });
 });

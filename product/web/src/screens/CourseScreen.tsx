@@ -136,6 +136,7 @@ export function CourseScreen({ id }: { id: string }) {
     c.status === "done" ? "The course is finished"
     : c.status === "paused" ? "Paused"
     : approvals.length ? `The ${approvals[0]!.kind === "frame" ? "course frame" : "sample"} is waiting for you`
+    : c.queuedBehind && !running.length ? `Next in line, after “${c.queuedBehind.title}”`
     : listening.length ? `${listening.length} voice${listening.length === 1 ? "" : "s"} waiting for you`
     : running.length ? `${running.length} Claude session${running.length === 1 ? "" : "s"} working on this course`
     : stuck.length ? "Waiting for you"

@@ -324,6 +324,11 @@ export interface Course {
   notes?: { frame?: string; sample?: string };
   /** Rounds of fixes the master session's final check sent to the lessons (one at most). */
   checkRounds?: number;
+  /**
+   * Courses are produced one at a time (owner, 2026-12-01): this course's lessons wait to be designed until this
+   * earlier course is finished. Its master's frame and sample, and its voices, are made meanwhile.
+   */
+  queuedBehind?: { id: string; title: string };
   /** Google Flow credits booked so far for realistic scenes (picks.realScenes.budget is the limit). */
   flowCredits?: { spent: number };
   tasks?: CourseTask[];

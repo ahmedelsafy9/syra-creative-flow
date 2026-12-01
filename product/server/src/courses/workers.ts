@@ -43,6 +43,8 @@ interface Running {
   proc: ChildProcess;
   startedAt: number;
   resumed: boolean;
+  /** It stopped on Claude's usage limit (not a crash: its conversation and its task are kept). */
+  limited?: boolean;
   log?: WriteStream;
 }
 
@@ -57,6 +59,8 @@ export interface WorkersView {
   waitingForBrowser: number;
   /** Every course's sessions. */
   sessions: SessionView[];
+  /** Claude's usage limit was reached: no session starts until then, and the stopped ones continue after. */
+  limitedUntil?: string;
   problem?: string;
 }
 
@@ -86,6 +90,8 @@ export class WorkerManager {
   /** Session name → its Claude conversation id (kept on disk, so a session continues after the app restarts). */
   private ids: Record<string, string> = {};
   private idsLoaded = false;
+  /** Claude's usage limit on this PC's account: no session starts before this time (ms). */
+  limitedUntil = 0;
   problem: string | undefined;
 
   constructor(private readonly d: WorkerDeps) {}
@@ -115,23 +121,45 @@ export class WorkerManager {
         const task = d.leased.find((l) => l.worker === w.name);
         return { name: w.name, since: new Date(w.startedAt).toISOString(), ...(task ? { task: task.title, course: task.course } : {}) };
       }),
+      ...(this.limitedUntil > Date.now() ? { limitedUntil: new Date(this.limitedUntil).toISOString() } : {}),
       ...(this.problem ? { problem: this.problem } : {}),
     };
+  }
+
+  /**
+   * A session reported Claude's usage limit (owner, 2026-12-01: the run must go on by itself after the reset; live run
+   * 2026-11-28 lost 80 minutes to it). Every session shares the PC's Claude account, so none starts before the reset;
+   * the tasks the stopped sessions hold stay theirs; at the reset each continues in its own conversation.
+   */
+  private async onLimit(resetAt: number | undefined, name: string): Promise<void> {
+    // No time in the message: try again in 30 minutes (a session that is still limited reports it again).
+    const until = Math.max(this.limitedUntil, (resetAt ?? Date.now() + 30 * 60_000) + 60_000);
+    const first = until !== this.limitedUntil;
+    this.limitedUntil = until;
+    const at = new Date(until).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+    this.problem = `Claude's usage limit is reached on this PC (${name}). The courses wait, and their sessions continue by themselves at ${at}.`;
+    if (first) await this.d.engine.holdLeasesUntil(until);
   }
 
   /** Starts the sessions that have work, up to the number allowed at once. */
   async check(): Promise<void> {
     const max = sessionsAtOnce(this.d.settings());
     if (!max || Date.now() < this.pausedUntil) return;
+    if (Date.now() < this.limitedUntil) return;
+    if (this.limitedUntil) {
+      // The limit has reset: the sessions it stopped continue first (they hold their tasks).
+      this.limitedUntil = 0;
+      this.problem = undefined;
+    }
     const d = this.d.engine.demand();
     const live = new Set(this.workers.keys());
     // A task held by a session that isn't running (the app restarted, the process stopped): that session first.
     const orphans = [...new Set(d.leased.map((l) => l.worker))].filter((n) => parseSession(n) && !live.has(n));
-    // Then the sessions with work: masters first (they unblock whole courses), then lesson 1 of every course, then
-    // lesson 2…, so every course moves and the render queue always has work.
+    // Then the sessions with work: masters first (they bring every course's frame and sample to the team), then the
+    // lessons course by course, the course in production first (courses are made one at a time, docs/04 §5).
     const ready = d.ready
       .filter((r) => !live.has(r.name) && !orphans.includes(r.name))
-      .sort((a, b) => (a.role === b.role ? 0 : a.role === "master" ? -1 : 1) || (a.lesson ?? 0) - (b.lesson ?? 0) || a.courseAt.localeCompare(b.courseAt));
+      .sort((a, b) => (a.role === b.role ? 0 : a.role === "master" ? -1 : 1) || a.order - b.order || (a.lesson ?? 0) - (b.lesson ?? 0));
     const want = [...orphans, ...ready.map((r) => r.name)];
     const room = Math.max(0, max - live.size);
     const names = want.slice(0, room);
@@ -192,15 +220,28 @@ export class WorkerManager {
         buf = buf.slice(i + 1);
         const s = summarize(line);
         if (s) w.log?.write(`${new Date().toISOString().slice(11, 19)} ${s}\n`);
+        const limit = limitIn(line);
+        if (limit) {
+          w.limited = true;
+          void this.onLimit(limit.resetAt, name);
+        }
       }
     });
-    proc.stderr?.on("data", (chunk: Buffer) => w.log?.write(`stderr: ${chunk.toString("utf8").slice(0, 2000)}`));
+    proc.stderr?.on("data", (chunk: Buffer) => {
+      const text = chunk.toString("utf8");
+      w.log?.write(`stderr: ${text.slice(0, 2000)}`);
+      const limit = limitMessage(text);
+      if (limit) {
+        w.limited = true;
+        void this.onLimit(limit.resetAt, name);
+      }
+    });
     proc.on("error", (e) => w.log?.write(`error: ${e.message}\n`));
     proc.on("exit", (code) => {
       w.log?.write(`=== ${new Date().toISOString()} ${name} stopped (${code})\n`);
       w.log?.end();
       this.workers.delete(name);
-      const quick = Date.now() - w.startedAt < 30_000;
+      const quick = Date.now() - w.startedAt < 30_000 && !w.limited;
       if (code && quick && w.resumed) {
         // Its conversation couldn't be continued (removed, or from another PC): it starts a fresh one next time.
         delete this.ids[name];
@@ -280,6 +321,62 @@ export class WorkerManager {
     const name = line?.match(/^(.+?):\s/)?.[1];
     return name ? `mcp__${name.replace(/[^A-Za-z0-9_-]/g, "_")}` : undefined;
   }
+}
+
+/**
+ * Claude's usage limit in a session's output line: only Claude Code's own messages (the result, a synthetic assistant
+ * message, an API error), never a tool result (a lesson's script may well say "limit reached").
+ */
+export function limitIn(line: string, now = new Date()): { resetAt?: number } | undefined {
+  let m: any;
+  try {
+    m = JSON.parse(line);
+  } catch {
+    return limitMessage(line, now);
+  }
+  const texts: string[] = [];
+  if (m.type === "result") texts.push(String(m.result ?? ""), String(m.error ?? ""));
+  if (m.type === "assistant" && (m.message?.model === "<synthetic>" || m.error)) {
+    for (const b of Array.isArray(m.message?.content) ? m.message.content : []) if (b.type === "text") texts.push(String(b.text));
+  }
+  if (m.type === "system" && /error|retry/i.test(String(m.subtype ?? ""))) texts.push(JSON.stringify(m));
+  for (const t of texts) {
+    const hit = limitMessage(t, now);
+    if (hit) return hit;
+  }
+  return undefined;
+}
+
+const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+
+/**
+ * A usage-limit message and its reset time, in the forms Claude Code shows: "Claude AI usage limit reached|1733065200",
+ * "5-hour limit reached ∙ resets 4:50pm", "Session limit reached · resets 4pm (Africa/Cairo)", "You've hit your limit ·
+ * resets Dec 3, 9am". Not "… limit reached ∙ now using Sonnet" (work goes on). The time is this PC's local time.
+ */
+export function limitMessage(text: string, now = new Date()): { resetAt?: number } | undefined {
+  if (!/usage limit|limit reached|hit your limit|limit will reset|rate_limit_error|out of extra usage/i.test(text) || /now using/i.test(text)) return undefined;
+  const stamp = text.match(/limit reached\|(\d{10})/i);
+  if (stamp) return { resetAt: Number(stamp[1]) * 1000 };
+  const r = text.match(/resets?\s+(?:at\s+|on\s+)?(?:([A-Za-z]{3})[a-z]*\s+(\d{1,2}),?\s+(?:at\s+)?)?(\d{1,2})(?::(\d{2}))?\s*(am|pm)?/i);
+  if (!r) return {};
+  let h = Number(r[3]);
+  const min = Number(r[4] ?? 0);
+  const ampm = r[5]?.toLowerCase();
+  if (ampm === "pm" && h < 12) h += 12;
+  if (ampm === "am" && h === 12) h = 0;
+  if (h > 23 || min > 59) return {};
+  const at = new Date(now);
+  at.setSeconds(0, 0);
+  at.setHours(h, min);
+  const month = r[1] ? MONTHS.indexOf(r[1].toLowerCase()) : -1;
+  if (month >= 0) {
+    at.setMonth(month, Number(r[2]));
+    if (at.getTime() < now.getTime() - 60_000) at.setFullYear(at.getFullYear() + 1);
+  } else if (at.getTime() <= now.getTime()) {
+    at.setDate(at.getDate() + 1); // "resets 4:50pm" said after 4:50pm today means tomorrow
+  }
+  return { resetAt: at.getTime() };
 }
 
 /** One readable log line from a session's stream-json output (tool calls, errors and its report; never images). */

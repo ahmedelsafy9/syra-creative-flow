@@ -50,6 +50,8 @@ export interface SessionDemand {
   task: string;
   course: string;
   courseAt: string;
+  /** The course's place in line (0 = the oldest): courses are made one at a time. */
+  order: number;
 }
 
 export type WorkResult =
@@ -264,6 +266,7 @@ export class CourseEngine {
    */
   demand(): { ready: SessionDemand[]; browserReady: number; leased: { worker: string; title: string; course: string }[] } {
     const ready = new Map<string, SessionDemand & { rank: number }>();
+    const order = new Map(this.inLine().map((c, i) => [c.id, i]));
     let browserReady = 0;
     const leased: { worker: string; title: string; course: string }[] = [];
     for (const c of this.d.courses.all()) {
@@ -279,7 +282,7 @@ export class CourseEngine {
         const p = parseSession(name)!;
         const rank = RANK[t.kind] ?? 9;
         const known = ready.get(name);
-        if (!known || rank < known.rank) ready.set(name, { name, role: p.role, ...(p.lesson ? { lesson: p.lesson } : {}), task: t.title, course: c.title, courseAt: c.createdAt, rank });
+        if (!known || rank < known.rank) ready.set(name, { name, role: p.role, ...(p.lesson ? { lesson: p.lesson } : {}), task: t.title, course: c.title, courseAt: c.createdAt, order: order.get(c.id) ?? 0, rank });
       }
     }
     return { ready: [...ready.values()].map(({ rank: _rank, ...d }) => d), browserReady, leased };
@@ -574,6 +577,21 @@ export class CourseEngine {
           else t.status = "ready";
         }
       });
+    }
+  }
+
+  /**
+   * Claude's usage limit stopped the sessions: every task a session holds stays its own until the reset (plus a lease's
+   * usual time), so none goes back to the queue or counts as a failed attempt while they wait.
+   */
+  async holdLeasesUntil(untilMs: number): Promise<void> {
+    const until = new Date(untilMs + LEASE_MS).toISOString();
+    for (const c of this.d.courses.all()) {
+      const held = (c.tasks ?? []).filter((t) => t.status === "leased" && t.lease && parseSession(t.lease.worker) && t.lease.until < until);
+      if (!held.length) continue;
+      await this.mutate(c.id, "tasks.held_for_limit", (x) => {
+        for (const h of held) x.tasks!.find((t) => t.id === h.id)!.lease!.until = until;
+      }, { until: new Date(untilMs).toISOString() });
     }
   }
 
@@ -1153,6 +1171,7 @@ export class CourseEngine {
         }
       }
       await this.expireLeases();
+      await this.orderCourses();
       const ready: { course: Course; task: CourseTask }[] = [];
       for (const course of this.d.courses.all()) {
         if (course.status !== "running") continue;
@@ -1188,6 +1207,32 @@ export class CourseEngine {
       console.error("[courses] tick failed", e);
     } finally {
       this.ticking = false;
+    }
+  }
+
+  /**
+   * One course at a time (owner, 2026-12-01; docs/04 §5): the oldest course still in production designs its lessons;
+   * every later one waits behind it (its master's frame and sample, and its voices, go on meanwhile, so the team
+   * approves every course while at the PC). Finished, paused or stopped courses don't hold the line, nor one whose
+   * only open work is failed steps waiting for the team's Try again.
+   */
+  /** Every course in the order the team started them: older batches first, then each batch's own order. */
+  private inLine(): Course[] {
+    const place = (c: Course) => this.d.courses.allBatches().find((x) => x.id === c.batchId)?.courseIds.indexOf(c.id) ?? 0;
+    return [...this.d.courses.all()].sort((a, b) => a.createdAt.localeCompare(b.createdAt) || place(a) - place(b));
+  }
+
+  private async orderCourses(): Promise<void> {
+    const inLine = this.inLine().filter((c) => c.status === "running" || c.status === "queued");
+    const at = inLine.findIndex((c) => !stuckOnFailures(c));
+    const producing = at >= 0 ? inLine[at] : undefined;
+    for (const [i, c] of inLine.entries()) {
+      const behind = producing && i > at && !stuckOnFailures(c) ? { id: producing.id, title: producing.title } : undefined;
+      if (behind?.id === c.queuedBehind?.id) continue;
+      await this.mutate(c.id, behind ? "course.queued_behind" : "course.its_turn", (x) => {
+        if (behind) x.queuedBehind = behind;
+        else delete x.queuedBehind;
+      }, behind ? { behind: behind.title } : undefined);
     }
   }
 
@@ -1426,10 +1471,23 @@ export function existingProjectsFolder(message: string): string | undefined {
   return message.match(/already exists in (.+?)\.?\s*(?:Pick|$)/)?.[1]?.trim() || undefined;
 }
 
+/** A course whose only open work is failed steps (waiting for the team's Try again): it doesn't hold the line. */
+export function stuckOnFailures(c: Course): boolean {
+  const tasks = c.tasks ?? [];
+  return tasks.some((t) => t.status === "failed") && !tasks.some((t) => t.status === "ready" || t.status === "leased" || t.status === "running");
+}
+
 export function settle(c: Course): void {
   const tasks = c.tasks ?? [];
   const byId = new Map(tasks.map((t) => [t.id, t]));
-  for (const t of tasks) if (t.status === "waiting" && t.deps.every((d) => byId.get(d)?.status === "done")) t.status = "ready";
+  for (const t of tasks) {
+    if (t.status !== "waiting" || !t.deps.every((d) => byId.get(d)?.status === "done")) continue;
+    // Its course waits for an earlier course to finish: its lessons are designed after (docs/04 §5).
+    if (t.kind === "lesson_scenes" && c.queuedBehind) continue;
+    t.status = "ready";
+  }
+  // A course that became queued behind another while a lesson's design was ready but not started: it waits again.
+  if (c.queuedBehind) for (const t of tasks) if (t.kind === "lesson_scenes" && t.status === "ready") t.status = "waiting";
   for (const l of c.lessons) {
     const mine = tasks.filter((t) => t.lesson === l.n);
     const st = (kind: CourseTaskKind) => mine.find((t) => t.kind === kind)?.status;
@@ -1443,6 +1501,8 @@ export function settle(c: Course): void {
     else if (active(["lesson_scenes", "scene_clip", "scene_build"])) state = "designing";
     // Narration in, ready to design, but the team hasn't approved the course's frame and sample yet.
     else if (st("lesson_transcribe") === "done" && byId.get(`${c.id}:sample-ok`) && byId.get(`${c.id}:sample-ok`)!.status !== "done") state = "waiting";
+    // Ready to design, but an earlier course is still being made.
+    else if (st("lesson_transcribe") === "done" && st("lesson_scenes") === "waiting" && c.queuedBehind) state = "waiting";
     else if (st("voice_listen") === "ready") state = "listen";
     // Once the team approved the voice, the lesson goes on into SYRA Studio (import, word timings): not "voice" again.
     else if (st("voice_listen") === "done") state = "in_studio";
@@ -1450,7 +1510,15 @@ export function settle(c: Course): void {
     else if (!mine.some((t) => t.kind === "lesson_voice") && st("voice_join") === "done" && !mine.some((t) => t.kind === "voice_listen")) state = "in_studio";
     else if (active(["lesson_voice", "voice_join", "lesson_transcribe"])) state = "voice";
     l.state = state;
-    const approvals = state === "waiting" && st("lesson_transcribe") === "done" ? "Waiting for you to approve the course's frame and sample" : undefined;
+    const sampleOk = byId.get(`${c.id}:sample-ok`);
+    const approvals =
+      state === "waiting" && st("lesson_transcribe") === "done"
+        ? sampleOk && sampleOk.status !== "done"
+          ? "Waiting for you to approve the course's frame and sample"
+          : c.queuedBehind
+            ? `Waiting for “${c.queuedBehind.title}” to finish: courses are made one at a time`
+            : undefined
+        : undefined;
     l.note = failed ? `${failed.title}: ${failed.error ?? "failed"}` : mine.find((t) => t.error === "Waiting for SYRA Studio") ? "Waiting for SYRA Studio" : approvals;
   }
   // Done when every lesson is rendered and the master's final check is done too (courses from before it: no check).

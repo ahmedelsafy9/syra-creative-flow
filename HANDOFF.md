@@ -15,8 +15,10 @@ the team's choice on the Courses screen, or by default set from the PC's memory 
 Before any lesson is designed, the team approves the course frame (stills) and the sample (video) on the Courses screen
 or the course page. At the end the master compares every lesson and sends one round of fixes back.
 
-Typecheck is clean and 65 tests pass; the UI was checked on an isolated server. **Not run live yet** with real
-Claude/Studio. **Uncommitted**, so not released: every push to main is a release, and committing needs the owner's OK.
+Same day, at the owner's request (docs/04 §5–6): several courses are produced **one at a time**. Every course's frame and sample are made and approved first; then each course's lessons are designed only after the earlier course is finished. When Claude's **usage limit** stops sessions, the app waits for the reset time, keeps their tasks reserved, and continues them in their own conversations.
+
+Typecheck is clean and 69 tests pass; the UI was checked on an isolated server. **Not run live yet** with real
+Claude/Studio. Pushed at the owner's word (release 0.2.13+).
 course-animate itself is still not installed on this PC (only `Downloads\course-animate2.0.rar` and `3.0.rar`).
 
 ---
