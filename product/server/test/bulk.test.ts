@@ -189,29 +189,25 @@ describe("a whole course, the way a worker makes it", () => {
       const frame = cps.find((x) => x.kind === "frame" && x.state === "ready");
       const sample = cps.find((x) => x.kind === "sample" && x.state === "ready");
       if (frame || sample) {
-        {
-          if (frame) {
-            expect(frame.stills).toBe(2);
-            const still = await fetch(`${base}/api/courses/${c.id}/frame/1`);
-            expect(still.headers.get("content-type")).toBe("image/png");
-            await still.arrayBuffer();
-            if (!looked.includes("frame")) {
-              looked.push("frame");
-              expect((await post(`/api/courses/${c.id}/checkpoint/frame`, { redo: "Make the logo corner quieter" })).status).toBe(200);
-            } else {
-              looked.push("frame-ok");
-              expect((await post(`/api/courses/${c.id}/checkpoint/frame`, { ok: true })).status).toBe(200);
-            }
-          } else if (sample) {
-            expect(sample.video).toBe(true);
-            const v = await fetch(`${base}/api/courses/${c.id}/sample`);
-            expect(v.headers.get("content-type")).toBe("video/mp4");
-            await v.arrayBuffer();
-            // Nothing of any lesson was designed before the team's yes to the sample.
-            expect(c.tasks!.some((t) => t.kind === "lesson_scenes" && t.status !== "waiting")).toBe(false);
-            looked.push("sample-ok");
-            expect((await post(`/api/courses/${c.id}/checkpoint/sample`, { ok: true })).status).toBe(200);
-          }
+        // The frame and the sample are made without stopping and come to the team together (owner, 2026-12-02).
+        expect(frame && sample).toBeTruthy();
+        expect(frame.stills).toBe(2);
+        const still = await fetch(`${base}/api/courses/${c.id}/frame/1`);
+        expect(still.headers.get("content-type")).toBe("image/png");
+        await still.arrayBuffer();
+        expect(sample.video).toBe(true);
+        const v = await fetch(`${base}/api/courses/${c.id}/sample`);
+        expect(v.headers.get("content-type")).toBe("video/mp4");
+        await v.arrayBuffer();
+        // Nothing of any lesson was designed before the team's yes.
+        expect(c.tasks!.some((t) => t.kind === "lesson_scenes" && t.status !== "waiting")).toBe(false);
+        if (!looked.includes("preview")) {
+          // Notes go to the frame, which remakes the sample too.
+          looked.push("preview");
+          expect((await post(`/api/courses/${c.id}/checkpoint/course`, { redo: "Make the logo corner quieter" })).status).toBe(200);
+        } else {
+          looked.push("preview-ok");
+          expect((await post(`/api/courses/${c.id}/checkpoint/course`, { ok: true })).status).toBe(200);
         }
         return;
       }
@@ -380,10 +376,11 @@ describe("a whole course, the way a worker makes it", () => {
     expect(studio.overlaps).toEqual([]);
     // Each lesson rendered alone as its own page, with the narration after the intro.
     // (Either may render first: lesson 1 is checked twice, so lesson 2 can be ready before it.)
-    // The sample rendered first; lesson 2 rendered again after the master's final check sent it a fix.
+    // The sample rendered first, and again after the team's notes remade the frame and the sample; lesson 2 rendered
+    // again after the master's final check sent it a fix.
     const renders = studio.calls.filter((c) => c.name === "render").map((c) => c.args.composition);
-    expect(renders[0]).toBe("sample.html");
-    expect(renders.slice(1).sort()).toEqual(["lesson-01.html", "lesson-02.html", "lesson-02.html"]);
+    expect(renders.slice(0, 2)).toEqual(["sample.html", "sample.html"]);
+    expect(renders.slice(2).sort()).toEqual(["lesson-01.html", "lesson-02.html", "lesson-02.html"]);
     const page = studio.files.get("lesson-02.html")!;
     expect(page).toMatch(/id="L02-voice" src="media\/L02-voice\.wav" data-start="4"/);
     expect(page).toMatch(/data-composition-src="compositions\/L02-s02\.html"/);
@@ -393,10 +390,12 @@ describe("a whole course, the way a worker makes it", () => {
     expect(studio.files.get("compositions/L02-s01.html")).toMatch(/@font-face \{ font-family: "Readex Pro"; src: url\("\.\.\/fonts\/readex\.woff2"\)/);
     expect(studio.files.get("compositions/L02-outro.html")).toMatch(/Course complete: Speaking/);
 
-    // The master session's checkpoints: the frame went back once with the team's note, then both were approved.
-    expect(looked).toEqual(["frame", "frame-ok", "sample-ok"]);
+    // The master session's preview: the frame and sample went back once with the team's note (both were made again),
+    // then both were approved together.
+    expect(looked).toEqual(["preview", "preview-ok"]);
     expect(cards.get("frame")).toHaveLength(2);
     expect(cards.get("frame")![1]).toMatch(/asked: "Make the logo corner quieter"/);
+    expect(cards.get("sample")).toHaveLength(2);
     expect(course.frame!.stills).toHaveLength(2);
     // The sample: lesson 1's narration from 2.1 s, between the course background and the logo overlay.
     expect(course.sample).toMatchObject({ lesson: 1, start: 2.1, duration: 3, page: "sample.html" });

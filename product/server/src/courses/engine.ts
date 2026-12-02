@@ -134,14 +134,16 @@ export class CourseEngine {
       // The team's own voice-overs (voice "own"): no voice to choose and nothing to record.
       ...(own ? [] : [t("voice", "course_voice", "claude", "Choose the course's voice", [])]),
       t("frame", "course_frame", "claude", "Design the course frame", ["setup", "plan"]),
-      // The master session's two checkpoints with the team, before any lesson is designed (docs/04 §3).
-      t("frame-ok", "frame_approve", "team", "Approve the course frame", ["frame"]),
     ];
     const first = c.lessons[0];
+    // The master session's checkpoints with the team, before any lesson is designed (docs/04 §3). The frame and the
+    // sample are made one after the other without stopping and the team looks at both together (owner, 2026-12-02:
+    // the team approves every course's preview in one sitting, then leaves the PC to make them all overnight).
+    tasks.push(t("frame-ok", "frame_approve", "team", "Approve the course frame", ["frame", ...(first ? ["sample-render"] : [])]));
     if (first) {
       const F = code(first.n);
       tasks.push(
-        t("sample", "course_sample", "claude", "Make the 3-second sample", ["frame-ok", `${F}-transcribe`], { lesson: first.n }),
+        t("sample", "course_sample", "claude", "Make the 3-second sample", ["frame", `${F}-transcribe`], { lesson: first.n }),
         t("sample-render", "sample_render", "server", "Render the sample", ["sample"]),
         t("sample-ok", "sample_approve", "team", "Approve the sample", ["sample-render"]),
       );
@@ -155,7 +157,7 @@ export class CourseEngine {
         t(`${L}-join`, "voice_join", "server", own ? `${L}: prepare your voice-over` : `${L}: join the narration`, own ? [] : [`${L}-voice`], { lesson: l.n }),
         ...(listen ? [t(`${L}-listen`, "voice_listen", "team", `${L}: listen to the narration`, [`${L}-join`], { lesson: l.n })] : []),
         t(`${L}-transcribe`, "lesson_transcribe", "server", `${L}: time every word`, [listen ? `${L}-listen` : `${L}-join`, "setup"], { lesson: l.n }),
-        t(`${L}-scenes`, "lesson_scenes", "claude", `${L}: plan the scenes`, [`${L}-transcribe`, "frame", ...(first ? ["sample-ok"] : [])], { lesson: l.n }),
+        t(`${L}-scenes`, "lesson_scenes", "claude", `${L}: plan the scenes`, [`${L}-transcribe`, "frame", "frame-ok", ...(first ? ["sample-ok"] : [])], { lesson: l.n }),
         t(`${L}-assemble`, "lesson_assemble", "server", `${L}: put the lesson together`, [`${L}-scenes`], { lesson: l.n }),
         t(`${L}-review`, "lesson_review", "claude", `${L}: check the lesson`, [`${L}-assemble`], { lesson: l.n }),
         t(`${L}-render`, "lesson_render", "server", `${L}: render the video`, [`${L}-review`], { lesson: l.n }),
@@ -474,7 +476,7 @@ export class CourseEngine {
             lease: undefined,
             error: undefined,
             doneAt: undefined,
-            note: `The team looked at the ${which === "frame" ? "course frame (stills of lesson 1's intro and outro)" : "3-second sample"} in the app and asked: "${text}". Work that in, keep everything they didn't mention, and hand it in again: they look once more.`,
+            note: `The team looked at the ${which === "frame" ? "course frame (stills of lesson 1's intro and outro) and the 3-second sample made in it" : "3-second sample"} in the app and asked: "${text}". Work that in, keep everything they didn't mention, and hand it in again: they look once more.`,
           });
         }
         // Everything after it waits again: the frame's notes also remake the sample, if one was made.
@@ -1245,14 +1247,27 @@ export class CourseEngine {
     const inLine = this.inLine().filter((c) => c.status === "running" || c.status === "queued");
     const at = inLine.findIndex((c) => !stuckOnFailures(c));
     const producing = at >= 0 ? inLine[at] : undefined;
+    // Previews first: the first course in line whose frame and sample aren't made yet holds every course's lessons.
+    const unmade = inLine.find((c) => !stuckOnFailures(c) && !previewMade(c));
+    const first = unmade ? { id: unmade.id, title: unmade.title } : undefined;
     for (const [i, c] of inLine.entries()) {
       const behind = producing && i > at && !stuckOnFailures(c) ? { id: producing.id, title: producing.title } : undefined;
-      if (behind?.id === c.queuedBehind?.id) continue;
-      await this.mutate(c.id, behind ? "course.queued_behind" : "course.its_turn", (x) => {
-        if (behind) x.queuedBehind = behind;
-        else delete x.queuedBehind;
-      }, behind ? { behind: behind.title } : undefined);
+      if (behind?.id !== c.queuedBehind?.id) {
+        await this.mutate(c.id, behind ? "course.queued_behind" : "course.its_turn", (x) => {
+          if (behind) x.queuedBehind = behind;
+          else delete x.queuedBehind;
+        }, behind ? { behind: behind.title } : undefined);
+      }
+      if (first?.id !== c.previewsFirst?.id) {
+        await this.mutate(c.id, first ? "course.previews_first" : "course.previews_made", (x) => {
+          if (first) x.previewsFirst = first;
+          else delete x.previewsFirst;
+        }, first ? { waitsFor: first.title } : undefined);
+      }
     }
+    // A course out of line (paused, finished, stopped) holds nothing.
+    const ids = new Set(inLine.map((c) => c.id));
+    for (const c of this.d.courses.all()) if (c.previewsFirst && !ids.has(c.id)) await this.mutate(c.id, "course.previews_made", (x) => void delete x.previewsFirst);
   }
 
   private async runServerTask(courseId: string, taskId: string): Promise<void> {
@@ -1504,17 +1519,27 @@ export function stuckOnFailures(c: Course): boolean {
   return tasks.some((t) => t.status === "failed") && !tasks.some((t) => t.status === "ready" || t.status === "leased" || t.status === "running");
 }
 
+/**
+ * A course's preview is made: its frame, and its 3-second sample rendered (a course without them, from before they
+ * existed or with no lessons, has nothing to make).
+ */
+export function previewMade(c: Course): boolean {
+  const t = (c.tasks ?? []).find((x) => x.id === `${c.id}:sample-render`) ?? (c.tasks ?? []).find((x) => x.id === `${c.id}:frame`);
+  return !t || t.status === "done";
+}
+
 export function settle(c: Course): void {
   const tasks = c.tasks ?? [];
   const byId = new Map(tasks.map((t) => [t.id, t]));
+  // Its lessons wait: an earlier course is still being made (docs/04 §5), or a course still has its preview to make.
+  const hold = !!c.queuedBehind || !!c.previewsFirst;
   for (const t of tasks) {
     if (t.status !== "waiting" || !t.deps.every((d) => byId.get(d)?.status === "done")) continue;
-    // Its course waits for an earlier course to finish: its lessons are designed after (docs/04 §5).
-    if (t.kind === "lesson_scenes" && c.queuedBehind) continue;
+    if (t.kind === "lesson_scenes" && hold) continue;
     t.status = "ready";
   }
-  // A course that became queued behind another while a lesson's design was ready but not started: it waits again.
-  if (c.queuedBehind) for (const t of tasks) if (t.kind === "lesson_scenes" && t.status === "ready") t.status = "waiting";
+  // A course that became held while a lesson's design was ready but not started: it waits again.
+  if (hold) for (const t of tasks) if (t.kind === "lesson_scenes" && t.status === "ready") t.status = "waiting";
   for (const l of c.lessons) {
     const mine = tasks.filter((t) => t.lesson === l.n);
     const st = (kind: CourseTaskKind) => mine.find((t) => t.kind === kind)?.status;
@@ -1529,7 +1554,7 @@ export function settle(c: Course): void {
     // Narration in, ready to design, but the team hasn't approved the course's frame and sample yet.
     else if (st("lesson_transcribe") === "done" && byId.get(`${c.id}:sample-ok`) && byId.get(`${c.id}:sample-ok`)!.status !== "done") state = "waiting";
     // Ready to design, but an earlier course is still being made.
-    else if (st("lesson_transcribe") === "done" && st("lesson_scenes") === "waiting" && c.queuedBehind) state = "waiting";
+    else if (st("lesson_transcribe") === "done" && st("lesson_scenes") === "waiting" && hold) state = "waiting";
     else if (st("voice_listen") === "ready") state = "listen";
     // Once the team approved the voice, the lesson goes on into SYRA Studio (import, word timings): not "voice" again.
     else if (st("voice_listen") === "done") state = "in_studio";
@@ -1541,10 +1566,16 @@ export function settle(c: Course): void {
     const approvals =
       state === "waiting" && st("lesson_transcribe") === "done"
         ? sampleOk && sampleOk.status !== "done"
-          ? "Waiting for you to approve the course's frame and sample"
-          : c.queuedBehind
-            ? `Waiting for “${c.queuedBehind.title}” to finish: courses are made one at a time`
-            : undefined
+          ? previewMade(c)
+            ? "Waiting for you to approve the course's frame and sample"
+            : "Waiting for the course's frame and sample (the master session makes them, then you approve them)"
+          : c.previewsFirst
+            ? c.previewsFirst.id === c.id
+              ? "Waiting for this course's frame and sample: every course's preview is made before any lesson"
+              : `Waiting for “${c.previewsFirst.title}”'s frame and sample: every course's preview is made before any lesson`
+            : c.queuedBehind
+              ? `Waiting for “${c.queuedBehind.title}” to finish: courses are made one at a time`
+              : undefined
         : undefined;
     l.note = failed ? `${failed.title}: ${failed.error ?? "failed"}` : mine.find((t) => t.error === "Waiting for SYRA Studio") ? "Waiting for SYRA Studio" : approvals;
   }

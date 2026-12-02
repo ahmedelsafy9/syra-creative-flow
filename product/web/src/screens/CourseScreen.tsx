@@ -138,6 +138,7 @@ export function CourseScreen({ id }: { id: string }) {
     c.status === "done" ? "The course is finished"
     : c.status === "paused" ? "Paused"
     : approvals.length ? `The ${approvals[0]!.kind === "frame" ? "course frame" : "sample"} is waiting for you`
+    : c.previewsFirst && !running.length ? (c.previewsFirst.id === c.id ? "Waiting for its frame and sample" : `Waiting for every course's preview (next: “${c.previewsFirst.title}”)`)
     : c.queuedBehind && !running.length ? `Next in line, after “${c.queuedBehind.title}”`
     : listening.length ? `${listening.length} voice${listening.length === 1 ? "" : "s"} waiting for you`
     : running.length ? `${running.length} agent session${running.length === 1 ? "" : "s"} working on this course`
@@ -192,7 +193,7 @@ export function CourseScreen({ id }: { id: string }) {
           </button>
         </section>
       )}
-      {(c.status === "running" || c.status === "queued") && <CourseAgentCard title={c.title} waiting={sessions.filter((s) => s.state === "queued").length} running={running.length} notify={notify} />}
+      {(c.status === "running" || c.status === "queued") && <CourseAgentCard waiting={sessions.filter((s) => s.state === "queued").length} running={running.length} notify={notify} />}
       <CheckpointBox courseId={c.id} title={c.title} checkpoints={act.checkpoints} onDone={refresh} notify={notify} />
       <ListenBox course={summary} onDone={refresh} notify={notify} />
 

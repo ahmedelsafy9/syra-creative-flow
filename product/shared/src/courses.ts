@@ -341,6 +341,12 @@ export interface Course {
    * earlier course is finished. Its master's frame and sample, and its voices, are made meanwhile.
    */
   queuedBehind?: { id: string; title: string };
+  /**
+   * Previews first (owner, 2026-12-02): no lesson of any course is designed while a course in production still has its
+   * frame and 3-second sample to make, so the team reviews every course's preview in one sitting and then leaves the
+   * PC to make them all. This is a course whose preview isn't made yet.
+   */
+  previewsFirst?: { id: string; title: string };
   /** Google Flow credits booked so far for realistic scenes (picks.realScenes.budget is the limit). */
   flowCredits?: { spent: number };
   tasks?: CourseTask[];

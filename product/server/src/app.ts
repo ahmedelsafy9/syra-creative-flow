@@ -455,8 +455,19 @@ export class App {
 
   /** The team's answer to the course frame or the sample: approved, or notes for the master session. */
   async answerCheckpoint(id: string, which: string, body: unknown): Promise<void> {
-    const w = z.enum(["frame", "sample"]).parse(which);
+    const w = z.enum(["frame", "sample", "course"]).parse(which);
     const a = z.union([z.object({ ok: z.literal(true) }), z.object({ redo: z.string().trim().min(1, "Say what to change.").max(1500) })]).parse(body);
+    // "course": the frame and the sample, reviewed together (owner, 2026-12-02). Approving approves whichever of them
+    // waits; notes go to the frame while it waits (it remakes the sample too), else to the sample.
+    if (w === "course") {
+      const c = this.courses.get(id);
+      if (!c) throw new WorkError(`There is no course ${id}.`);
+      const ready = this.engine.checkpoints(c).filter((x) => x.state === "ready").map((x) => x.kind);
+      if (!ready.length) throw new WorkError("The course's frame and sample aren't waiting for your approval.");
+      if ("ok" in a) for (const k of ready) await this.engine.approveCheckpoint(id, k);
+      else await this.engine.reviseCheckpoint(id, ready.includes("frame") ? "frame" : "sample", a.redo);
+      return;
+    }
     if ("ok" in a) await this.engine.approveCheckpoint(id, w);
     else await this.engine.reviseCheckpoint(id, w, a.redo);
   }

@@ -13,7 +13,7 @@ import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { App } from "../src/app.ts";
 import { defaultSessions } from "../src/config/settings.ts";
-import { settle } from "../src/courses/engine.ts";
+import { previewMade, settle, stuckOnFailures } from "../src/courses/engine.ts";
 import { limitIn, limitMessage, sessionBrief, summarize } from "../src/courses/workers.ts";
 import type { Course } from "@syra-flow/shared";
 import { StudioClient, type StudioState } from "../src/studio/client.ts";
@@ -208,6 +208,35 @@ describe("courses made one at a time (owner, 2026-12-01)", () => {
     delete c.queuedBehind;
     settle(c);
     expect(c.tasks![1]!.status).toBe("ready");
+  });
+
+  it("makes every course's frame and sample before any lesson (owner, 2026-12-02)", async () => {
+    // A course whose sample isn't rendered yet holds every course's lessons, its own and the others'.
+    const t = (id: string, kind: string, status: string, deps: string[] = [], lesson?: number) => ({ id: `c:${id}`, kind, by: "claude", title: id, ...(lesson ? { lesson } : {}), deps: deps.map((d) => `c:${d}`), status, attempts: 0 });
+    const c = {
+      id: "c",
+      status: "running",
+      lessons: [{ n: 1, code: "L01", title: "One", state: "waiting" }],
+      previewsFirst: { id: "b", title: "Course B" },
+      tasks: [t("sample-render", "sample_render", "done"), t("L01-transcribe", "lesson_transcribe", "done", [], 1), t("L01-scenes", "lesson_scenes", "waiting", ["L01-transcribe"], 1)],
+    } as unknown as Course;
+    expect(previewMade(c)).toBe(true);
+    settle(c);
+    expect(c.tasks![2]!.status).toBe("waiting");
+    expect(c.lessons[0]).toMatchObject({ state: "waiting", note: "Waiting for “Course B”'s frame and sample: every course's preview is made before any lesson" });
+    delete c.previewsFirst;
+    settle(c);
+    expect(c.tasks![2]!.status).toBe("ready");
+    // The engine names the first course in line whose preview isn't made: here every course's sample still waits.
+    const look = () => {
+      const all = courseIds.map((id) => app.courses.get(id)!).filter((x) => x.status === "running" || x.status === "queued");
+      return { all, unmade: all.find((x) => !stuckOnFailures(x) && !previewMade(x)) };
+    };
+    // (The engine's own tick may be held up here by the stand-in Studio: its ordering step runs directly.)
+    await (app.engine as unknown as { orderCourses(): Promise<void> }).orderCourses();
+    const { all, unmade } = look();
+    expect(unmade).toBeDefined();
+    for (const x of all) expect(x.previewsFirst?.id).toBe(unmade!.id);
   });
 });
 

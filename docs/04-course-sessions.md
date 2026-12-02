@@ -129,3 +129,22 @@ The Courses screen starts with one choice for the courses being added:
 
 Switching the choice clears the list of courses not yet started. Courses already made, including ones with scripts
 and the team's own voice-overs, run as before.
+
+## 9. One sentence, every preview first (owner, 2026-12-02)
+
+"The user is not going to wait for one course preview at a time: they leave the PC to make all the courses and check
+them the next day."
+- **One sentence for all courses.** The "Waiting for an agent" card (Courses screen and course page, while a session
+  has work nobody runs) copies "Make my SYRA Creative Flow courses". The agent calls `flow_courses`, takes the free
+  sessions one after another (masters first), and keeps going until the courses are done. More chats go faster. The
+  per-session sentences are still on the course page ("A sentence per session").
+- **Frame and sample together.** The sample no longer waits for the frame's approval: `sample` depends on `frame`, and
+  `frame-ok` waits for `sample-render`, so both come to the team at once in one panel ("This is the course" / "Change
+  something"; `POST /api/courses/:id/checkpoint/course`). Notes go to the frame while it waits (the sample is made
+  again after it), else to the sample. Every `Lxx-scenes` waits for `frame-ok` and `sample-ok`.
+- **Every preview before any lesson.** While any course in line (running or queued, not stuck on failures) has its
+  frame or sample still to make, every course's lessons wait (`previewsFirst`, "Waiting for “X”'s frame and sample").
+  Voices, listening and transcription go on meanwhile. Then the courses are made one at a time as in §5.
+- **The team's sitting:** start the courses, wait for every preview (the masters make them back to back), approve them
+  all on the Courses screen, leave. Courses started before this keep their old task list (frame approved before the
+  sample).

@@ -59,7 +59,7 @@ export const bulk = {
   frameStillUrl: (courseId: string, i: number, version?: string) => `/api/courses/${encodeURIComponent(courseId)}/frame/${i}${version ? `?v=${encodeURIComponent(version)}` : ""}`,
   sampleUrl: (courseId: string, version?: string) => `/api/courses/${encodeURIComponent(courseId)}/sample${version ? `?v=${encodeURIComponent(version)}` : ""}`,
   /** "Looks right" / "This is the course", or notes for the master session. */
-  answerCheckpoint: (courseId: string, which: "frame" | "sample", answer: { ok: true } | { redo: string }) => post<{ ok: true }>(`/api/courses/${encodeURIComponent(courseId)}/checkpoint/${which}`, answer),
+  answerCheckpoint: (courseId: string, which: "frame" | "sample" | "course",answer: { ok: true } | { redo: string }) => post<{ ok: true }>(`/api/courses/${encodeURIComponent(courseId)}/checkpoint/${which}`, answer),
   videoUrl: (courseId: string, n: number) => `/api/courses/${encodeURIComponent(courseId)}/video/${n}`,
   /** A lesson's narration; `version` (when it was made) makes a new recording play instead of the old one. */
   voiceUrl: (courseId: string, n: number, version?: string) => `/api/courses/${encodeURIComponent(courseId)}/voice/${n}${version ? `?v=${encodeURIComponent(version)}` : ""}`,

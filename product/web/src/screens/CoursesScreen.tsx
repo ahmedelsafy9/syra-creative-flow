@@ -5,7 +5,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, Check, ChevronDown, ChevronRight, CopyCheck, FolderOpen, FolderPlus, Headphones, Layers, RotateCcw, TriangleAlert, X } from "lucide-react";
 import type { CourseLanguage, CourseScan, CourseSource, CourseSummary, LessonState, NewBatchRequest, SavedTheme } from "@syra-flow/shared";
 import { useToast } from "../components/bits.tsx";
-import { AgentSentences } from "../components/AgentSentences.tsx";
 import { CourseAgentCard } from "../components/CourseAgentCard.tsx";
 import { CheckpointBox } from "../components/CheckpointBox.tsx";
 import { ListenBox } from "../components/ListenBox.tsx";
@@ -394,7 +393,6 @@ export function CoursesScreen() {
           <h2 id="made-h">Courses</h2>
           {made.workers && (
             <CourseAgentCard
-              title={made.courses.filter((c) => c.status === "running" || c.status === "queued").length === 1 ? made.courses.find((c) => c.status === "running" || c.status === "queued")!.title : undefined}
               waiting={(made.workers.sessions ?? []).filter((s) => s.state === "queued").length}
               running={(made.workers.sessions ?? []).filter((s) => s.state === "running").length}
               appSessions={made.workers.max}
@@ -487,7 +485,6 @@ export function CoursesScreen() {
                       </span>
                       <CheckpointBox courseId={c.id} title={c.title} checkpoints={c.checkpoints} onDone={refresh} notify={notify} />
                       <ListenBox course={c} onDone={refresh} notify={notify} />
-                      {c.status !== "done" && <AgentSentences courseId={c.id} title={c.title} lessons={c.lessons} notify={notify} />}
                       {c.lessons
                         .filter((l) => l.state === "needs_you" || l.note)
                         .map((l) => (
@@ -501,7 +498,7 @@ export function CoursesScreen() {
               </div>
             );
           })}
-          <p className="hint">Courses start as soon as they are saved. Each course has its own agent sessions: a master session (plan, voice, frame, sample, final check) and one session per lesson. They run while they have work and continue their own conversation when they start again. Before any lesson is designed, you approve each course's frame and a 3-second sample on its course page. SYRA Studio uses one window per course and renders one video at a time. A green square plays the finished lesson.</p>
+          <p className="hint">Courses start as soon as they are saved. Each course has its own agent sessions: a master session (plan, voice, frame, sample, final check) and one session per lesson. They run while they have work and continue their own conversation when they start again. Every course's frame and 3-second sample are made first, before any lesson: approve them all here in one go, and the lessons are then made course by course without you. SYRA Studio uses one window per course and renders one video at a time. A green square plays the finished lesson.</p>
         </section>
       )}
       {toast}
