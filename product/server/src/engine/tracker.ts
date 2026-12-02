@@ -106,7 +106,7 @@ export class Tracker {
   /** A production prepared in the app, waiting for Claude to claim it. */
   async prepare(req: NewProductionRequest): Promise<string> {
     const id = await this.create(req);
-    await this.emit(id, { type: "director.activity", data: { text: "Waiting for Claude. In Claude, say: make my SYRA Creative Flow production." } });
+    await this.emit(id, { type: "director.activity", data: { text: "Waiting for an agent. Tell your agent: make my SYRA Creative Flow production." } });
     return id;
   }
 
@@ -160,7 +160,7 @@ export class Tracker {
     const p = this.p(id);
     if (p.status !== "draft") return;
     await this.emit(id, { type: "director.started", data: {} });
-    await this.emit(id, { type: "director.activity", data: { text: "Claude is on it." } });
+    await this.emit(id, { type: "director.activity", data: { text: "The agent is on it." } });
   }
 
   // ---------------------------------------------------------------- the loop
@@ -632,12 +632,12 @@ export class Tracker {
           if (this.p(id).plan!.tasks.find((y) => y.id === x)?.status === "completed") await this.emit(id, { type: "task.stale", taskId: x, data: { reason: c.note ? `You asked: ${c.note}` : "You asked to redo this step" } });
         }
         if (c.note) await this.emit(id, { type: "instructions.changed", data: { text: c.note } });
-        await this.emit(id, { type: "director.activity", data: { text: `Claude will redo "${t.title}" next.` } });
+        await this.emit(id, { type: "director.activity", data: { text: `The agent will redo "${t.title}" next.` } });
         return;
       }
       case "change_instructions":
         await this.emit(id, { type: "instructions.changed", data: { text: c.text } });
-        await this.emit(id, { type: "director.activity", data: { text: "Your note is with Claude. It applies to every step that hasn't finished yet." } });
+        await this.emit(id, { type: "director.activity", data: { text: "Your note is with the agent. It applies to every step that hasn't finished yet." } });
         return;
       case "open_in_studio": {
         const r = await openInStudio(this.d.studio, this.d.paths.studioExe, p.studio.projectDir);
@@ -650,7 +650,7 @@ export class Tracker {
         return this.answer(id, gate.id, "render");
       }
       case "replace_asset":
-        throw new FlowError("Tell Claude which file to use instead; it replaces it and rebuilds what used it.");
+        throw new FlowError("Tell the agent which file to use instead; it replaces it and rebuilds what used it.");
     }
   }
 }

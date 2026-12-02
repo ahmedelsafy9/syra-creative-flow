@@ -99,7 +99,7 @@ async function handle(app: App, req: IncomingMessage, res: ServerResponse) {
   if (path === "/mcp") {
     if (!app.checkMcpToken(req.headers.authorization)) {
       res.writeHead(401, { "Content-Type": "application/json", "WWW-Authenticate": 'Bearer realm="syra-creative-flow"' });
-      res.end(JSON.stringify({ error: "SYRA Creative Flow needs its connection token. Settings shows the command that connects Claude." }));
+      res.end(JSON.stringify({ error: "SYRA Creative Flow needs its connection token. Settings shows how to connect your agent." }));
       return;
     }
     const parsed = method === "POST" ? await body(req) : undefined;

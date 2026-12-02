@@ -137,7 +137,7 @@ export class WorkerManager {
     const first = until !== this.limitedUntil;
     this.limitedUntil = until;
     const at = new Date(until).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
-    this.problem = `Claude's usage limit is reached on this PC (${name}). The courses wait, and their sessions continue by themselves at ${at}.`;
+    this.problem = `The agent's usage limit is reached on this PC (${name}). The courses wait, and their sessions continue by themselves at ${at}.`;
     if (first) await this.d.engine.holdLeasesUntil(until);
   }
 
@@ -152,7 +152,9 @@ export class WorkerManager {
       this.problem = undefined;
     }
     const d = this.d.engine.demand();
-    const live = new Set(this.workers.keys());
+    // The app's own session processes, and sessions an outside agent works on (its sentence pasted into any agent):
+    // the app never starts a second one under the same name.
+    const live = new Set([...this.workers.keys(), ...this.d.engine.activeNames()]);
     // A task held by a session that isn't running (the app restarted, the process stopped): that session first.
     const orphans = [...new Set(d.leased.map((l) => l.worker))].filter((n) => parseSession(n) && !live.has(n));
     // Then the sessions with work: masters first (they bring every course's frame and sample to the team), then the
@@ -161,12 +163,12 @@ export class WorkerManager {
       .filter((r) => !live.has(r.name) && !orphans.includes(r.name))
       .sort((a, b) => (a.role === b.role ? 0 : a.role === "master" ? -1 : 1) || a.order - b.order || (a.lesson ?? 0) - (b.lesson ?? 0));
     const want = [...orphans, ...ready.map((r) => r.name)];
-    const room = Math.max(0, max - live.size);
+    const room = Math.max(0, max - this.workers.size);
     const names = want.slice(0, room);
     if (!names.length) return;
     const exe = this.claudeExe();
     if (!exe) {
-      this.problem = "Claude Code isn't installed on this PC (or isn't where SYRA Creative Flow looks). Install it and sign in, or set its path in Settings.";
+      this.problem = "The agent command line the app starts course sessions with (Claude Code) isn't installed on this PC, or isn't where SYRA Creative Flow looks. Install it and sign in, or set its path in Settings.";
       return;
     }
     const config = await this.writeConfig();
@@ -241,6 +243,7 @@ export class WorkerManager {
       w.log?.write(`=== ${new Date().toISOString()} ${name} stopped (${code})\n`);
       w.log?.end();
       this.workers.delete(name);
+      this.d.engine.sessionEnded(name);
       const quick = Date.now() - w.startedAt < 30_000 && !w.limited;
       if (code && quick && w.resumed) {
         // Its conversation couldn't be continued (removed, or from another PC): it starts a fresh one next time.
@@ -252,7 +255,7 @@ export class WorkerManager {
         this.crashes = [...this.crashes.filter((t) => Date.now() - t < 120_000), Date.now()];
         if (this.crashes.length >= 3) {
           this.pausedUntil = Date.now() + 120_000;
-          this.problem = "Claude sessions keep stopping right after they start. Is Claude Code signed in on this PC? Trying again in two minutes.";
+          this.problem = "Agent sessions keep stopping right after they start. Is the agent command line (Claude Code) signed in on this PC? Trying again in two minutes.";
         }
       } else if (!code) {
         this.problem = undefined;

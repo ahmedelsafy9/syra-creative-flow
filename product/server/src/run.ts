@@ -36,7 +36,7 @@ export async function startFlowServer(o: { paths?: Paths; port?: number; log?: (
   log(`SYRA Creative Flow is running: app ${url}  ·  MCP ${url}/mcp`);
   log(`  productions: ${app.settings.get().productionsFolder}`);
   log(`  skills: ${app.skills.all().length} loaded${app.skills.problems.length ? `, ${app.skills.problems.length} with problems` : ""}`);
-  log(`  connect Claude once (Settings in the app shows this too):`);
+  log(`  connect once (Settings in the app shows this too):`);
   log(`    ${app.connectCommand()}`);
 
   return {

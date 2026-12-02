@@ -150,10 +150,10 @@ export function StartScreen() {
 
   return (
     <main className="start">
-      <h1>Give Claude your script. It directs the whole video.</h1>
+      <h1>Give your agent your script. It directs the whole video.</h1>
       <p className="lede">
         {source.kind === "live"
-          ? "Paste the script in Claude and say “make this video with SYRA Creative Flow”, or prepare it here and hand it over in one sentence. Claude plans the look, voice and scenes and builds them in SYRA Studio, where you can watch and change anything. You follow it all here."
+          ? "Paste the script in your agent and say “make this video with SYRA Creative Flow”, or prepare it here and hand it over in one sentence. The agent plans the look, voice and scenes and builds them in SYRA Studio, where you can watch and change anything. You follow it all here."
           : "It plans the look, voice and scenes, builds them in SYRA Studio where you can watch and change anything, and asks only when your answer matters."}
       </p>
 
@@ -314,7 +314,7 @@ export function StartScreen() {
             <>
               <span className="ov-name">
                 <b>Your voice-over</b>
-                <span>WAV, MP3 or M4A. Or leave it for now: Claude asks you for it when it's time.</span>
+                <span>WAV, MP3 or M4A. Or leave it for now: the agent asks you for it when it's time.</span>
               </span>
               <button type="button" className="btn small" onClick={() => voiceFile.current?.click()}>
                 <Upload /> Choose the file
@@ -340,7 +340,7 @@ export function StartScreen() {
                 if (!list.length) return null;
                 return (
                   <div key={src}>
-                    <h3>{src === "claude" ? "Your Claude skills" : "Added in the app"}</h3>
+                    <h3>{src === "claude" ? "Your agent's skills" : "Added in the app"}</h3>
                     {list.map((k) => (
                       <button key={k.id} type="button" role="checkbox" aria-checked={chosen.includes(k.id)} onClick={() => toggleSkill(k.id)}>
                         <span className="box" aria-hidden>
@@ -407,7 +407,7 @@ export function StartScreen() {
 
       <div className="start-go">
         <button type="button" className="btn primary big" disabled={!script.trim() || busy || !ready} onClick={() => void start()}>
-          {busy && recording && voice === "own" ? "Uploading your voice-over…" : source.kind === "live" ? "Prepare for Claude" : "Start production"}
+          {busy && recording && voice === "own" ? "Uploading your voice-over…" : source.kind === "live" ? "Prepare for your agent" : "Start production"}
         </button>
         {source.kind === "live" && (
           <a className="btn quiet" href="#/courses">
@@ -420,8 +420,8 @@ export function StartScreen() {
               ? "Add a script to start."
               : source.kind === "live"
                 ? status.director === "ready"
-                  ? "Then tell Claude to make it. You can pause, change or stop at any time."
-                  : "Claude hasn't connected yet: Settings has the one-time setup."
+                  ? "Then tell your agent to make it. You can pause, change or stop at any time."
+                  : "No agent has connected yet: Settings has the one-time setup."
                 : "You can pause, change or stop at any time.")}
         </span>
       </div>
@@ -461,7 +461,7 @@ export function StartScreen() {
           <i className={status.studio === "connected" ? "ok" : "bad"} /> SYRA Studio {status.studio === "connected" ? `connected (${status.studioVersion})` : status.studio === "needs_update" ? "needs an update" : status.studio === "unknown" ? "checking…" : "not open"}
         </span>
         <span>
-          <i className={status.director === "ready" ? "ok" : "bad"} /> {source.kind === "live" ? (status.director === "ready" ? "Claude connected" : "Claude not connected yet") : "Director ready"}
+          <i className={status.director === "ready" ? "ok" : "bad"} /> {source.kind === "live" ? (status.director === "ready" ? "Agent connected" : "No agent connected yet") : "Director ready"}
         </span>
         <span>
           <i className="ok" /> Voice: {status.voiceProvider ?? "Director chooses"}

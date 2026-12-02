@@ -21,7 +21,7 @@ or text) and only then brought into SYRA Studio with `import_media` (the path fl
   square brackets ([warm and reassuring]) for expressive reads. It costs Fish credits per byte of text: for long texts
   use `dry_run: true` first and tell the person the amount. After a timeout never call it again for the same text:
   find it with `list_speech_history`.
-- **Google AI Studio in the browser** (Claude in Chrome): aistudio.google.com → Generate speech; pick a voice, give one
+- **Google AI Studio in the browser** (your agent's browser tools): aistudio.google.com → Generate speech; pick a voice, give one
   short style line and the text; run; download. The person signs in themselves. The WAV lands in Downloads →
   `flow_add_asset(path)`.
 - **The person's own recording**: ask them to put the file in the production's inbox folder; register it.

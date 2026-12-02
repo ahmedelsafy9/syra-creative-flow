@@ -97,3 +97,17 @@ session manager does:
   again or counted as a failure. The Courses screen says when work continues.
 - **At the reset.** The stopped sessions continue first, each in its own conversation. A limit exit doesn't count as a
   crash and doesn't drop the conversation.
+
+## 7. Any agent, not only Claude (owner, 2026-12-01)
+
+- **Connecting.** Settings shows the one Claude Code command (owner's choice, 2026-12-02: the multi-agent command
+  and other connection forms were tried and taken out).
+- **Course sentences.** Like a single video's "Copy the sentence", every course has one sentence per session: the master
+  and each lesson ("Give it to your own agents" on the Courses screen and the course page). Pasting one into any
+  connected agent makes that agent that session. While an outside agent works on a session (any call in the last
+  90 s), the app starts no session of its own under that name (`engine.activeNames`).
+- **Wording.** The app says "agent" instead of "Claude". The exceptions name real things: the Settings connect
+  section, the start-up setup that registers the app in Claude Code, and the command line the app uses to
+  start course sessions by itself.
+- **Not yet:** the app still starts its own course sessions with the Claude Code command line. Any other agent takes
+  part through the sentences.

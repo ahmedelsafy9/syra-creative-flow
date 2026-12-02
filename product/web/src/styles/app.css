@@ -856,3 +856,12 @@ a.tile.done:hover { box-shadow: 0 0 0 2px var(--done-wash); }
 .vf-bad svg { width: 14px; height: 14px; vertical-align: -2px; }
 .vo-file { color: var(--done); }
 .vo-missing { color: var(--wait); }
+/* A course's sentences for the team's own agents. */
+.agent-lines { grid-column: 1 / -1; display: grid; gap: 8px; justify-items: start; }
+.agent-lines .help { margin: 0; font-size: 12.5px; color: var(--mute); }
+.agent-lines ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; width: 100%; }
+.agent-lines li { display: grid; grid-template-columns: 130px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--r-m); background: var(--surface-solid); }
+.agent-lines .who { font-size: 13px; font-weight: 500; }
+.agent-lines .line { font-size: 13px; color: var(--ink-2); unicode-bidi: plaintext; overflow-wrap: anywhere; }
+@media (max-width: 640px) { .agent-lines li { grid-template-columns: 1fr; } }
+.course-page .agent-lines { margin-top: 12px; }

@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ArrowLeft, ChevronDown, CircleCheck, Film, MonitorPlay, Pause, Play, RotateCcw, TriangleAlert } from "lucide-react";
 import { parseSession, type Course, type CourseActivity, type CourseLesson, type CourseSummary, type CourseTask, type LessonState, type StageState, type TaskStatus } from "@syra-flow/shared";
 import { DirectorMark, StageIcon, TaskIcon, TrackPlayer, useToast } from "../components/bits.tsx";
+import { AgentSentences } from "../components/AgentSentences.tsx";
 import { CheckpointBox } from "../components/CheckpointBox.tsx";
 import { ListenBox } from "../components/ListenBox.tsx";
 import { bulk } from "../data/bulk.ts";
@@ -53,10 +54,10 @@ function summaryOf(c: Course): CourseSummary {
   };
 }
 
-/** A Claude session's short name: "Master session", "L03 session", or another Claude by its name. */
+/** A session's short name: "Master session", "L03 session", or another agent by its name. */
 function sessionName(worker: string): string {
   const p = parseSession(worker);
-  return !p ? `Claude (${worker})` : p.role === "master" ? "Master session" : `L${String(p.lesson).padStart(2, "0")} session`;
+  return !p ? `An agent (${worker})` : p.role === "master" ? "Master session" : `L${String(p.lesson).padStart(2, "0")} session`;
 }
 
 const mins = (sec?: number) => (sec ? (sec < 60 ? `${Math.round(sec)} s` : `${Math.floor(sec / 60)} min ${String(Math.round(sec % 60)).padStart(2, "0")} s`) : "");
@@ -138,7 +139,7 @@ export function CourseScreen({ id }: { id: string }) {
     : approvals.length ? `The ${approvals[0]!.kind === "frame" ? "course frame" : "sample"} is waiting for you`
     : c.queuedBehind && !running.length ? `Next in line, after “${c.queuedBehind.title}”`
     : listening.length ? `${listening.length} voice${listening.length === 1 ? "" : "s"} waiting for you`
-    : running.length ? `${running.length} Claude session${running.length === 1 ? "" : "s"} working on this course`
+    : running.length ? `${running.length} agent session${running.length === 1 ? "" : "s"} working on this course`
     : stuck.length ? "Waiting for you"
     : "Between steps";
 
@@ -260,7 +261,7 @@ export function CourseScreen({ id }: { id: string }) {
             <div className="director-top">
               <DirectorMark live={running.length > 0 && c.status === "running"} />
               <div>
-                <div className="who">Course sessions · Claude</div>
+                <div className="who">Course sessions · agents</div>
                 <h2 className="headline" id="crew-h">
                   {headline}
                 </h2>
@@ -283,7 +284,7 @@ export function CourseScreen({ id }: { id: string }) {
               </ul>
             )}
             {sessions.length > 0 && (
-              <ul className="session-list" aria-label="This course's Claude sessions">
+              <ul className="session-list" aria-label="This course's agent sessions">
                 {sessions.map((s) => (
                   <li key={s.name} className={s.state} title={`${s.role === "master" ? "The master session: plan, voice, frame, sample, final check" : `Lesson ${s.lesson}'s session`} · ${{ running: "working now", queued: "has work, waiting for a free place", resting: "nothing to do now", done: "finished" }[s.state]}${s.task ? ` · ${s.task}` : ""}`}>
                     <i aria-hidden /> {s.role === "master" ? "Master" : `L${String(s.lesson).padStart(2, "0")}`}
@@ -292,6 +293,7 @@ export function CourseScreen({ id }: { id: string }) {
                 ))}
               </ul>
             )}
+            {c.status !== "done" && <AgentSentences courseId={c.id} title={c.title} lessons={c.lessons} notify={notify} />}
             {c.plan && (
               <div className="direction-card plan-card">
                 <div>

@@ -214,6 +214,7 @@ export class CourseEngine {
     // Every call says what the worker can do now: a background worker that reuses a name an app session once used
     // with only "voice" must not inherit it (live run, 2026-11-28: w2 got no work for an hour with 19 tasks waiting).
     this.caps.set(worker, caps ?? {});
+    this.seen.set(worker, Date.now());
     const end = Date.now() + Math.max(0, Math.min(waitSec, 50)) * 1000;
     for (;;) {
       await this.expireLeases();
@@ -353,6 +354,21 @@ export class CourseEngine {
    * A session's Claude process started (or started again). Its first card of each kind carries the skills in full; the
    * next ones of that kind in the same process say they were given (docs/04 §2: a lesson's 15 scenes, one copy).
    */
+  /**
+   * Sessions an agent works on now, by itself (the team pasted the session's sentence into any agent connected to
+   * SYRA Creative Flow): heard from in the last 90 s. The app starts no session of its own under those names.
+   */
+  activeNames(withinMs = 90_000): Set<string> {
+    const now = Date.now();
+    return new Set([...this.seen].filter(([, at]) => now - at < withinMs).map(([n]) => n));
+  }
+  private readonly seen = new Map<string, number>();
+
+  /** The app's own process for a session ended: it isn't an outside agent at work. */
+  sessionEnded(name: string): void {
+    this.seen.delete(name);
+  }
+
   sessionStarted(name: string): void {
     this.given.set(name, new Set());
   }
@@ -598,6 +614,7 @@ export class CourseEngine {
   /** Checks a worker's lease and extends it. */
   private async hold(taskId: string, lease: string): Promise<{ course: Course; task: CourseTask }> {
     const f = this.find(taskId);
+    if (f.task.lease?.worker) this.seen.set(f.task.lease.worker, Date.now());
     if (f.task.status === "done") throw new WorkError("That task is already done. Call flow_work for the next one.");
     if (f.task.status !== "leased" || f.task.lease?.token !== lease) throw new WorkError("That lease is no longer yours (it expired or the task was given again). Call flow_work for a task.");
     const until = new Date(Date.now() + LEASE_MS).toISOString();
@@ -1417,7 +1434,7 @@ export class CourseEngine {
       }
 
       default:
-        throw new WorkError(`${task.kind} is Claude's task.`);
+        throw new WorkError(`${task.kind} is the agent's task.`);
     }
   }
 }

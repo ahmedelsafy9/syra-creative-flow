@@ -9,7 +9,7 @@ interface SettingsView {
   directorSeenAt: string | null;
   skills: { id: string; title: string; description: string; category: string; version: string; on: boolean }[];
   skillProblems: { folder: string; problem: string }[];
-  /** What the installed app set up in Claude at its last start (absent in development runs). */
+  /** What the installed app set up in Claude Code at its last start (absent in development runs). */
   setup?: { at: string; claude?: { claude: "found" | "missing"; flow: string; googleFlow: string; problems: string[] } } | null;
 }
 
@@ -22,14 +22,14 @@ const SAMPLE: SettingsView = {
   skillProblems: [],
 };
 
-/** What the app's start-up setup did for each of Claude's connections, in plain words. */
+/** What the app's start-up setup did for each of the agent's connections, in plain words. */
 const CONNECT: Record<string, string> = { added: "connected", updated: "reconnected", ok: "connected", left: "connected (your own setup)", skipped: "not shipped", failed: "couldn't be connected" };
 
 const HELPERS = [
   { name: "SYRA Studio", what: "Builds, previews and renders the video. Its own MCP server; open SYRA Studio first." },
-  { name: "Fish Audio connector", what: "Narration voices, on your Fish Audio plan. Add it in Claude's connectors." },
+  { name: "Fish Audio connector", what: "Narration voices, on your Fish Audio plan. Add it in your agent's connectors (MCP servers)." },
   { name: "Google Flow (google-flow MCP)", what: "Stills and clips when a scene needs them, on your Flow credits, in its own Chrome window." },
-  { name: "Claude in Chrome", what: "Anything that has no MCP, such as Google AI Studio's speech generator." },
+  { name: "Your agent's browser tools", what: "Anything that has no MCP, such as Google AI Studio's speech generator: your agent's built-in browser or a Chrome extension." },
 ];
 
 export function SettingsScreen() {
@@ -72,7 +72,7 @@ export function SettingsScreen() {
   return (
     <main className="settings">
       <h1>Settings</h1>
-      <p className="lede">Claude is the Director. SYRA Creative Flow keeps the production, shows it to you, and hands Claude one task at a time. No API keys anywhere.</p>
+      <p className="lede">Your agent is the Director, whichever model you choose. SYRA Creative Flow keeps the production, shows it to you, and hands the agent one task at a time. No API keys anywhere.</p>
       {!live && <div className="notice">This is the prototype (simulation): changes here aren't saved.</div>}
 
       <section>
@@ -115,7 +115,7 @@ export function SettingsScreen() {
 
       <section>
         <div>
-          <h2>What Claude works with</h2>
+          <h2>What your agent works with</h2>
           <p className="sub">Your own accounts and apps, through their MCP servers or your browser.</p>
         </div>
         <div>
@@ -151,11 +151,11 @@ export function SettingsScreen() {
               <option value="guided">At the key moments</option>
               <option value="autopilot">Only if stuck</option>
             </select>
-            <span className="help">Either way, Claude asks before spending credits and before the final render.</span>
+            <span className="help">Either way, the agent asks before spending credits and before the final render.</span>
           </div>
           <div className="field">
             <label>Productions folder</label>
-            <div style={{ fontSize: 14 }} dir="ltr">{s.productionsFolder}</div>
+            <div style={{ fontSize: 14, overflowWrap: "anywhere" }} dir="ltr">{s.productionsFolder}</div>
           </div>
         </div>
       </section>
@@ -163,7 +163,7 @@ export function SettingsScreen() {
       <section>
         <div>
           <h2>Skills</h2>
-          <p className="sub">The know-how Claude follows.</p>
+          <p className="sub">The know-how your agent follows.</p>
         </div>
         <div>
           <p style={{ margin: 0 }}>

@@ -31,8 +31,8 @@ const UPLOAD_TYPES = /^(image\/(png|jpeg|webp)|audio\/(wav|x-wav|wave|vnd\.wave|
 const AddSkill = z.object({
   from: z.literal("write").optional(),
   title: z.string().trim().min(2, "Give the skill a name.").max(80),
-  description: z.string().trim().min(10, "Say in a sentence when Claude should use it.").max(600),
-  instructions: z.string().trim().min(20, "Write the instructions Claude should follow.").max(100_000),
+  description: z.string().trim().min(10, "Say in a sentence when the agent should use it.").max(600),
+  instructions: z.string().trim().min(20, "Write the instructions the agent should follow.").max(100_000),
   use: UseList,
 });
 
@@ -235,8 +235,8 @@ export class App {
       }
     }
     const voices = [
-      { id: "fish", name: "Fish Audio", description: "Claude picks a voice that fits the script through your Fish Audio connector" },
-      { id: "ai-studio", name: "Google AI Studio", description: "Claude makes the voice in AI Studio in your browser" },
+      { id: "fish", name: "Fish Audio", description: "The agent picks a voice that fits the script through your Fish Audio connector" },
+      { id: "ai-studio", name: "Google AI Studio", description: "The agent makes the voice in AI Studio in your browser" },
     ];
     return { looks, voices, sampleScripts: SAMPLE_SCRIPTS, skills: this.skillList() };
   }
@@ -473,9 +473,9 @@ export class App {
   }
 }
 
-/** A session's name in the app's words: "The master session", "L03's session", or another Claude by its name. */
+/** A session's name in the app's words: "The master session", "L03's session", or another agent by its name. */
 function sessionLabel(worker: string): string {
   const p = parseSession(worker);
-  if (!p) return `Claude (${worker})`;
+  if (!p) return `An agent (${worker})`;
   return p.role === "master" ? "The master session" : `L${String(p.lesson).padStart(2, "0")}'s session`;
 }

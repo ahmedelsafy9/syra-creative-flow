@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, Check, ChevronDown, ChevronRight, CopyCheck, FolderOpen, FolderPlus, Headphones, Layers, RotateCcw, TriangleAlert, X } from "lucide-react";
 import type { CourseLanguage, CourseScan, CourseSummary, LessonState, NewBatchRequest, SavedTheme, VoiceScan } from "@syra-flow/shared";
 import { useToast } from "../components/bits.tsx";
+import { AgentSentences } from "../components/AgentSentences.tsx";
 import { CheckpointBox } from "../components/CheckpointBox.tsx";
 import { ListenBox } from "../components/ListenBox.tsx";
 import { VoiceFolder } from "../components/VoiceFolder.tsx";
@@ -391,7 +392,7 @@ export function CoursesScreen() {
           {made.workers && (
             <div className="workers-line">
               <span>
-                <i className={made.workers.running.length ? "live" : ""} /> {made.workers.running.length ? `${made.workers.running.length} Claude session${made.workers.running.length === 1 ? "" : "s"} working` : "No Claude session running"}
+                <i className={made.workers.running.length ? "live" : ""} /> {made.workers.running.length ? `${made.workers.running.length} agent session${made.workers.running.length === 1 ? "" : "s"} working` : "No agent session running"}
                 {made.workers.waiting > 0 && ` · ${made.workers.waiting} waiting for a free place`}
                 {made.studio === "waiting" && " · waiting for SYRA Studio: open it"}
               </span>
@@ -474,6 +475,7 @@ export function CoursesScreen() {
                       </span>
                       <CheckpointBox courseId={c.id} title={c.title} checkpoints={c.checkpoints} onDone={refresh} notify={notify} />
                       <ListenBox course={c} onDone={refresh} notify={notify} />
+                      {c.status !== "done" && <AgentSentences courseId={c.id} title={c.title} lessons={c.lessons} notify={notify} />}
                       {c.lessons
                         .filter((l) => l.state === "needs_you" || l.note)
                         .map((l) => (
@@ -487,7 +489,7 @@ export function CoursesScreen() {
               </div>
             );
           })}
-          <p className="hint">Courses start as soon as they are saved. Each course has its own Claude sessions: a master session (plan, voice, frame, sample, final check) and one session per lesson. They run while they have work and continue their own conversation when they start again. Before any lesson is designed, you approve each course's frame and a 3-second sample on its course page. SYRA Studio uses one window per course and renders one video at a time. A green square plays the finished lesson.</p>
+          <p className="hint">Courses start as soon as they are saved. Each course has its own agent sessions: a master session (plan, voice, frame, sample, final check) and one session per lesson. They run while they have work and continue their own conversation when they start again. Before any lesson is designed, you approve each course's frame and a 3-second sample on its course page. SYRA Studio uses one window per course and renders one video at a time. A green square plays the finished lesson.</p>
         </section>
       )}
       {toast}

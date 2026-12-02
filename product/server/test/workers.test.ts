@@ -246,7 +246,7 @@ describe("Claude's usage limit (owner, 2026-12-01)", () => {
     await new Promise((r) => setTimeout(r, 50));
     const view = app.workers.view();
     expect(Date.parse(view.limitedUntil!)).toBeGreaterThanOrEqual(reset * 1000);
-    expect(view.problem).toMatch(/Claude's usage limit is reached on this PC.*continue by themselves at/);
+    expect(view.problem).toMatch(/The agent's usage limit is reached on this PC.*continue by themselves at/);
     // Its task stays its own past the reset: it isn't handed out again or counted as a failed attempt.
     const held = app.courses.all().flatMap((c) => c.tasks ?? []).find((t) => t.id === card.taskId)!;
     expect(held.status).toBe("leased");
@@ -263,6 +263,21 @@ describe("Claude's usage limit (owner, 2026-12-01)", () => {
     expect(app.workers.view().problem).toBeUndefined();
     const back = await app.engine.work(name, 0);
     expect(back.kind === "card" && back.taskId === card.taskId).toBe(true);
+    await app.setWorkers({ max: 0 });
+  });
+});
+
+describe("any agent (owner, 2026-12-01)", () => {
+  it("starts no session of its own for one an outside agent is working on", async () => {
+    await app.setWorkers({ max: 0 });
+    for (const p of live()) p.kill();
+    // The team pasted course C's master sentence into another agent: it calls flow_work under that name.
+    const outside = `${courseIds[2]}.master`;
+    await app.engine.work(outside, 0);
+    const before = spawned.length;
+    await app.setWorkers({ max: 5 });
+    await app.workers.check();
+    expect(spawned.slice(before).some((p) => p.args[1]!.includes(`worker "${outside}"`))).toBe(false);
     await app.setWorkers({ max: 0 });
   });
 });

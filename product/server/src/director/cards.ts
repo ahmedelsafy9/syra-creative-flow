@@ -17,7 +17,7 @@ const STUDIO_RULES = `SYRA Studio rules (its MCP server "syra-studio"): pass pro
 
 const VOICE_HOW: Record<CardContext["voiceRoute"], string> = {
   fish: `Fish Audio connector: search_voices(language "ar", or query words such as "egyptian", "مصري"); prefer voices with many uses whose language is Arabic and that sound Egyptian. text_to_speech(text, voice_id, model "s2.1-pro" or "drama-3" for expressive delivery) returns an audio URL; long texts return status=running with a task_id: collect it with get_speech. Never call text_to_speech twice for the same text after a timeout: find it with list_speech_history. Use dry_run=true first for a free quote when the text is long.`,
-  "ai-studio": `Google AI Studio in the browser (Claude in Chrome): open aistudio.google.com → Generate speech, pick a voice, give the style line and the text, run, download the WAV. The person must be signed in themselves; never sign in for them. The file lands in Downloads: register it with flow_add_asset(path).`,
+  "ai-studio": `Google AI Studio in the browser (your agent's browser tools): open aistudio.google.com → Generate speech, pick a voice, give the style line and the text, run, download the WAV. The person must be signed in themselves; never sign in for them. The file lands in Downloads: register it with flow_add_asset(path).`,
   own: `The person's own recording: ask them (flow_ask, kind choice) to drop the voice-over file into the production's inbox folder, then flow_wait; register it with flow_add_asset(path).`,
 };
 

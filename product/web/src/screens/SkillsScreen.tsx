@@ -9,7 +9,7 @@ interface SkillsView {
   claudeSkillsDir: string;
   addedDir: string;
   problems: { folder: string; problem: string }[];
-  /** What the installed app put into Claude at its last start (the skills it ships). */
+  /** What the installed app put into the agent's skills folder at its last start (the skills it ships). */
   setup?: { installed: string[]; updated: string[]; kept: string[]; problems: string[] } | null;
 }
 
@@ -31,7 +31,7 @@ async function api<T>(path: string, init?: RequestInit): Promise<T> {
 
 const changed = () => dispatchEvent(new Event("syra:skills-changed"));
 
-/** What is being added, waiting for the person to say when Claude should use it. */
+/** What is being added, waiting for the person to say when the agent should use it. */
 type Pending = { kind: "file"; file: File };
 
 export function SkillsScreen() {
@@ -173,10 +173,10 @@ export function SkillsScreen() {
   return (
     <main className="settings">
       <h1>Skills</h1>
-      <p className="lede">Skills are the know-how Claude follows while it directs: a style of writing, a way of animating, your brand's rules. Add your own here, then choose which ones each video uses when you prepare it.</p>
+      <p className="lede">Skills are the know-how your agent follows while it directs: a style of writing, a way of animating, your brand's rules. Add your own here, then choose which ones each video uses when you prepare it.</p>
       {view.setup && (view.setup.installed.length > 0 || view.setup.updated.length > 0 || view.setup.problems.length > 0) && (
         <div className="notice setup-notice">
-          {view.setup.installed.length > 0 && <p>SYRA Creative Flow installed {view.setup.installed.length} skill{view.setup.installed.length === 1 ? "" : "s"} into your Claude: {view.setup.installed.join(", ")}.</p>}
+          {view.setup.installed.length > 0 && <p>SYRA Creative Flow installed {view.setup.installed.length} skill{view.setup.installed.length === 1 ? "" : "s"} into your agent's skills folder: {view.setup.installed.join(", ")}.</p>}
           {view.setup.updated.length > 0 && <p>Updated to the newest version: {view.setup.updated.join(", ")}.</p>}
           {view.setup.problems.map((p) => (
             <p key={p} className="bad">{p}</p>
@@ -188,7 +188,7 @@ export function SkillsScreen() {
       <section>
         <div>
           <h2>Add a skill</h2>
-          <p className="sub">For a skill that isn't in your Claude. New skills start unticked: you tick them on the start screen when a video needs them.</p>
+          <p className="sub">For a skill that isn't in your agent's skills folder. New skills start unticked: you tick them on the start screen when a video needs them.</p>
         </div>
         <div className="add-ways">
           <button type="button" className={`dropzone big${over ? " over" : ""}`} onClick={() => fileInput.current?.click()} onDragOver={(e) => (e.preventDefault(), setOver(true))} onDragLeave={() => setOver(false)} onDrop={onDrop}>
@@ -211,12 +211,12 @@ export function SkillsScreen() {
 
       <section>
         <div>
-          <h2>Your Claude skills</h2>
+          <h2>Your agent's skills</h2>
           <p className="sub">
-            Every skill installed in your Claude on this PC (<span dir="ltr">{view.claudeSkillsDir}</span>), read as it is: a skill you install in Claude shows here by itself. Tick the ones a video needs on the start screen.
+            Every skill in your agent's skills folder on this PC (<span dir="ltr">{view.claudeSkillsDir}</span>), read as it is: a skill you install there shows here by itself. Tick the ones a video needs on the start screen.
           </p>
         </div>
-        <div>{claude.length ? <ul className="skills">{claude.map(row)}</ul> : <p className="help">No Claude skills found on this PC yet.</p>}</div>
+        <div>{claude.length ? <ul className="skills">{claude.map(row)}</ul> : <p className="help">No agent skills found on this PC yet.</p>}</div>
       </section>
 
       <section>
@@ -244,7 +244,7 @@ export function SkillsScreen() {
 
       {pending && (
         <UseDialog
-          title={`When should Claude use ${pending.file.name}?`}
+          title={`When should the agent use ${pending.file.name}?`}
           initial={["whole"]}
           action="Add skill"
           busy={busy}
@@ -254,7 +254,7 @@ export function SkillsScreen() {
       )}
       {editingUse && (
         <UseDialog
-          title={`When should Claude use ${editingUse.title}?`}
+          title={`When should the agent use ${editingUse.title}?`}
           initial={editingUse.use}
           action="Save"
           busy={busy}
@@ -291,13 +291,13 @@ function UsePicker({ value, onChange }: { value: SkillUseKey[]; onChange: (v: Sk
     onChange(next.length ? next : ["whole"]);
   };
   return (
-    <div className="use-picker" role="group" aria-label="When Claude uses it">
+    <div className="use-picker" role="group" aria-label="When the agent uses it">
       {USE_KEYS.map((k) => (
         <label key={k} className={value.includes(k) ? "on" : ""}>
           <input type="checkbox" checked={value.includes(k)} onChange={() => toggle(k)} />
           <span>
             <span className="t">{USE_LABEL[k]}</span>
-            <span className="d">{k === "whole" ? "Claude reads it at the start and follows it throughout" : k === "story" ? "Reading the script and planning the video" : k === "look" ? "Choosing the look and the voice, recording" : k === "scenes" ? "Planning and building every scene" : "The final check before you watch"}</span>
+            <span className="d">{k === "whole" ? "The agent reads it at the start and follows it throughout" : k === "story" ? "Reading the script and planning the video" : k === "look" ? "Choosing the look and the voice, recording" : k === "scenes" ? "Planning and building every scene" : "The final check before you watch"}</span>
           </span>
         </label>
       ))}
@@ -309,7 +309,7 @@ function UseDialog({ title, initial, action, busy, onClose, onDone }: { title: s
   const [use, setUse] = useState<SkillUseKey[]>(initial.length ? initial : ["whole"]);
   return (
     <Dialog title={title} onClose={onClose}>
-      <p>Claude gets it at these steps.</p>
+      <p>The agent gets it at these steps.</p>
       <UsePicker value={use} onChange={setUse} />
       <div className="row-actions" style={{ marginTop: 18 }}>
         <button type="button" className="btn quiet" onClick={onClose}>
@@ -337,15 +337,15 @@ function WriteDialog({ busy, onClose, onDone }: { busy: boolean; onClose: () => 
           <input id="sk-title" dir="auto" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Our brand's tone" autoFocus />
         </div>
         <div className="field">
-          <label htmlFor="sk-desc">When should Claude use it?</label>
+          <label htmlFor="sk-desc">When should the agent use it?</label>
           <input id="sk-desc" dir="auto" value={description} onChange={(e) => setDescription(e.target.value)} placeholder="For every script we make for our clinic's page" />
         </div>
         <div className="field">
           <label htmlFor="sk-body">Instructions</label>
-          <textarea id="sk-body" className="note-field" dir="auto" rows={8} value={instructions} onChange={(e) => setInstructions(e.target.value)} placeholder={"Write what Claude should do, as you'd tell a new team member.\nFor example: speak like a friendly Egyptian doctor, keep sentences short, end with our slogan."} />
+          <textarea id="sk-body" className="note-field" dir="auto" rows={8} value={instructions} onChange={(e) => setInstructions(e.target.value)} placeholder={"Write what the agent should do, as you'd tell a new team member.\nFor example: speak like a friendly Egyptian doctor, keep sentences short, end with our slogan."} />
         </div>
         <div className="field">
-          <label>Claude uses it for</label>
+          <label>The agent uses it for</label>
           <UsePicker value={use} onChange={setUse} />
         </div>
       </div>

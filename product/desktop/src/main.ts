@@ -183,7 +183,7 @@ function show() {
       tray.displayBalloon({
         iconType: "info",
         title: "SYRA Creative Flow is still running",
-        content: "It stays here so Claude can keep working. Right-click this icon and choose Quit to stop it.",
+        content: "It stays here so your agent can keep working. Right-click this icon and choose Quit to stop it.",
       });
     }
   });

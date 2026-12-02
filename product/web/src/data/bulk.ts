@@ -39,6 +39,18 @@ export interface CoursesView {
 
 const command = (id: string, what: "pause" | "resume" | "retry") => post<{ ok?: true; retried?: number }>(`/api/courses/${encodeURIComponent(id)}/${what}`, {});
 
+/**
+ * The sentence the team pastes into any agent connected to SYRA Creative Flow, so that agent works as one of a course's
+ * sessions (like a single video's "Make my SYRA Creative Flow production …"). The app then starts no session of its own
+ * under that name.
+ */
+export function agentSentence(courseId: string, title: string, lesson?: { n: number; title: string }): string {
+  const code = lesson ? `L${String(lesson.n).padStart(2, "0")}` : "";
+  return lesson
+    ? `Make lesson ${lesson.n} (“${lesson.title}”) of my SYRA Creative Flow course “${title}”: you are its lesson session, worker "${courseId}.${code}".`
+    : `Direct my SYRA Creative Flow course “${title}”: you are its master session, worker "${courseId}.master".`;
+}
+
 export const bulk = {
   command,
   /** How many sessions may run at once; "auto": as many as this PC's memory holds. */

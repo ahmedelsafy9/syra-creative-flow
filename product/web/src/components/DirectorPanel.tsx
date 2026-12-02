@@ -16,7 +16,7 @@ export function DirectorPanel({ p, notify }: { p: Production; notify: (m: string
       <div className="director-top">
         <DirectorMark live={live} />
         <div>
-          <div className="who">AI Director · Claude</div>
+          <div className="who">AI Director · your agent</div>
           <h2 className="headline" id="director-h">
             {directorHeadline(p)}
           </h2>

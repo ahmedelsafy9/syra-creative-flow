@@ -3,7 +3,7 @@ import { Check, Circle, CircleDashed, Hand, LoaderCircle, Pause, Play, TriangleA
 import type { ProductionStatus, StageState, TaskStatus } from "@syra-flow/shared";
 
 export const STATUS_LABEL: Record<ProductionStatus, string> = {
-  draft: "Waiting for Claude",
+  draft: "Waiting for an agent",
   running: "In production",
   paused: "Paused",
   waiting_for_user: "Waiting for you",

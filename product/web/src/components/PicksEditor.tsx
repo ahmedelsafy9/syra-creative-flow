@@ -147,7 +147,7 @@ export function PicksEditor({
                 if (!list.length) return null;
                 return (
                   <div key={src}>
-                    <h3>{src === "claude" ? "Your Claude skills" : "Added in the app"}</h3>
+                    <h3>{src === "claude" ? "Your agent's skills" : "Added in the app"}</h3>
                     {list.map((k) => (
                       <button key={k.id} type="button" role="checkbox" aria-checked={chosen.includes(k.id)} onClick={() => toggleSkill(k.id)}>
                         <span className="box" aria-hidden>

@@ -21,17 +21,17 @@ export function NeedsYou({ p, send, notify }: { p: Production; send: (c: Command
         <div className="needs-top">
           <Hand />
           <div>
-            <h2>Waiting for Claude</h2>
-            <p>Open Claude (with SYRA Creative Flow connected) and say:</p>
+            <h2>Waiting for an agent</h2>
+            <p>Open your agent (with SYRA Creative Flow connected) and say:</p>
             <p dir="auto" style={{ fontWeight: 600, color: "var(--ink)", marginTop: 6 }}>{line}</p>
           </div>
         </div>
         <div className="opts">
-          <button type="button" className="btn primary" onClick={() => navigator.clipboard.writeText(line).then(() => notify("Copied. Paste it in Claude."), () => notify("Couldn't copy: select the line and copy it."))}>
+          <button type="button" className="btn primary" onClick={() => navigator.clipboard.writeText(line).then(() => notify("Copied. Paste it in your agent."), () => notify("Couldn't copy: select the line and copy it."))}>
             Copy the sentence
           </button>
           <a className="btn quiet" href="#/settings">
-            Connecting Claude
+            Connecting an agent
           </a>
         </div>
       </section>

@@ -40,7 +40,7 @@ export function RealScenesField({ value, onChange, what = "this video" }: { valu
             />
           </span>
           <span className="hint">
-            About 7-15 credits a clip, so up to about {clips} realistic scene{clips === 1 ? "" : "s"}. Claude books every clip inside this budget and never spends past it; when it runs out, the rest stays motion graphics.
+            About 7-15 credits a clip, so up to about {clips} realistic scene{clips === 1 ? "" : "s"}. The agent books every clip inside this budget and never spends past it; when it runs out, the rest stays motion graphics.
           </span>
         </div>
       )}
