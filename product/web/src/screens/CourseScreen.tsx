@@ -7,6 +7,7 @@ import { ArrowLeft, ChevronDown, CircleCheck, Film, MonitorPlay, Pause, Play, Ro
 import { parseSession, type Course, type CourseActivity, type CourseLesson, type CourseSummary, type CourseTask, type LessonState, type StageState, type TaskStatus } from "@syra-flow/shared";
 import { DirectorMark, StageIcon, TaskIcon, TrackPlayer, useToast } from "../components/bits.tsx";
 import { AgentSentences } from "../components/AgentSentences.tsx";
+import { CourseAgentCard } from "../components/CourseAgentCard.tsx";
 import { CheckpointBox } from "../components/CheckpointBox.tsx";
 import { ListenBox } from "../components/ListenBox.tsx";
 import { bulk } from "../data/bulk.ts";
@@ -191,6 +192,7 @@ export function CourseScreen({ id }: { id: string }) {
           </button>
         </section>
       )}
+      {(c.status === "running" || c.status === "queued") && <CourseAgentCard title={c.title} waiting={sessions.filter((s) => s.state === "queued").length} running={running.length} notify={notify} />}
       <CheckpointBox courseId={c.id} title={c.title} checkpoints={act.checkpoints} onDone={refresh} notify={notify} />
       <ListenBox course={summary} onDone={refresh} notify={notify} />
 

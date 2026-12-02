@@ -82,6 +82,22 @@ afterAll(async () => {
   server.close();
 });
 
+describe("courses for any agent (owner, 2026-12-02: Antigravity found no course to claim)", () => {
+  it("flow_courses says what to take, and flow_work without a session name points there", async () => {
+    const r = await call("flow_courses", {});
+    // This data folder holds two paused courses, brought over from an older version.
+    expect(r).toMatchObject({ freeSessions: [], howTo: expect.stringMatching(/the courses are paused/) });
+    expect(r.courses.map((c: any) => [c.status, c.appLink])).toEqual(r.courses.map((c: any) => ["paused", expect.stringContaining(`#/c/${c.courseId}`)]));
+    // The app's sentence names one course: "Make my SYRA Creative Flow course “BK-RET-02”".
+    const one = await call("flow_courses", { course: "“bk-ret-02”" });
+    expect(one.courses.map((c: any) => c.title)).toEqual(["BK-RET-02"]);
+    expect((await call("flow_courses", { course: "Nope" })).howTo).toMatch(/There is no course in production called “Nope”/);
+    const w = await call("flow_work", {});
+    expect(w).toMatch(/"worker" isn't a course session/);
+    expect(w).toMatch(/the courses are paused/);
+  });
+});
+
 describe("SYRA Creative Flow over MCP", () => {
   it("refuses a connection without the token", async () => {
     const r = await fetch(`${base}/mcp`, { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json, text/event-stream" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }) });

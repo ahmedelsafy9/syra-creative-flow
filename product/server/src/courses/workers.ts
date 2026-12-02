@@ -64,7 +64,17 @@ export interface WorkersView {
   problem?: string;
 }
 
-const COMMON = `Work alone; nobody will answer questions. Loop: call flow_work (worker "{NAME}"), do exactly what its card says with the tools it names (Flow's work tools, and the Fish Audio tools for narration), then flow_work_submit; it returns your next card. Stop as soon as a card or flow_work tells you to stop: the app starts you again, with this conversation, when there is more work for you. Give every task full creative effort and follow each card's rules and the course's style precisely. When you stop, reply with a short report: what you made, decisions you took alone, anything you are unsure about.`;
+/** A course session nobody runs now, which any connected agent can take (flow_courses). */
+export interface FreeSession {
+  worker: string;
+  courseId: string;
+  course: string;
+  role: "master" | "lesson";
+  lesson?: number;
+  task: string;
+}
+
+const COMMON =`Work alone; nobody will answer questions. Loop: call flow_work (worker "{NAME}"), do exactly what its card says with the tools it names (Flow's work tools, and the Fish Audio tools for narration), then flow_work_submit; it returns your next card. Stop as soon as a card or flow_work tells you to stop: the app starts you again, with this conversation, when there is more work for you. Give every task full creative effort and follow each card's rules and the course's style precisely. When you stop, reply with a short report: what you made, decisions you took alone, anything you are unsure about.`;
 
 /** The brief a session starts with: its role in the course, then the work loop. */
 export function sessionBrief(name: string): string {
@@ -110,7 +120,8 @@ export class WorkerManager {
 
   view(): WorkersView {
     const d = this.d.engine.demand();
-    const live = new Set(this.workers.keys());
+    // The app's own sessions and the ones an outside agent works on both show as running (not as waiting for one).
+    const live = new Set([...this.workers.keys(), ...this.d.engine.activeNames()]);
     return {
       max: sessionsAtOnce(this.d.settings()),
       auto: this.d.settings().workers.sessions === undefined,
@@ -124,6 +135,35 @@ export class WorkerManager {
       ...(this.limitedUntil > Date.now() ? { limitedUntil: new Date(this.limitedUntil).toISOString() } : {}),
       ...(this.problem ? { problem: this.problem } : {}),
     };
+  }
+
+  /**
+   * Course sessions any agent connected to SYRA Creative Flow can take now (owner, 2026-12-02: Antigravity, told only
+   * "produce my courses", found no way to see them). A session is free when it has work and nobody runs it: not the
+   * app's own process, and no agent heard from under its name in the last 90 s. Sessions holding a task with nobody on
+   * it come first, then the rest in the order the app would start them.
+   */
+  free(): FreeSession[] {
+    const d = this.d.engine.demand();
+    const live = new Set([...this.workers.keys(), ...this.d.engine.activeNames()]);
+    const out = new Map<string, FreeSession>();
+    const add = (worker: string, course: string, task: string) => {
+      const p = parseSession(worker);
+      if (p && !live.has(worker) && !out.has(worker)) out.set(worker, { worker, courseId: p.courseId, course, role: p.role, ...(p.lesson ? { lesson: p.lesson } : {}), task });
+    };
+    for (const l of d.leased) add(l.worker, l.course, l.title);
+    for (const r of [...d.ready].sort((a, b) => (a.role === b.role ? 0 : a.role === "master" ? -1 : 1) || a.order - b.order || (a.lesson ?? 0) - (b.lesson ?? 0))) add(r.name, r.course, r.task);
+    return [...out.values()];
+  }
+
+  /** Sessions running now: the app's own processes, and agents heard from in the last 90 s. */
+  busy(): string[] {
+    return [...new Set([...this.workers.keys(), ...this.d.engine.activeNames()])].filter((n) => parseSession(n));
+  }
+
+  /** The app started this session itself (its own Claude Code process, with its own brief). */
+  runsItself(name: string): boolean {
+    return this.workers.has(name);
   }
 
   /**

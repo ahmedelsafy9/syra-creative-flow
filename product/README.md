@@ -64,6 +64,8 @@ servers it works with, which you may already have: **syra-studio** (SYRA Studio'
 | `flow_add_asset` | register a file, an https URL (e.g. Fish's audio URL) or text; returns its path for SYRA Studio's `import_media` |
 | `flow_capture_frame`, `flow_capture_style` | a frame rendered by SYRA Studio, a look's thumbnail: shown in the app |
 | `flow_ask`, `flow_wait`, `flow_answer` | questions in the app and chat; waiting for answers, Try again, resume or stop |
+| `flow_courses` | whole courses in production and the course sessions nobody runs now, for any connected agent to take |
+| `flow_work`, `flow_work_submit`, `flow_work_*` | a course session's loop (worker `<courseId>.master` or `<courseId>.L03`) |
 
 Plus the prompt `produce` (in Claude Code: `/mcp__syra-creative-flow__produce`).
 

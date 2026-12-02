@@ -6,12 +6,13 @@ import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { z } from "zod";
 import type { App } from "../app.ts";
+import { parseSession } from "@syra-flow/shared";
 import { WorkError, type Image, type WorkResult } from "../courses/engine.ts";
 import { FlowError } from "../engine/tracker.ts";
 
 const INSTRUCTIONS = `SYRA Creative Flow makes videos from scripts, and you are its Director. The person watches each production live in the SYRA Creative Flow app (give them the link flow_start returns) and answers your questions there or in the chat.
 
-At the start of a chat, read the Director's charter once: flow_skill(id "director"). When the person gives you a script for a video, call flow_start with it. When they say to make a production they prepared in the app, call flow_status and then flow_claim. Then loop until done: flow_next gives one task card (what, why, which tools, which skills, what to submit); do it with the tools it names (SYRA Studio's own MCP "syra-studio", the Fish Audio connector, the google-flow MCP, your browser tools), then flow_submit its output. flow_submit returns the next card.
+At the start of a chat, read the Director's charter once: flow_skill(id "director"). When the person gives you a script for a video, call flow_start with it. When they say "Make my SYRA Creative Flow production “…”" (a video they prepared in the app), call flow_status and then flow_claim; a course is different (see Bulk production below). Then loop until done: flow_next gives one task card (what, why, which tools, which skills, what to submit); do it with the tools it names (SYRA Studio's own MCP "syra-studio", the Fish Audio connector, the google-flow MCP, your browser tools), then flow_submit its output. flow_submit returns the next card.
 
 - Say what you are doing in one plain sentence with flow_report (the person sees it live); record real creative choices with flow_decide.
 - Register every file you make or download (voice, images, renders, data) with flow_add_asset; it returns the file's path for SYRA Studio's import_media.
@@ -20,7 +21,7 @@ At the start of a chat, read the Director's charter once: flow_skill(id "directo
 - If a task can't be done, flow_fail with the reason. Never spend credits (Flow, Fish) beyond what the person approved: book every paid Google Flow clip with flow_spend first.
 - No API keys are used anywhere; never ask the person for one. A new chat continues a production with flow_status and flow_next.
 
-Bulk production (whole courses): each course is made by its own sessions: a master session ("<courseId>.master") and one session per lesson ("<courseId>.L03"). The app starts them itself, or the person gives one to you with a sentence such as "Direct my SYRA Creative Flow course … : you are its master session, worker "…"". When told you are one of them, loop flow_work (with exactly that worker name) → do the card → flow_work_submit (it returns your next card) until flow_work says to stop. Sessions never ask and never wait for a person. A chat with a browser can make Google AI Studio narrations: flow_work {browser: true, only: "voice"}.`;
+Bulk production (whole courses): each course is made by its own sessions: a master session ("<courseId>.master") and one session per lesson ("<courseId>.L03"). The app starts them itself, or the person gives one to you with a sentence such as "Direct my SYRA Creative Flow course … : you are its master session, worker "…"". When the person says "Make my SYRA Creative Flow course “…”" (the app's sentence for a course) or "Make my SYRA Creative Flow courses", call flow_courses (with that course's title, or nothing for all): it lists the free sessions; take one, and when it stops take the next, until the course is done. When you are one of them, loop flow_work (with exactly that worker name) → do the card → flow_work_submit (it returns your next card) until flow_work says to stop. Sessions never ask and never wait for a person. A chat with a browser can make Google AI Studio narrations: flow_work {browser: true, only: "voice"}.`;
 
 const ok = (value: unknown) => ({ content: [{ type: "text" as const, text: typeof value === "string" ? value : JSON.stringify(value, null, 1) }] });
 
@@ -67,7 +68,7 @@ function build(app: App): McpServer {
 
   server.registerTool(
     "flow_status",
-    { title: "Productions", description: "Every production with its state: the ones prepared in the app wait as drafts for you to claim; unfinished ones can be continued with flow_next.", inputSchema: {} },
+    { title: "Productions", description: "Every single-video production with its state: the ones prepared in the app wait as drafts for you to claim; unfinished ones can be continued with flow_next. Whole courses (bulk) are in flow_courses.", inputSchema: {} },
     () =>
       guard(app, undefined, async () =>
         app.store.summaries().map((s) => {
@@ -239,17 +240,69 @@ function build(app: App): McpServer {
   const worker = z.string().max(60).default("worker").describe("Your session name, the same on every call: \"<courseId>.master\" or \"<courseId>.L03\" (the app gives it); any other name gets only Google AI Studio narrations");
   const taskRef = { taskId: z.string().min(3), lease: z.string().min(4) };
 
+  /** What a connected agent can take now: every course in production, the sessions nobody runs, and how to start. */
+  const courses = (only?: string) => {
+    const open = app.courses.all().filter((c) => c.status !== "done");
+    // "Make my SYRA Creative Flow course “…”": that course only (by its title, as the app shows it, or its id).
+    const key = (s: string) => s.toLowerCase().replace(/[“”"'‘’]/g, "").replace(/\s+/g, " ").trim();
+    const picked = only ? open.filter((c) => c.id === only.trim() || key(c.title) === key(only)) : open;
+    const missing = !!only && !picked.length;
+    const all = missing ? open : picked;
+    const ids = new Set(all.map((c) => c.id));
+    const free = app.workers.free().filter((s) => ids.has(s.courseId));
+    const busy = app.workers.busy().filter((n) => ids.has(parseSession(n)!.courseId));
+    const running = all.some((c) => c.status === "running" || c.status === "queued");
+    const howTo = (missing ? `There is no course in production called “${only}”; these are all of them. ` : "") + (free.length
+      ? `Take one free session: call flow_work with worker "${free[0]!.worker}" (or another free session's name) and use exactly that name on every call. Loop flow_work → do the card → flow_work_submit (it returns your next card) until it tells you to stop, then call flow_courses${only && !missing ? ` (course "${only}")` : ""} again and take the next free session, until the course${all.length === 1 ? " is" : "s are"} done. One chat runs one session at a time; the master session (".master") sets up the course and its lessons start after the team approves its frame and sample in the app.`
+      : !running
+        ? all.some((c) => c.status === "paused")
+          ? "No course is in production now: the courses are paused, and the team resumes them in the SYRA Creative Flow app (Courses)."
+          : "No course is in production: the team starts courses in the SYRA Creative Flow app (Courses)."
+        : busy.length
+          ? `No free session: every session with work is running now (${busy.length}: the app's own sessions or other agents). To make the courses with your agents instead of the app's own sessions, the team sets "Sessions at once" to 0 in the app's Courses screen. Call flow_courses again in a few minutes.`
+          : "No session has work right now: the courses wait for the team (approvals in the app), for SYRA Studio, or for a render. Call flow_courses again in a few minutes, and keep going until the courses are done.");
+    return {
+      courses: all.map((c) => ({ courseId: c.id, title: c.title, status: c.status, lessons: c.lessons.length, appLink: t.uiUrl(c.id).replace("#/p/", "#/c/") })),
+      freeSessions: free.map((s) => ({ worker: s.worker, course: s.course, role: s.role === "master" ? "master session (the whole course: plan, voice, frame, sample, final check)" : `lesson ${s.lesson} session`, next: s.task })),
+      runningSessions: busy,
+      howTo,
+    };
+  };
+
+  server.registerTool(
+    "flow_courses",
+    {
+      title: "Bulk: courses and free sessions",
+      description:
+        "Whole courses in production (bulk) and the course sessions you can take now: each course has a master session \"<courseId>.master\" and one session per lesson \"<courseId>.L03\". Use it when the person says \"Make my SYRA Creative Flow course “…”\" (pass that title as course) or asks you to make their courses (no course: all of them). Returns each free session's worker name and how to start.",
+      inputSchema: { course: z.string().max(200).optional().describe("One course's title (as the person said it) or id; leave out for every course") },
+    },
+    (a) => guard(app, undefined, async () => courses(a.course)),
+  );
+
   server.registerTool(
     "flow_work",
     {
       title: "Bulk: next task",
       description:
-        "Bulk production: the next task card for your session (the master: course plan, voice, frame, sample, final check; a lesson session: its narration, scenes, each scene, review), with its taskId and lease. Waits up to ~40 s for one. browser: true when you can use a browser (the Claude app's built-in browser, or Chrome): only then do you get Google AI Studio narrations. only \"voice\": narrations only. A card saying stop means stop.",
+        "Bulk production: the next task card for your session (the master: course plan, voice, frame, sample, final check; a lesson session: its narration, scenes, each scene, review), with its taskId and lease. Waits up to ~40 s for one. worker: a session name from flow_courses (or from the person's sentence). browser: true when you can use a browser (the Claude app's built-in browser, or Chrome): only then do you get Google AI Studio narrations. only \"voice\": narrations only. A card saying stop means stop.",
       inputSchema: { worker, browser: z.boolean().optional(), only: z.enum(["voice"]).optional() },
     },
     (a) => work("flow_work", async () => {
       const r = await app.engine.work(a.worker, 40, a.browser || a.only ? { browser: a.browser, only: a.only } : undefined);
-      return { text: cardText(r), images: cardImages(r) };
+      if (r.kind !== "idle") return { text: cardText(r), images: cardImages(r) };
+      // An agent the app didn't start (owner, 2026-12-02: Antigravity): nobody starts it again, so it is told where the
+      // free sessions are instead of only to stop.
+      const session = parseSession(a.worker);
+      if (session && app.workers.runsItself(a.worker)) return { text: r.message };
+      if (!session && (a.browser || a.only)) return { text: r.message };
+      const c = courses();
+      const lead = session
+        ? /no work left/.test(r.message)
+          ? `Your session ${a.worker} has no work left.`
+          : `Nothing for ${a.worker} right now (it waits for the team, SYRA Studio, a render or another session); the app doesn't start agents it didn't launch, so check back with flow_work later or take another free session.`
+        : `"${a.worker}" isn't a course session: pass a session's name as worker.`;
+      return { text: `${lead}\n\n${c.howTo}\n\n${JSON.stringify({ freeSessions: c.freeSessions }, null, 1)}` };
     }),
   );
 

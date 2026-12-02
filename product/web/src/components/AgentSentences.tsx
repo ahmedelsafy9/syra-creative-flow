@@ -17,7 +17,7 @@ export function AgentSentences({ courseId, title, lessons, notify }: { courseId:
   return (
     <div className="agent-lines">
       <button type="button" className="btn quiet small" aria-expanded={open} onClick={() => setOpen(!open)}>
-        <Bot /> {open ? "Hide the sentences for your agents" : "Give it to your own agents"}
+        <Bot /> {open ? "Hide the sentences per session" : "A sentence per session"}
       </button>
       {open && (
         <>

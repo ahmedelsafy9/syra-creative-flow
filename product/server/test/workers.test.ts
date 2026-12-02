@@ -280,4 +280,20 @@ describe("any agent (owner, 2026-12-01)", () => {
     expect(spawned.slice(before).some((p) => p.args[1]!.includes(`worker "${outside}"`))).toBe(false);
     await app.setWorkers({ max: 0 });
   });
+
+  it("lists the free sessions for an agent told only to produce the courses (owner, 2026-12-02: Antigravity)", async () => {
+    await app.setWorkers({ max: 0 });
+    for (const p of live()) p.kill();
+    const free = app.workers.free();
+    expect(free.length).toBeGreaterThan(0);
+    for (const s of free) expect(s.worker).toBe(`${s.courseId}.${s.role === "master" ? "master" : `L${String(s.lesson).padStart(2, "0")}`}`);
+    // The one an outside agent took is no longer free, and shows as running.
+    const outside = `${courseIds[2]}.master`;
+    expect(free.some((s) => s.worker === outside)).toBe(false);
+    expect(app.workers.busy()).toContain(outside);
+    const take = free[0]!.worker;
+    await app.engine.work(take, 0);
+    expect(app.workers.free().some((s) => s.worker === take)).toBe(false);
+    expect(app.workers.runsItself(take)).toBe(false);
+  });
 });

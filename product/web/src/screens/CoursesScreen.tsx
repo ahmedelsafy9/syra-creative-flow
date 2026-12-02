@@ -6,6 +6,7 @@ import { ArrowDown, ArrowUp, Check, ChevronDown, ChevronRight, CopyCheck, Folder
 import type { CourseLanguage, CourseScan, CourseSource, CourseSummary, LessonState, NewBatchRequest, SavedTheme } from "@syra-flow/shared";
 import { useToast } from "../components/bits.tsx";
 import { AgentSentences } from "../components/AgentSentences.tsx";
+import { CourseAgentCard } from "../components/CourseAgentCard.tsx";
 import { CheckpointBox } from "../components/CheckpointBox.tsx";
 import { ListenBox } from "../components/ListenBox.tsx";
 import { EMPTY_PICKS, PicksEditor, picksProblems, type PicksDraft } from "../components/PicksEditor.tsx";
@@ -392,6 +393,15 @@ export function CoursesScreen() {
         <section className="recent made-courses" aria-labelledby="made-h">
           <h2 id="made-h">Courses</h2>
           {made.workers && (
+            <CourseAgentCard
+              title={made.courses.filter((c) => c.status === "running" || c.status === "queued").length === 1 ? made.courses.find((c) => c.status === "running" || c.status === "queued")!.title : undefined}
+              waiting={(made.workers.sessions ?? []).filter((s) => s.state === "queued").length}
+              running={(made.workers.sessions ?? []).filter((s) => s.state === "running").length}
+              appSessions={made.workers.max}
+              notify={notify}
+            />
+          )}
+          {made.workers && (
             <div className="workers-line">
               <span>
                 <i className={made.workers.running.length ? "live" : ""} /> {made.workers.running.length ? `${made.workers.running.length} agent session${made.workers.running.length === 1 ? "" : "s"} working` : "No agent session running"}
@@ -404,7 +414,7 @@ export function CoursesScreen() {
                   <option value="auto">{made.workers.auto ? `Automatic (${made.workers.max}, from this PC's memory)` : "Automatic (from this PC's memory)"}</option>
                   {[0, 2, 4, 6, 8, 10, 13, 16, 20, 26, 32, 40, 52, 65].map((n) => (
                     <option key={n} value={n}>
-                      {n === 0 ? "0 (none)" : n === 65 ? "65 (5 courses × 13, all at once)" : n}
+                      {n === 0 ? "0 (only my own agents)" : n === 65 ? "65 (5 courses × 13, all at once)" : n}
                     </option>
                   ))}
                 </select>
