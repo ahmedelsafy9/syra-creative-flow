@@ -66,13 +66,89 @@ export async function scanFolders(folders: string[]): Promise<CourseScan[]> {
   return out;
 }
 
+/** Measures an audio file's length in seconds (the app passes Studio's ffprobe; absent: lengths are left out). */
+export type Probe = (file: string) => Promise<number>;
+
+/**
+ * Voice-over courses (owner, 2026-12-02: "providing VOs, no need for the scripts"). A folder of audio files is one
+ * course, each file one lesson; a folder whose subfolders hold audio files is several courses.
+ */
+export async function scanVoiceFolders(folders: string[], probe?: Probe): Promise<CourseScan[]> {
+  const out: CourseScan[] = [];
+  const seen = new Set<string>();
+  const hasVoices = async (dir: string) => (await readdir(dir, { withFileTypes: true })).some((e) => e.isFile() && isVoice(e.name));
+  for (const raw of folders) {
+    const folder = resolve(raw.trim().replace(/^"(.*)"$/, "$1"));
+    if (seen.has(folder.toLowerCase())) continue;
+    seen.add(folder.toLowerCase());
+    const info = await stat(folder).catch(() => null);
+    if (!info) {
+      out.push(empty(folder, `There is no folder at ${folder}.`, "voiceovers"));
+      continue;
+    }
+    if (!info.isDirectory()) {
+      out.push(empty(folder, `${folder} is a file, not a folder.`, "voiceovers"));
+      continue;
+    }
+    if (await hasVoices(folder)) {
+      out.push(await scanVoiceCourse(folder, probe));
+      continue;
+    }
+    const subs = (await readdir(folder, { withFileTypes: true })).filter((e) => e.isDirectory() && !e.name.startsWith(".") && !e.name.startsWith("_")).sort((a, b) => collator.compare(a.name, b.name));
+    const courses: CourseScan[] = [];
+    for (const d of subs) if (await hasVoices(join(folder, d.name))) courses.push(await scanVoiceCourse(join(folder, d.name), probe));
+    if (courses.length) {
+      for (const c of courses) if (!seen.has(c.folder.toLowerCase())) (seen.add(c.folder.toLowerCase()), out.push(c));
+    } else out.push(empty(folder, `No voice-overs in ${basename(folder)} or its subfolders (.wav, .mp3 or .m4a).`, "voiceovers"));
+  }
+  return out;
+}
+
+/** One voice-over course: its audio files in lesson order (by number, then name), titled from their file names. */
+export async function scanVoiceCourse(folder: string, probe?: Probe): Promise<CourseScan> {
+  const entries = (await readdir(folder, { withFileTypes: true })).filter((e) => e.isFile());
+  const warnings: string[] = [];
+  const names = entries.map((e) => e.name).filter(isVoice).sort((a, b) => collator.compare(normalizeDigits(a), normalizeDigits(b)));
+  // A course overview may sit beside the voice-overs: the course plan reads it. Scripts are not needed and not used.
+  let overview: CourseScan["overview"];
+  const docs = entries.map((e) => e.name).filter((n) => isScriptLike(n) && !UNREAD_EXT.has(extname(n).toLowerCase()));
+  const ov = docs.find((n) => OVERVIEW.test(stem(n)));
+  if (ov) overview = { file: join(folder, ov), words: countWords(await readScript(join(folder, ov)).catch(() => "")) };
+  const left = entries.length - names.length - (ov ? 1 : 0);
+  if (left > 0) warnings.push(`${left} other file${left === 1 ? "" : "s"} in the folder ${left === 1 ? "was" : "were"} left out (only voice-overs${ov ? " and the overview" : ""} are used; no scripts are needed).`);
+  const lessons: ScannedLesson[] = [];
+  for (const name of names.slice(0, MAX_LESSONS)) {
+    const file = join(folder, name);
+    const n = lessons.length + 1;
+    const title = cleanTitle(stem(name));
+    const durationSec = probe ? await probe(file).catch(() => undefined) : undefined;
+    const lw: string[] = [];
+    if (durationSec !== undefined && durationSec < 3) lw.push("This voice-over is almost empty.");
+    lessons.push({
+      n,
+      code: `L${String(n).padStart(2, "0")}`,
+      title: title && !/^(vo|voiceover|voice over|audio|narration|final|take)$/i.test(title) ? title.slice(0, 100) : `Lesson ${n}`,
+      file,
+      words: 0,
+      characters: 0,
+      // The real language comes from the transcription; the file name is a first guess.
+      language: detectLanguage(title),
+      warnings: lw,
+      voiceFile: file,
+      ...(durationSec !== undefined ? { durationSec: Math.round(durationSec * 10) / 10 } : {}),
+    });
+  }
+  if (names.length > MAX_LESSONS) warnings.push(`Only the first ${MAX_LESSONS} voice-overs are used.`);
+  return { folder, source: "voiceovers", title: cleanTitle(basename(folder)) || "Course", language: courseLanguage(lessons), lessons, overview, errors: lessons.length ? [] : ["No voice-overs in this folder (.wav, .mp3 or .m4a)."], warnings };
+}
+
 function isScriptLike(name: string): boolean {
   const ext = extname(name).toLowerCase();
   return !name.startsWith("~$") && !name.startsWith(".") && (SCRIPT_EXT.has(ext) || UNREAD_EXT.has(ext));
 }
 
-function empty(folder: string, error: string): CourseScan {
-  return { folder, title: cleanTitle(basename(folder)) || "Course", language: "en", lessons: [], errors: [error], warnings: [] };
+function empty(folder: string, error: string, source?: CourseScan["source"]): CourseScan {
+  return { folder, ...(source ? { source } : {}), title: cleanTitle(basename(folder)) || "Course", language: "en", lessons: [], errors: [error], warnings: [] };
 }
 
 /** One course folder: its scripts in lesson order, its overview, its language. */
@@ -302,7 +378,7 @@ export function detectLanguage(text: string): CourseLanguage {
   return share > 0.85 ? "ar" : share < 0.15 ? "en" : "mixed";
 }
 
-function courseLanguage(lessons: ScannedLesson[]): CourseLanguage {
+export function courseLanguage(lessons: { language: CourseLanguage }[]): CourseLanguage {
   const set = new Set(lessons.map((l) => l.language));
   if (set.size === 1) return [...set][0]!;
   return set.has("ar") || set.has("mixed") ? "mixed" : "en";

@@ -69,7 +69,8 @@ export const bulk = {
   redoVoice: (courseId: string, n: number, note: string) => post<{ ok: true }>(`/api/courses/${encodeURIComponent(courseId)}/voice/${n}`, { redo: note }),
   options: () => api<BulkOptions>("/api/bulk"),
   pickFolders: () => post<{ folders: string[] }>("/api/pick-folders", {}).then((r) => r.folders),
-  scan: (folders: string[]) => post<{ courses: CourseScan[] }>("/api/courses/scan", { folders }).then((r) => r.courses),
+  /** Reads course folders: scripts (the app makes the voice-overs) or voice-overs (each audio file is a lesson). */
+  scan: (folders: string[], source: "scripts" | "voiceovers" = "scripts") => post<{ courses: CourseScan[] }>("/api/courses/scan", { folders, source }).then((r) => r.courses),
   /** A folder of the team's own voice-overs, matched to a course's lessons. */
   scanVoices: (folder: string, lessons: { file: string; title: string }[]) => post<VoiceScan>("/api/courses/scan-voices", { folder, lessons }),
   createBatch: (req: NewBatchRequest) => post<{ batch: Batch }>("/api/batches", req).then((r) => r.batch),

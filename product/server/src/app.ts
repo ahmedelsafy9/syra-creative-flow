@@ -13,7 +13,7 @@ import { studioFfmpeg } from "./config/paths.ts";
 import { joinVoice, probeSeconds } from "./courses/assemble.ts";
 import { BatchError, createBatch } from "./courses/batches.ts";
 import { CourseEngine, WorkError, type EngineDeps } from "./courses/engine.ts";
-import { scanFolders, scanVoices } from "./courses/intake.ts";
+import { scanFolders, scanVoiceFolders, scanVoices } from "./courses/intake.ts";
 import { CourseStore } from "./courses/store.ts";
 import { WorkerManager, type WorkerDeps } from "./courses/workers.ts";
 import { download } from "./engine/tracker.ts";
@@ -88,6 +88,8 @@ export class App {
   setupResult: { at: string; skills?: LibraryResult; claude?: ClaudeSetupResult } | null = null;
   /** The port the server listens on (set by run.ts; workers connect to it). */
   serverPort = 0;
+  /** A media file's length in seconds (SYRA Studio's ffprobe). */
+  private readonly probe: (file: string) => Promise<number>;
   private mcpToken = "";
 
   constructor(o: AppOptions) {
@@ -104,6 +106,7 @@ export class App {
     this.tracker = new Tracker({ store: this.store, skills: this.skills, studio: this.studio, settings: () => this.settings.get(), paths: this.paths });
     this.writer = new StudioWriter(this.studio, (pid) => this.courses.all().find((c) => c.studio?.projectId?.toLowerCase() === pid.toLowerCase())?.studio?.dir);
     const ffmpeg = o.paths.ffmpeg ?? studioFfmpeg(o.paths.studioExe);
+    this.probe = o.engine?.probe ?? ((file) => probeSeconds(ffmpeg, file));
     // The SYRA mark on every lesson: the app's own logo (built into web/dist; in development, web/public).
     const logo = [join(o.paths.webDist, "logo.png"), join(o.paths.webDist, "..", "public", "logo.png")].find((f) => existsSync(f)) ?? join(o.paths.webDist, "logo.png");
     this.engine = new CourseEngine({
@@ -350,10 +353,13 @@ export class App {
 
   // ---------------------------------------------------------------- bulk production (docs/03-bulk-production.md)
 
-  /** Reads course folders (only reads) and says what each holds. */
+  /**
+   * Reads course folders (only reads) and says what each holds: scripts (the default; the app makes the voice-overs) or
+   * voice-overs (no scripts; each audio file is a lesson, measured with SYRA Studio's ffprobe when it is installed).
+   */
   scanCourses(body: unknown) {
-    const { folders } = z.object({ folders: z.array(z.string().trim().min(1).max(1000)).min(1, "Add a folder first.").max(40) }).parse(body);
-    return scanFolders(folders);
+    const { folders, source } = z.object({ folders: z.array(z.string().trim().min(1).max(1000)).min(1, "Add a folder first.").max(40), source: z.enum(["scripts", "voiceovers"]).default("scripts") }).parse(body);
+    return source === "voiceovers" ? scanVoiceFolders(folders, this.probe) : scanFolders(folders);
   }
 
   /** A folder of the team's own voice-overs, matched to a course's lessons (only reads). */

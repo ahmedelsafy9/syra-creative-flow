@@ -7,7 +7,7 @@ import { basename, extname, join } from "node:path";
 import { z } from "zod";
 import { normalizeHex, type Batch, type Course, type CourseLesson, type CoursePicks, type NewBatchRequest } from "@syra-flow/shared";
 import { safeFileName } from "./assemble.ts";
-import { readScript, scanCourse, VOICE_EXT } from "./intake.ts";
+import { readScript, scanCourse, scanVoiceCourse, VOICE_EXT } from "./intake.ts";
 import type { CourseStore } from "./store.ts";
 
 export class BatchError extends Error {}
@@ -36,6 +36,7 @@ export const NewBatchSchema = z.object({
         folder: z.string().trim().min(1).max(1000),
         title: z.string().trim().min(1, "Give every course a title.").max(120),
         lessonFiles: z.array(z.string().max(1000)).min(1, "A course needs at least one lesson.").max(80),
+        source: z.enum(["scripts", "voiceovers"]).optional(),
         voiceFiles: z.record(z.string().max(1000), z.string().max(1000)).optional(),
         picks: PicksSchema.optional(),
       }),
@@ -70,6 +71,11 @@ export async function createBatch(deps: BatchDeps, body: unknown): Promise<Batch
       } catch (e) {
         throw new BatchError(`${c.title}: voices and videos can't be saved to ${picks.saveFolder} (${(e as NodeJS.ErrnoException).code ?? (e as Error).message}).`);
       }
+    }
+    // A voice-over course (no scripts): every lesson is one of the team's audio files, its text comes from transcription.
+    if (c.source === "voiceovers") {
+      planned.push(await voiceOverCourse(c, picks, batchId, stamp, now));
+      continue;
     }
     const scan = await scanCourse(c.folder);
     if (scan.errors.length) throw new BatchError(`${c.title}: ${scan.errors[0]}`);
@@ -134,6 +140,47 @@ export async function createBatch(deps: BatchDeps, body: unknown): Promise<Batch
   };
   await deps.courses.addBatch(batch);
   return batch;
+}
+
+/**
+ * A course made from the team's voice-overs only (owner, 2026-12-02). Each confirmed audio file is a lesson, used as it
+ * is (copied in, never changed); nothing is recorded and nothing waits to be listened to. Its script starts empty and is
+ * written from the lesson's transcription, before the course is planned.
+ */
+async function voiceOverCourse(c: NewBatchRequest["courses"][number], picks: CoursePicks, batchId: string, stamp: string, now: Date): Promise<{ course: Course; texts: { lessons: string[]; overview?: string } }> {
+  const scan = await scanVoiceCourse(c.folder);
+  if (scan.errors.length) throw new BatchError(`${c.title}: ${scan.errors[0]}`);
+  const byFile = new Map(scan.lessons.map((l) => [l.file.toLowerCase(), l]));
+  const lessons: CourseLesson[] = [];
+  for (const file of c.lessonFiles) {
+    const l = byFile.get(file.toLowerCase());
+    if (!l) throw new BatchError(`${c.title}: ${basename(file)} isn't a voice-over in ${c.folder}.`);
+    if (lessons.some((x) => x.sourceFile.toLowerCase() === l.file.toLowerCase())) throw new BatchError(`${c.title}: ${basename(file)} is listed twice.`);
+    const n = lessons.length + 1;
+    const code = `L${String(n).padStart(2, "0")}`;
+    lessons.push({ n, code, title: l.title, scriptFile: `scripts/${code}.txt`, sourceFile: l.file, ownVoice: l.file, voiceParts: [`lessons/${code}/own-voice${extname(l.file).toLowerCase()}`], words: 0, language: l.language, state: "waiting" });
+  }
+  const overviewText = scan.overview ? await readScript(scan.overview.file).catch(() => undefined) : undefined;
+  // The voice is the team's own; there is nothing to listen to before it goes into SYRA Studio.
+  const full: CoursePicks = { ...picks, voice: "own", listenFirst: false };
+  return {
+    course: {
+      id: `${stamp}-${slug(c.title)}-${rand()}`,
+      batchId,
+      title: c.title,
+      folder: scan.folder,
+      source: "voiceovers",
+      language: scan.language,
+      ...(scan.overview && overviewText !== undefined ? { overview: { file: scan.overview.file, words: scan.overview.words, textFile: "overview.txt" } } : {}),
+      lessons,
+      picks: full,
+      voice: { provider: "own", voice: "own", name: "Your own voice-overs", style: "" },
+      status: "queued",
+      createdAt: now.toISOString(),
+      updatedAt: now.toISOString(),
+    },
+    texts: { lessons: lessons.map(() => ""), overview: overviewText },
+  };
 }
 
 function rand(): string {

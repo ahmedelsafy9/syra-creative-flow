@@ -15,6 +15,7 @@ import { StudioError, type StudioClient, type StudioResult } from "../studio/cli
 import type { StudioWriter } from "../studio/writer.ts";
 import { fillFrame, lessonFields, lessonPage, lessonTimes, safeFileName, samplePage, SAMPLE_SEC } from "./assemble.ts";
 import { CheckOutput, ClipOutput, CourseVoiceOutput, courseCard, FrameOutput, PlanOutput, ReviewOutput, SampleOutput, SAMPLE_ID, SceneOutput, sceneId, ScenesOutput, VoiceOutput, type CardSkill } from "./cards.ts";
+import { countWords, courseLanguage, detectLanguage } from "./intake.ts";
 import type { CourseStore } from "./store.ts";
 
 /** A refusal the worker should read and act on (shown to Claude as is). */
@@ -128,7 +129,8 @@ export class CourseEngine {
     const tasks = [
       t("setup", "studio_setup", "server", "Set up the course in SYRA Studio", []),
       // With "Director chooses" for the look, the plan picks it from SYRA Studio's library: it waits for the setup.
-      t("plan", "course_plan", "claude", "Plan the course", c.picks.lookId === "auto" ? ["setup"] : []),
+      // A voice-over course has no scripts: the plan reads every lesson's transcription, so it waits for all of them.
+      t("plan", "course_plan", "claude", "Plan the course", [...(c.picks.lookId === "auto" ? ["setup"] : []), ...(c.source === "voiceovers" ? c.lessons.map((l) => `${code(l.n)}-transcribe`) : [])]),
       // The team's own voice-overs (voice "own"): no voice to choose and nothing to record.
       ...(own ? [] : [t("voice", "course_voice", "claude", "Choose the course's voice", [])]),
       t("frame", "course_frame", "claude", "Design the course frame", ["setup", "plan"]),
@@ -1362,11 +1364,19 @@ export class CourseEngine {
         if (!words.length) throw new WorkError("SYRA Studio found no words in the narration.");
         const wordsFile = `lessons/${lesson.code}/words.json`;
         await writeFile(join(dir, wordsFile), JSON.stringify(words));
+        // A voice-over course has no script: the lesson's words, as SYRA Studio heard them, become its script.
+        const heard = course.source === "voiceovers" ? words.map((w) => w[3]).join(" ").replace(/\s+([.,!?،؟:;])/g, "$1").trim() : undefined;
+        if (heard !== undefined) await writeFile(join(dir, lesson.scriptFile), heard, "utf8");
         return (c) => {
           const l = this.lesson(c, lesson.n);
           l.voiceMedia = media;
           l.wordsFile = wordsFile;
           l.wordCount = words.length;
+          if (heard !== undefined) {
+            l.words = countWords(heard);
+            l.language = detectLanguage(heard);
+            c.language = courseLanguage(c.lessons.filter((x) => x.words > 0));
+          }
         };
       }
 

@@ -111,3 +111,21 @@ session manager does:
   start course sessions by itself.
 - **Not yet:** the app still starts its own course sessions with the Claude Code command line. Any other agent takes
   part through the sentences.
+
+## 8. Scripts or voice-overs (owner, 2026-12-02)
+
+The Courses screen starts with one choice for the courses being added:
+- **Scripts**: as before, a script per lesson (and an overview); SYRA Creative Flow makes every voice-over (Director
+  chooses, Fish Audio or Google AI Studio). The old "upload our own voice-overs" voice option is gone from this screen.
+- **Voice-overs**: a folder of audio files is a course (a folder of course folders adds several), each file one
+  lesson, ordered by number then name, titled from the file name, measured with SYRA Studio's ffprobe; an overview
+  beside them is read; no scripts are needed or used. The course's voice is the team's own, with nothing to listen to
+  (`source: "voiceovers"`, `picks.voice "own"`, `listenFirst false`).
+  - Each lesson's transcription (SYRA Studio's words) becomes its script (`scripts/LNN.txt`), with its word count and
+    language; the course's language follows.
+  - The course plan waits for every lesson's transcription (it reads all the texts at once).
+  - Every card of such a course says the texts are transcripts: names and terms may be misheard, the recording is the
+    truth.
+
+Switching the choice clears the list of courses not yet started. Courses already made, including ones with scripts
+and the team's own voice-overs, run as before.

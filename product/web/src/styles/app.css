@@ -874,3 +874,13 @@ a.tile.done:hover { box-shadow: 0 0 0 2px var(--done-wash); }
 .concept-more .beats { margin: 8px 0 0; padding-inline-start: 18px; display: grid; gap: 6px; color: var(--ink-2); }
 .concept-more .beats b { color: var(--ink); font-weight: 500; }
 .concept-more .beats .m { color: var(--mute); }
+/* Courses: scripts or voice-overs (owner, 2026-12-02). */
+.source-choice { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; margin: 4px 0 22px; }
+.source-choice button { display: grid; gap: 4px; text-align: start; padding: 14px 16px; border-radius: var(--r-m); border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; }
+.source-choice button .t { font-weight: 600; font-size: 15px; }
+.source-choice button .d { font-size: 13px; color: var(--mute); line-height: 1.45; }
+.source-choice button.on { border-color: var(--violet); background: var(--violet-wash); box-shadow: 0 0 0 1px var(--violet) inset; }
+.source-choice button:focus-visible { outline: 2px solid var(--violet); outline-offset: 2px; }
+.fixed-choice { display: grid; gap: 2px; padding: 8px 12px; border-radius: var(--r-m); border: 1px dashed var(--line); }
+.fixed-choice .k { font-size: 12px; color: var(--mute); }
+.fixed-choice .v { font-size: 14px; }

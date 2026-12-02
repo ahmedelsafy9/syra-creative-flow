@@ -32,6 +32,7 @@ export function PicksEditor({
   onRemoveTheme,
   onPickFolder,
   allowOwnVoice,
+  ownVoiceOnly,
 }: {
   value: PicksDraft;
   onChange: (next: PicksDraft) => void;
@@ -46,6 +47,8 @@ export function PicksEditor({
   onPickFolder?: () => Promise<string | undefined>;
   /** Courses can use the team's own voice-overs from a folder instead of making voices. */
   allowOwnVoice?: boolean;
+  /** A voice-over course: the voice is the team's own recordings; nothing to choose or listen to. */
+  ownVoiceOnly?: boolean;
 }) {
   const [picking, setPicking] = useState(false);
   const [open, setOpen] = useState<"voice" | "skills" | null>(null);
@@ -86,6 +89,14 @@ export function PicksEditor({
           </button>
         </div>
 
+        {ownVoiceOnly ? (
+          <div className="choice">
+            <div className="fixed-choice">
+              <span className="k">Voice</span>
+              <span className="v">Your voice-overs</span>
+            </div>
+          </div>
+        ) : (
         <div className="choice">
           <button type="button" aria-haspopup="listbox" aria-expanded={open === "voice"} onClick={() => setOpen(open === "voice" ? null : "voice")}>
             <span className="k">Voice</span>
@@ -108,6 +119,7 @@ export function PicksEditor({
             </div>
           )}
         </div>
+        )}
 
         <div className="choice">
           <div className="segmented" role="radiogroup" aria-label="Format">
@@ -223,6 +235,7 @@ export function PicksEditor({
 
       <SaveFolderField value={value.saveFolder} onChange={(f) => set({ saveFolder: f })} onPick={onPickFolder} what="voices and videos" />
 
+      {!ownVoiceOnly && (
       <label className="listen-first">
         <input type="checkbox" checked={value.listenFirst !== false} onChange={(e) => set({ listenFirst: e.target.checked })} />
         <span>
@@ -232,6 +245,7 @@ export function PicksEditor({
           <span className="d">Nothing of a lesson goes into SYRA Studio until you say its voice sounds good.</span>
         </span>
       </label>
+      )}
 
       {picking && <LookPicker looks={looks} value={value.lookId} onChoose={(id) => set({ lookId: id, lookName: id === "auto" ? undefined : looks.find((l) => l.id === id)?.name })} onClose={() => setPicking(false)} />}
       {savingTheme && (

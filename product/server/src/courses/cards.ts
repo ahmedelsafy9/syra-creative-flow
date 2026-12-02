@@ -92,7 +92,7 @@ function head(i: CardInput, lease: string): string {
   const l = i.lesson;
   const session = sessionFor(i.course.id, i.task);
   const who = i.task.kind === "lesson_voice" && i.course.voice?.provider === "ai-studio" ? "any agent session with a browser" : session.endsWith(".master") ? `the course's master session (worker "${session}")` : `the session of lesson ${i.task.lesson} (worker "${session}")`;
-  return `## ${i.task.title}\nfor ${who}\ncourse "${i.course.title}" (${i.course.language === "ar" ? "Arabic" : i.course.language === "mixed" ? "Arabic and English" : "English"}, ${i.course.lessons.length} lessons)${l ? ` · lesson ${l.n} of ${i.course.lessons.length}: "${l.title}"` : ""}\ntaskId: ${i.task.id}\nlease: ${lease}\n\n${RULES}${i.task.note ? `\n\nNote for this attempt: ${i.task.note}` : ""}`;
+  return `## ${i.task.title}\nfor ${who}\ncourse "${i.course.title}" (${i.course.language === "ar" ? "Arabic" : i.course.language === "mixed" ? "Arabic and English" : "English"}, ${i.course.lessons.length} lessons)${l ? ` · lesson ${l.n} of ${i.course.lessons.length}: "${l.title}"` : ""}\ntaskId: ${i.task.id}\nlease: ${lease}\n\n${RULES}${i.course.source === "voiceovers" ? `\n\nThis course was made from the team's own voice-overs, with no scripts: each lesson's text below is what SYRA Studio heard in its recording, so a name, number or term may be misheard. The recording is the truth: never change it, and show names and terms as the speaker says them.` : ""}${i.task.note ? `\n\nNote for this attempt: ${i.task.note}` : ""}`;
 }
 
 const wordsText = (w: [number, number, number, string][], offset = 0) => w.map(([i, s, , t]) => `${i}@${(s - offset).toFixed(2)} ${t}`).join(" ");

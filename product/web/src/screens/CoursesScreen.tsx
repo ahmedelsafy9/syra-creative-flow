@@ -3,12 +3,11 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, Check, ChevronDown, ChevronRight, CopyCheck, FolderOpen, FolderPlus, Headphones, Layers, RotateCcw, TriangleAlert, X } from "lucide-react";
-import type { CourseLanguage, CourseScan, CourseSummary, LessonState, NewBatchRequest, SavedTheme, VoiceScan } from "@syra-flow/shared";
+import type { CourseLanguage, CourseScan, CourseSource, CourseSummary, LessonState, NewBatchRequest, SavedTheme } from "@syra-flow/shared";
 import { useToast } from "../components/bits.tsx";
 import { AgentSentences } from "../components/AgentSentences.tsx";
 import { CheckpointBox } from "../components/CheckpointBox.tsx";
 import { ListenBox } from "../components/ListenBox.tsx";
-import { VoiceFolder } from "../components/VoiceFolder.tsx";
 import { EMPTY_PICKS, PicksEditor, picksProblems, type PicksDraft } from "../components/PicksEditor.tsx";
 import { bulk, type BulkOptions, type CoursesView } from "../data/bulk.ts";
 import { timeAgo, useMeta, useSource } from "../data/hooks.ts";
@@ -25,17 +24,10 @@ interface Draft {
   /** The course's own choices: look, voice, format, colours, skills, direction, listening first. */
   picks: PicksDraft;
   showLessons: boolean;
-  /** Voice "own": the folder of the team's voice-overs and how they matched the lessons. */
-  voiceFolder?: string;
-  voices?: VoiceScan;
 }
 
-/** Voice-overs found beside the scripts, as a match the card can show. */
-function voicesBeside(s: CourseScan): VoiceScan | undefined {
-  const pairs = Object.fromEntries(s.lessons.filter((l) => l.voiceFile).map((l) => [l.file, l.voiceFile!]));
-  if (!Object.keys(pairs).length) return undefined;
-  return { folder: s.folder, pairs, unmatched: [], missing: s.lessons.filter((l) => !l.voiceFile).map((l) => l.file), errors: [] };
-}
+/** "4 min 05 s" from seconds. */
+const mins = (sec: number) => (sec < 60 ? `${Math.round(sec)} s` : `${Math.floor(sec / 60)} min ${String(Math.round(sec % 60)).padStart(2, "0")} s`);
 
 const LANGUAGE: Record<CourseLanguage, string> = { ar: "Arabic", en: "English", mixed: "Arabic and English" };
 const STATE_LABEL: Record<LessonState, string> = {
@@ -57,6 +49,9 @@ export function CoursesScreen() {
   const [path, setPath] = useState("");
   const [batchTitle, setBatchTitle] = useState("");
   const [busy, setBusy] = useState<"scan" | "start" | null>(null);
+  /** What the team gives (owner, 2026-12-02): scripts, and the app makes the voice-overs; or voice-overs, no scripts. */
+  const [given, setGiven] = useState<CourseSource>("scripts");
+  const vo = given === "voiceovers";
   const [made, setMade] = useState<CoursesView>({ batches: [], courses: [] });
   const [toast, notify] = useToast();
   const keySeq = useRef(0);
@@ -104,7 +99,7 @@ export function CoursesScreen() {
     if (!fresh.length) return;
     setBusy("scan");
     try {
-      const scans = await bulk.scan(fresh);
+      const scans = await bulk.scan(fresh, given);
       const known = new Set(drafts.map((d) => d.scan.folder.toLowerCase()));
       // A new course starts with the previous course's choices; the team changes what differs.
       const start = drafts.at(-1)?.picks ?? EMPTY_PICKS;
@@ -114,18 +109,15 @@ export function CoursesScreen() {
         if (s.errors.length && !s.lessons.length) problems.push(s.errors[0]!);
         else if (!known.has(s.folder.toLowerCase())) {
           known.add(s.folder.toLowerCase());
-          // Voice-overs beside every script: the course uses them (it can still choose to have voices made).
-          const beside = voicesBeside(s);
-          const allVoiced = !!beside && !beside.missing.length;
           added.push({
             key: `c${++keySeq.current}`,
             scan: s,
             title: s.title,
             order: s.lessons.map((l) => l.file),
             skipped: new Set(),
-            picks: { ...start, theme: { ...start.theme }, ...(allVoiced ? { voice: "own" as const, listenFirst: false } : {}) },
+            // Voice-overs: the voice is the team's own and there is nothing to listen to. Scripts: the app makes the voice.
+            picks: { ...start, theme: { ...start.theme }, ...(vo ? { voice: "own" as const, listenFirst: false } : start.voice === "own" ? { voice: "auto" as const, listenFirst: true } : {}) },
             showLessons: false,
-            ...(beside ? { voiceFolder: s.folder, voices: beside } : {}),
           });
         }
       }
@@ -152,16 +144,12 @@ export function CoursesScreen() {
 
   const lessonCount = drafts.reduce((n, d) => n + d.order.filter((f) => !d.skipped.has(f)).length, 0);
   const words = drafts.reduce((n, d) => n + d.scan.lessons.filter((l) => !d.skipped.has(l.file)).reduce((m, l) => m + l.words, 0), 0);
+  const seconds = drafts.reduce((n, d) => n + d.scan.lessons.filter((l) => !d.skipped.has(l.file)).reduce((m, l) => m + (l.durationSec ?? 0), 0), 0);
   const blockers = [
     ...(drafts.length ? [] : ["add a course folder"]),
     ...drafts.flatMap((d) => picksProblems(d.picks).map((p) => `${d.title}: ${p}`)),
     ...drafts.filter((d) => !d.title.trim()).map(() => "give every course a title"),
     ...drafts.filter((d) => d.order.every((f) => d.skipped.has(f))).map((d) => `${d.title}: keep at least one lesson`),
-    ...drafts
-      .filter((d) => d.picks.voice === "own")
-      .map((d) => ({ d, n: d.order.filter((f) => !d.skipped.has(f) && !d.voices?.pairs[f]).length }))
-      .filter((x) => x.n > 0)
-      .map(({ d, n }) => `${d.title}: ${n} lesson${n === 1 ? "" : "s"} without a voice-over`),
   ];
 
   async function start() {
@@ -172,8 +160,8 @@ export function CoursesScreen() {
       title: batchTitle.trim() || undefined,
       courses: drafts.map((d) => {
         const lessonFiles = d.order.filter((f) => !d.skipped.has(f));
-        const own = d.picks.voice === "own";
-        return { folder: d.scan.folder, title: d.title.trim(), lessonFiles, picks: toPicks(d.picks), ...(own ? { voiceFiles: Object.fromEntries(lessonFiles.filter((f) => d.voices?.pairs[f]).map((f) => [f, d.voices!.pairs[f]!])) } : {}) };
+        const fromVoices = d.scan.source === "voiceovers";
+        return { folder: d.scan.folder, title: d.title.trim(), lessonFiles, source: fromVoices ? "voiceovers" : "scripts", picks: fromVoices ? { ...toPicks(d.picks), voice: "own" as const, listenFirst: false } : toPicks(d.picks) };
       }),
     };
     try {
@@ -210,8 +198,32 @@ export function CoursesScreen() {
     <main className="start bulk">
       <h1>Make whole courses</h1>
       <p className="lede">
-        Bulk production of the same video as on the start screen: give each course a folder of lesson scripts (and its overview, if there is one), make the same choices (look, voice, format, skills, direction) and pick the course's two colours. SYRA Creative Flow makes every lesson's voice and video, several courses at once.
+        Bulk production of the same video as on the start screen: give each course a folder of its lesson scripts or of its voice-overs, make the same choices (look, format, skills, direction) and pick the course's two colours. SYRA Creative Flow makes every lesson's video, several courses at once.
       </p>
+
+      <div className="source-choice" role="radiogroup" aria-label="What you give for each course">
+        {([
+          { id: "scripts", t: "Scripts", d: "A script per lesson (and an overview, if there is one). SYRA Creative Flow makes every lesson's voice-over." },
+          { id: "voiceovers", t: "Voice-overs", d: "A recorded voice-over per lesson. No scripts needed: each lesson's words come from its recording." },
+        ] as const).map((o) => (
+          <button
+            key={o.id}
+            type="button"
+            role="radio"
+            aria-checked={given === o.id}
+            className={given === o.id ? "on" : ""}
+            onClick={() => {
+              if (given === o.id) return;
+              if (drafts.length) notify(`The course list was cleared: it was read as ${given === "scripts" ? "scripts" : "voice-overs"}. Add the folders again.`);
+              setDrafts([]);
+              setGiven(o.id);
+            }}
+          >
+            <span className="t">{o.t}</span>
+            <span className="d">{o.d}</span>
+          </button>
+        ))}
+      </div>
 
       <section className="bulk-step" aria-labelledby="step-folders">
         <h2 id="step-folders">
@@ -236,7 +248,7 @@ export function CoursesScreen() {
             </button>
           </form>
         </div>
-        <p className="hint">A folder of scripts is one course. A folder of course folders adds them all. Scripts can be .txt, .md or .docx; your files are only read, never changed. Each course then gets its own look from SYRA Studio's styles, its two colours, skills and direction.</p>
+        <p className="hint">{vo ? "A folder of voice-overs is one course, each file one lesson, in the order of their numbers or names. A folder of course folders adds them all. Voice-overs can be .wav, .mp3 or .m4a; an overview beside them is read too. Your files are only read, never changed." : "A folder of scripts is one course. A folder of course folders adds them all. Scripts can be .txt, .md or .docx; your files are only read, never changed."} Each course then gets its own look from SYRA Studio's styles, its two colours, skills and direction.</p>
 
         {drafts.length > 0 && (
           <ul className="course-drafts">
@@ -256,7 +268,7 @@ export function CoursesScreen() {
                     <span>
                       {kept.length} lesson{kept.length === 1 ? "" : "s"}
                     </span>
-                    <span>{LANGUAGE[d.scan.language]}</span>
+                    {d.scan.source === "voiceovers" ? <span>Voice-overs{d.scan.lessons.some((l) => l.durationSec) ? ` · ${mins(d.scan.lessons.filter((l) => !d.skipped.has(l.file)).reduce((m, l) => m + (l.durationSec ?? 0), 0))}` : ""}</span> : <span>{LANGUAGE[d.scan.language]}</span>}
                     <span>{d.scan.overview ? "Overview found" : "No overview"}</span>
                     {warnCount > 0 && (
                       <span className="warn">
@@ -305,8 +317,8 @@ export function CoursesScreen() {
                               {l.title}
                             </span>
                             <span className="m">
-                              {l.words.toLocaleString("en")} words{l.warnings.length ? ` · ${l.warnings.join(" ")}` : ""}
-                              {d.picks.voice === "own" && (d.voices?.pairs[f] ? <span className="vo-file"> · voice-over: {d.voices.pairs[f]!.split(/[\\/]/).pop()}</span> : <span className="vo-missing"> · no voice-over</span>)}
+                              {d.scan.source === "voiceovers" ? <span className="vo-file">{l.file.split(/[\\/]/).pop()}{l.durationSec ? ` · ${mins(l.durationSec)}` : ""}</span> : `${l.words.toLocaleString("en")} words`}
+                              {l.warnings.length ? ` · ${l.warnings.join(" ")}` : ""}
                             </span>
                             <span className="moves">
                               <button type="button" className="icon-btn" aria-label="Move up" disabled={i === 0} onClick={() => update(d.key, (x) => ({ ...x, order: move(x.order, i, -1) }))}>
@@ -323,7 +335,7 @@ export function CoursesScreen() {
                   )}
                   <div className="cd-picks">
                     <div className="cd-picks-head">
-                      <span>Look, voice, colours, skills and direction for <b dir="auto">{d.title || "this course"}</b></span>
+                      <span>{d.scan.source === "voiceovers" ? "Look" : "Look, voice"}, colours, skills and direction for <b dir="auto">{d.title || "this course"}</b></span>
                       {drafts.length > 1 && (
                         <button
                           type="button"
@@ -337,23 +349,7 @@ export function CoursesScreen() {
                         </button>
                       )}
                     </div>
-                    <PicksEditor value={d.picks} onChange={(p) => update(d.key, (x) => ({ ...x, picks: p }))} {...pickerProps} allowOwnVoice />
-                    {d.picks.voice === "own" && (
-                      <VoiceFolder
-                        folder={d.voiceFolder}
-                        scan={d.voices}
-                        kept={d.order.filter((f) => !d.skipped.has(f)).map((f) => ({ file: f, title: d.scan.lessons.find((l) => l.file === f)?.title ?? f }))}
-                        onPick={pickerProps.onPickFolder}
-                        onMatch={async (folder) => {
-                          try {
-                            const v = await bulk.scanVoices(folder, d.scan.lessons.map((l) => ({ file: l.file, title: l.title })));
-                            update(d.key, (x) => ({ ...x, voiceFolder: folder, voices: v }));
-                          } catch (e) {
-                            notify((e as Error).message);
-                          }
-                        }}
-                      />
-                    )}
+                    <PicksEditor value={d.picks} onChange={(p) => update(d.key, (x) => ({ ...x, picks: p }))} {...pickerProps} ownVoiceOnly={d.scan.source === "voiceovers"} />
                   </div>
                 </li>
               );
@@ -373,16 +369,22 @@ export function CoursesScreen() {
           <span>
             <b>{lessonCount}</b> lesson{lessonCount === 1 ? "" : "s"}
           </span>
-          <span>
-            <b>{words.toLocaleString("en")}</b> words of narration
-          </span>
+          {vo ? (
+            <span>
+              <b>{seconds ? mins(seconds) : "—"}</b> of voice-over
+            </span>
+          ) : (
+            <span>
+              <b>{words.toLocaleString("en")}</b> words of narration
+            </span>
+          )}
         </div>
         {drafts.length > 1 && <input className="batch-title" value={batchTitle} onChange={(e) => setBatchTitle(e.target.value)} placeholder="Name this batch (optional)" maxLength={100} dir="auto" />}
         <div className="start-go">
           <button type="button" className="btn primary big" disabled={!!blockers.length || !!busy} onClick={() => void start()}>
             <Layers /> {busy === "start" ? "Saving…" : `Start ${drafts.length > 1 ? `${drafts.length} courses` : "the course"}`}
           </button>
-          <span className="hint">{blockers.length ? `To start: ${blockers.slice(0, 3).join(", ")}.` : drafts.length && drafts.every((d) => d.picks.voice === "own") ? "Starting uses your voice-overs as they are and makes every lesson's video." : drafts.some((d) => d.picks.voice !== "own" && d.picks.listenFirst !== false) ? "Starting makes the voices your courses need. You listen to each one here before its scenes are built in SYRA Studio." : "Starting makes the voices your courses need, and every video, without stopping."}</span>
+          <span className="hint">{blockers.length ? `To start: ${blockers.slice(0, 3).join(", ")}.` : vo ? "Starting uses your voice-overs as they are: each one is transcribed, the course is planned from all of them, and every lesson's video is made." : drafts.length && drafts.every((d) => d.picks.voice === "own") ? "Starting uses your voice-overs as they are and makes every lesson's video." : drafts.some((d) => d.picks.voice !== "own" && d.picks.listenFirst !== false) ? "Starting makes the voices your courses need. You listen to each one here before its scenes are built in SYRA Studio." : "Starting makes the voices your courses need, and every video, without stopping."}</span>
         </div>
       </section>
 

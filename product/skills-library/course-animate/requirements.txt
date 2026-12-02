@@ -1,0 +1,5 @@
+# Python 3.10+. The CapRoughCut venv (.venv312) already has faster-whisper + CUDA torch.
+faster-whisper>=1.1.0
+numpy>=1.24
+# frames and contact sheets for QA
+opencv-python>=4.8

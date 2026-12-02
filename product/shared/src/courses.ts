@@ -73,6 +73,12 @@ export interface CourseVoice {
 
 export type CourseLanguage = "ar" | "en" | "mixed";
 
+/**
+ * What the team gives for a course (owner, 2026-12-02): its scripts (SYRA Creative Flow makes the voice-overs), or its
+ * voice-overs (no scripts: each lesson's text comes from its transcription).
+ */
+export type CourseSource = "scripts" | "voiceovers";
+
 /** One lesson as read from the folder. */
 export interface ScannedLesson {
   /** 1-based position in the course. */
@@ -88,6 +94,8 @@ export interface ScannedLesson {
   warnings: string[];
   /** Its voice-over, when one sits beside the scripts (or in the voice-over folder) and matches this lesson. */
   voiceFile?: string;
+  /** A voice-over lesson's length, when it could be measured. */
+  durationSec?: number;
 }
 
 /** A folder of voice-overs matched to a course's lessons (by number, then title, then order). */
@@ -105,6 +113,8 @@ export interface VoiceScan {
 /** A course folder as the server read it, before anything is made. */
 export interface CourseScan {
   folder: string;
+  /** Scripts (the default) or voice-overs: in a voice-over course every lesson is an audio file. */
+  source?: CourseSource;
   title: string;
   language: CourseLanguage;
   lessons: ScannedLesson[];
@@ -301,6 +311,8 @@ export interface Course {
   title: string;
   /** The team's folder (read only). */
   folder: string;
+  /** Scripts (the voice-overs are made) or the team's voice-overs (no scripts; texts come from transcription). */
+  source?: CourseSource;
   language: CourseLanguage;
   overview?: { file: string; words: number; textFile: string };
   lessons: CourseLesson[];
@@ -393,8 +405,10 @@ export interface NewBatchRequest {
   courses: {
     folder: string;
     title: string;
-    /** The lesson order the team confirmed: script file paths, first lesson first. Lessons left out are skipped. */
+    /** The lesson order the team confirmed: script file paths (voice-over files for a voice-over course), first lesson first. */
     lessonFiles: string[];
+    /** Scripts (default: the voice-overs are made) or the team's voice-overs (no scripts). */
+    source?: CourseSource;
     /** The team's own voice-overs (voice "own"): lesson script file → its voice-over file. */
     voiceFiles?: Record<string, string>;
     /** Per-course picks; without them the batch's picks are used. */

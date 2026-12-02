@@ -1,0 +1,14 @@
+{
+  "whisper_model": "large-v2",
+  "whisper_device": "auto",
+  "whisper_compute_type": "auto",
+  "whisper_language": "auto",
+  "glossary": ["SYRA"],
+  "canvas": {
+    "width": 1920,
+    "height": 1080,
+    "fps": 30
+  },
+  "parallel_checks": 3,
+  "syra_projects_at_once": 12
+}

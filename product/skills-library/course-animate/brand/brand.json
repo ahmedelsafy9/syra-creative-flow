@@ -1,0 +1,12 @@
+{
+  "name": "SYRA",
+  "logo": "syra-mark.svg",
+  "logo_rules": [
+    "The mark is a dark glass sphere with white light swooshes and a white halo. It is made for dark grounds.",
+    "On a dark ground, place it as it is. On a light ground the white swooshes disappear: sit it on a small dark plate (a circle or rounded square in the palette's darkest colour, or #0E1726 when the palette has none) or keep that corner of the frame dark.",
+    "Never redraw, recolour, crop, outline or stretch it. Scale it as a whole. In the overlay it is 56-80 px tall at 1920x1080, with at least 40 px of margin from the frame's edges.",
+    "The overlay shows it for the whole video, intro and outro included (style.json -> overlay.during = all), unless the intro or outro is built around a bigger copy of the mark."
+  ],
+  "fonts": {},
+  "fonts_note": "Empty unless the user names fonts for every course. While empty, each course takes the type of the SYRA Studio style the user picked for it (when it suits teaching: readable at 36 px, distinct weights, an Arabic companion), approved at the frame checkpoint (orchestrate.md A2.3). Once filled, it wins over every style's type. Same schema as tokens.json -> fonts (references/design-system.md)."
+}
