@@ -17,6 +17,7 @@ import { openInStudio } from "../studio/launcher.ts";
 import { StudioSession } from "../studio/session.ts";
 import type { ProductionStore } from "../store/productionStore.ts";
 import { downstream, expandScenes, initialPlan, planFromDirector } from "./plan.ts";
+import { varietyProblems } from "../director/variety.ts";
 
 export interface TrackerDeps {
   store: ProductionStore;
@@ -268,7 +269,7 @@ export class Tracker {
       case "creative_direction": {
         if (p.input.approvals === "guided" && !resolved("direction")) throw new FlowError('Guided mode: show the person the direction with flow_ask (kind "direction") and get their yes before submitting.');
         for (const aid of [out.look.thumbnailAssetId, out.voice.sampleAssetId]) if (aid && !asset(aid)) throw new FlowError(`There is no asset ${aid}.`);
-        await this.emit(id, { type: "director.direction.chosen", taskId, data: { direction: { summary: out.summary, why: out.why, tone: out.tone, audience: out.audience, pacing: out.pacing, durationTargetSec: out.durationTargetSec, sceneCount: out.sceneCount, look: out.look, voice: { provider: { fish: "Fish Audio", "ai-studio": "Google AI Studio", own: "Your recording" }[out.voice.route as "fish"], voiceName: out.voice.voiceName, description: out.voice.description, sampleAssetId: out.voice.sampleAssetId, voiceId: out.voice.voiceId, delivery: out.voice.delivery, route: out.voice.route } } } });
+        await this.emit(id, { type: "director.direction.chosen", taskId, data: { direction: { summary: out.summary, why: out.why, tone: out.tone, audience: out.audience, pacing: out.pacing, durationTargetSec: out.durationTargetSec, sceneCount: out.sceneCount, look: out.look, voice: { provider: { fish: "Fish Audio", "ai-studio": "Google AI Studio", own: "Your recording" }[out.voice.route as "fish"], voiceName: out.voice.voiceName, description: out.voice.description, sampleAssetId: out.voice.sampleAssetId, voiceId: out.voice.voiceId, delivery: out.voice.delivery, route: out.voice.route }, concept: out.concept } } });
         summary = `${out.look.name} · ${out.voice.voiceName}`;
         assetIds = [out.look.thumbnailAssetId, out.voice.sampleAssetId].filter(Boolean);
         break;
@@ -307,7 +308,28 @@ export class Tracker {
         break;
       }
       case "plan_scenes": {
-        const scenes = (out.scenes as any[]).map((s, i) => ({ id: `sc-${i + 1}`, index: i + 1, title: s.title, line: s.line, startSec: s.startSec, endSec: s.endSec }));
+        // Variety with cohesion (creative-direction 2.0): neighbours differ, nothing dominates, metaphors return only as motifs.
+        const problems = varietyProblems(out.scenes, p.direction?.concept);
+        if (problems.length) throw new FlowError(`The scene plan repeats itself: ${problems.slice(0, 5).join("; ")}. Change those scenes (keep the direction's motifs and the look) and submit again.`);
+        // Everything the plan says about a scene is kept with it: whoever builds the scene reads it in the brief.
+        const scenes = (out.scenes as any[]).map((s, i) => ({
+          id: `sc-${i + 1}`,
+          index: i + 1,
+          title: s.title,
+          line: s.line,
+          startSec: s.startSec,
+          endSec: s.endSec,
+          visual: s.visual,
+          onScreen: s.onScreen,
+          motion: s.motion,
+          media: s.media,
+          purpose: s.purpose,
+          composition: s.composition,
+          camera: s.camera,
+          transition: s.transition,
+          ...(s.metaphor ? { metaphor: s.metaphor } : {}),
+          ...(s.motif ? { motif: s.motif } : {}),
+        }));
         await this.emit(id, { type: "scenes.planned", taskId, data: { scenes } });
         const plan = expandScenes(this.p(id).plan!, scenes.length);
         if (plan !== this.p(id).plan) await this.emit(id, { type: "plan.updated", data: { plan } });

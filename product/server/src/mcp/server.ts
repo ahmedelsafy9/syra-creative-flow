@@ -199,7 +199,7 @@ function build(app: App): McpServer {
         productionId: pid,
         kind: z.enum(["direction", "voice", "preview", "spend", "choice"]).describe("voice: the person listens to the narration (attach it) before production continues"),
         question: z.string().min(5).max(160),
-        why: z.string().min(5).max(240),
+        why: z.string().min(5).max(400),
         options: z.array(z.object({ id: z.string().regex(/^[a-z0-9_-]{1,24}$/), label: z.string().min(1).max(48), description: z.string().max(160).optional(), recommended: z.boolean().optional() })).min(2).max(4),
         assetIds: z.array(z.string()).max(8).default([]),
         taskId: z.string().optional(),

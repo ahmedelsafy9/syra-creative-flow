@@ -3,7 +3,7 @@ name: hyperframes-motion-design
 description: Designing and building a scene as HyperFrames motion graphics inside SYRA Studio (HTML, CSS, SVG, GSAP), to a high craft bar and Studio's rules. Use for every build_scene task and any later change to a scene.
 title: Motion design in SYRA Studio
 category: motion
-version: 1.0.0
+version: 1.1.0
 applies_to: [build_scene, assemble, review]
 ---
 
@@ -23,6 +23,11 @@ never feel like the same idea twice.
 
 The only fixed things: the direction's look (palette, type, motion character from its DESIGN.md), readable on a phone,
 truth (nothing the narration doesn't support, no invented numbers), and motion that seeks (GSAP only).
+
+When the direction has a concept, your scene is one beat of a film, not a standalone piece: build its purpose and
+feeling, draw its motif exactly as the concept says it looks in this style (changed from its last appearance), use its
+planned composition and camera move, follow the concept's camera and motion language, and end on its planned
+transition so the next scene can pick it up.
 
 ## The composition (HyperFrames, as SYRA Studio writes it)
 
@@ -86,8 +91,9 @@ then `set_control` changes it later. Keep the bound element's own animation off 
 
 Capture a frame in the middle (`flow_capture_frame`) and answer honestly:
 1. Can I describe its image in one sentence without reading its words?
-2. Is it unlike the other scenes in this video?
-3. Would one frame stop someone scrolling?
-4. Does the eye get something new while it plays?
-5. Is all text inside the safe area and readable on a phone?
+2. Is it unlike the other scenes in this video, and does it still feel like the same film (look, motifs, motion language)?
+3. Does it deliver the scene's planned purpose and feeling, and add something the narration doesn't say alone?
+4. Would one frame stop someone scrolling?
+5. Does the eye get something new while it plays?
+6. Is all text inside the safe area and readable on a phone?
 Any "no": redesign before submitting.

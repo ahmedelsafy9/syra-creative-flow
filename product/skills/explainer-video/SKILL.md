@@ -3,7 +3,7 @@ name: explainer-video
 description: Structuring short explainer videos (30 seconds to 3 minutes) so one idea lands and stays. Use when planning scenes for any explainer.
 title: Explainer videos
 category: story
-version: 1.0.0
+version: 1.1.0
 applies_to: [analyze_script, plan_scenes, review]
 ---
 
@@ -27,6 +27,12 @@ payoff                  return to the hook and answer it; one line the viewer ke
 For each scene give: the beat it carries, the words it starts and ends on, what the viewer sees (the picture, not
 the decoration), the key on-screen words (≤ 6), and the motion that carries the meaning (build, compare, transform,
 reveal). Scenes start on the word that introduces them, not before.
+
+When the direction has a concept, the scenes are its beat intentions placed on the words: keep each beat's purpose,
+image, shot and transition, return the motifs where the concept says (each return changed), open on the hook and
+close on the payoff. Tag every scene's composition, camera move and transition in a few words, and its metaphor or
+motif if any. Neighbours never share a composition or a camera move, no composition fills more than a third of the
+scenes, and a metaphor returns only as a declared motif.
 
 ## Review questions
 

@@ -18,6 +18,39 @@ export const AnalysisOutput = z.object({
   plan: z.object({ summary: z.string().min(5).max(160), tasks: z.array(PlannedTask).min(1).max(40) }),
 });
 
+const line = (max: number) => z.string().trim().min(3).max(max);
+
+/** The creative concept (creative-direction skill 2.0, its "written direction"): what scene planning and building follow. */
+export const ConceptOutput = z.object({
+  idea: z.string().trim().min(10).max(300).describe("The central concept in one sentence: a specific idea about this script, not a topic or a look"),
+  interpretation: z.string().trim().min(10).max(600).describe("What the script is really saying and doing to the viewer, beyond its words"),
+  journey: z.array(line(160)).min(2).max(8).describe("The viewer's emotional path, one short line per stage"),
+  motifs: z.array(z.object({ name: line(60), meaning: line(200), inStyle: line(260).describe("How it is drawn and moves in the chosen look") })).min(1).max(4),
+  styleGrammar: z.string().trim().min(10).max(700).describe("What of the look's DESIGN.md this video uses (signature transition, components, motion verbs) and what it avoids"),
+  camera: line(400).describe("The shot and camera language, and the one rule it never breaks"),
+  motion: line(400).describe("The motion language, and the one rule it never breaks"),
+  hook: line(300).describe("The opening image and the question it raises"),
+  peaks: z.array(line(240)).max(3).default([]).describe("1–3 moments built to be remembered"),
+  payoff: line(300).describe("The ending that answers the hook, changed"),
+  variety: line(400).describe("How scenes stay different while staying one film"),
+  beats: z
+    .array(
+      z.object({
+        beat: line(200).describe("Which part of the script"),
+        purpose: line(200).describe("What the viewer understands from it"),
+        feel: line(120),
+        image: line(300).describe("What is seen and what it does, specific enough to draw"),
+        treatment: z.enum(["literal", "metaphor", "symbol", "abstract", "data"]),
+        shot: line(160),
+        transition: line(160).describe("How it hands over to the next beat"),
+      }),
+    )
+    .min(2)
+    .max(30),
+  rejected: z.array(z.object({ idea: line(240), why: line(240) })).min(1).max(4).describe("The runner-up concepts and why they lost"),
+  production: z.string().trim().max(400).optional().describe("How it is built (motion graphics, stills, clips) and anything risky"),
+});
+
 export const DirectionOutput = z.object({
   summary: z.string().min(10).max(240),
   why: z.string().min(10).max(300),
@@ -35,6 +68,7 @@ export const DirectionOutput = z.object({
     delivery: z.string().min(3).max(200),
     sampleAssetId: z.string().optional(),
   }),
+  concept: ConceptOutput,
 });
 
 export const VoiceOutput = z.object({ assetId: z.string().describe("The narration, registered with flow_add_asset (kind voice)"), durationSec: z.number().min(0.5) });
@@ -61,6 +95,12 @@ export const ScenesOutput = z.object({
         onScreen: z.string().max(120).default("").describe("Key words on screen (≤ 6 per line)"),
         motion: z.string().min(3).max(240),
         media: z.enum(["motion", "image", "clip"]).default("motion"),
+        purpose: z.string().trim().min(3).max(200).describe("What the viewer understands or feels from this scene (from the direction's beat intention)"),
+        composition: z.string().trim().min(3).max(40).describe('Its composition in a few words, e.g. "split frame", "close detail", "wide stage", "big number", "character action", "timeline", "map", "text card"'),
+        camera: z.string().trim().min(3).max(40).describe('Its camera move, e.g. "still", "push-in", "pull-out reveal", "pan", "rack focus", "parallax drift"'),
+        transition: z.string().trim().min(2).max(60).describe('How it hands over to the next scene, e.g. "match cut on the coin", "shadow swallow", "wipe by the train"; "end" for the last'),
+        metaphor: z.string().trim().max(60).optional().describe("The metaphor it uses in a few words, if any"),
+        motif: z.string().trim().max(60).optional().describe("The direction's motif it carries, by name, if any"),
       }),
     )
     .min(1)

@@ -865,3 +865,12 @@ a.tile.done:hover { box-shadow: 0 0 0 2px var(--done-wash); }
 .agent-lines .line { font-size: 13px; color: var(--ink-2); unicode-bidi: plaintext; overflow-wrap: anywhere; }
 @media (max-width: 640px) { .agent-lines li { grid-template-columns: 1fr; } }
 .course-page .agent-lines { margin-top: 12px; }
+/* The creative concept on the direction card (creative-direction 2.0). */
+.direction-card .concept-idea { margin: 6px 0 4px; font-size: 15px; font-weight: 600; color: var(--ink); line-height: 1.45; unicode-bidi: plaintext; }
+.direction-card .chips { margin: 8px 0 4px; }
+.concept-more { margin-top: 8px; font-size: 13px; }
+.concept-more summary { cursor: pointer; color: var(--violet); font-weight: 500; }
+.concept-more dl { margin-top: 8px; }
+.concept-more .beats { margin: 8px 0 0; padding-inline-start: 18px; display: grid; gap: 6px; color: var(--ink-2); }
+.concept-more .beats b { color: var(--ink); font-weight: 500; }
+.concept-more .beats .m { color: var(--mute); }

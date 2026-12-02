@@ -3,7 +3,7 @@ name: quality-control
 description: Checking a whole video before the person sees it - frames, text, timing, sound and render rules - and writing findings that come with a fix. Use for the review task.
 title: Quality control
 category: quality
-version: 1.0.0
+version: 1.1.0
 applies_to: [review, preview_gate, render]
 ---
 
@@ -23,6 +23,7 @@ comes with the fix you made or propose. Two rounds of fixing at most; then tell 
 | Truth | the narration | nothing on screen the narration doesn't support; numbers match |
 | Sound | `get_mix` with `measure: true` | about −14 LUFS integrated, true peak below −1 dB; music under the voice |
 | Promise | the direction | motion graphics stayed motion graphics; the payoff returns to the hook |
+| Concept | the direction's concept against the contact sheet | the hook raises its question; each motif returns as planned and changed; no two neighbouring scenes look alike; the peaks land; nothing is decoration without a purpose |
 
 ## Writing findings
 

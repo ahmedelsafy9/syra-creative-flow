@@ -130,6 +130,9 @@ describe("SYRA Creative Flow over MCP", () => {
     });
     expect(next.task.kind).toBe("creative_direction");
     expect(next.card).toMatch(/list_styles/);
+    // Creative direction 2.0: the card asks for a concept and points at the skill's reference files.
+    expect(next.card).toMatch(/references\/…/);
+    expect(next.card).toMatch(/at least five candidate concepts/);
     expect(next.brief.analysis.narration).toBeTruthy();
 
     // Direction: a look thumbnail and a voice sample, then the person's yes in the app.
@@ -138,14 +141,36 @@ describe("SYRA Creative Flow over MCP", () => {
     await writeFile(sampleFile, toneWav(2, 300));
     const sample = await call("flow_add_asset", { productionId: id, kind: "voice", title: "Cairo voice: sample", path: sampleFile });
     const direction = { summary: "A calm, warm explainer.", why: "Calm keeps it approachable.", tone: "Warm", audience: "Young Egyptians", pacing: "Unhurried", durationTargetSec: 9, sceneCount: 2, look: { styleIds: ["calm-serif"], name: "Calm Serif", note: "Pearl grounds", thumbnailAssetId: look.assetId }, voice: { route: "fish", voiceId: "v1", voiceName: "Cairo voice", description: "warm", delivery: "warm Cairene narrator", sampleAssetId: sample.assetId } };
-    await expect(call("flow_submit", { productionId: id, taskId: "t-direction", output: direction })).rejects.toThrow(/Guided mode/);
+    // A direction without a concept (the old shape) is refused: the concept is what every scene is planned from.
+    await expect(call("flow_submit", { productionId: id, taskId: "t-direction", output: direction })).rejects.toThrow(/concept/);
+    const concept = {
+      idea: "The hundred-pound note is a melting ice block in your hand: it is still a hundred, but it holds less every day.",
+      interpretation: "Not a lesson on inflation numbers: it wants the viewer to feel that waiting costs them, and to act.",
+      journey: ["recognition: that's my note", "unease: it is melting", "the turn: it's value, not the number", "resolve: keep it from melting"],
+      motifs: [{ name: "melting note", meaning: "value leaking away while the number stays", inStyle: "a pearl-white note with a teal edge that softens and drips in the calm serif world" }],
+      styleGrammar: "Calm Serif's pearl stages and one deep-teal stage for the turn; its white chips for the numbers; avoids its isometric rooms.",
+      camera: "Close on the note, then pull back to reveal the shrinking basket; never move during a number.",
+      motion: "Slow, liquid melt; the one sharp move is the scale tipping at the turn.",
+      hook: "A hand holds a crisp hundred: a single drop falls from its edge.",
+      peaks: ["the basket that held ten items now holds six"],
+      payoff: "The same hand, the same note, now frozen into a savings card: it stops dripping.",
+      variety: "Close detail, wide stage, data, split frame in turn; the melt is the only thing that repeats, always further along.",
+      beats: [
+        { beat: "تخيّل إن معاك مية جنيه", purpose: "the viewer recognises their own money", feel: "recognition", image: "a hand holds a crisp note; a drop forms on its edge", treatment: "symbol", shot: "close detail, still", transition: "the drop falls into the next scene" },
+        { beat: "اللي اتغيّر هو قيمتها", purpose: "the number stayed, the value didn't", feel: "the turn", image: "a scale tips: the note on one side, a shrinking basket on the other", treatment: "metaphor", shot: "wide stage, pull-out", transition: "end" },
+      ],
+      rejected: [{ idea: "Coins stacking down like a bar chart", why: "a cliché; it shows the number, not the feeling" }],
+    };
+    const withConcept = { ...direction, concept };
+    await expect(call("flow_submit", { productionId: id, taskId: "t-direction", output: withConcept })).rejects.toThrow(/Guided mode/);
     const ask = await call("flow_ask", { productionId: id, kind: "direction", question: "Is this the right direction?", why: "It shapes every scene.", options: [{ id: "continue", label: "Yes, continue", recommended: true }, { id: "look", label: "Try another look" }], assetIds: [look.assetId, sample.assetId] });
     expect(app.store.get(id)!.status).toBe("waiting_for_user");
     const waiting = call("flow_wait", { productionId: id, approvalId: ask.approvalId, seconds: 20 });
     await app.tracker.command(id, { type: "resolve_approval", approvalId: ask.approvalId, choice: "continue" }); // the person, in the app
     expect((await waiting).answer.choice).toBe("continue");
-    next = await call("flow_submit", { productionId: id, taskId: "t-direction", output: direction });
+    next = await call("flow_submit", { productionId: id, taskId: "t-direction", output: withConcept });
     expect(next.task.kind).toBe("voice");
+    expect(app.store.get(id)!.direction!.concept).toMatchObject({ idea: concept.idea, motifs: [{ name: "melting note" }] });
     expect(next.card).toMatch(/text_to_speech/);
 
     // Narration, Studio project, word timing.
@@ -172,16 +197,21 @@ describe("SYRA Creative Flow over MCP", () => {
     const words = await call("flow_add_asset", { productionId: id, kind: "data", title: "Word timing", text: JSON.stringify({ words: [{ id: "w1", text: "تخيّل" }] }) });
     next = await call("flow_submit", { productionId: id, taskId: "t-timing", output: { words: 9, transcriptAssetId: words.assetId } });
     expect(next.task.kind).toBe("plan_scenes");
+    expect(next.card).toMatch(/Plan from the direction's concept/);
+
+    // A plan that repeats itself is refused with the reasons; the variety tags come with every scene.
+    const sc = (extra: Record<string, unknown>) => [
+      { title: "The hundred pounds", line: "تخيّل إن معاك مية جنيه", startSec: 0, endSec: 4, visual: "A banknote shrinking", onScreen: "١٠٠ جنيه", motion: "shrink", purpose: "recognise your own money", composition: "close detail", camera: "push-in", transition: "the drop falls", motif: "melting note" },
+      { title: "Value changed", line: "اللي اتغيّر هو قيمتها", startSec: 4, endSec: 9, visual: "Scale tipping", onScreen: "القيمة", motion: "tip", purpose: "the value changed", composition: "wide stage", camera: "pull-out", transition: "end", ...extra },
+    ];
+    await expect(call("flow_submit", { productionId: id, taskId: "t-scenes", output: { scenes: sc({ composition: "Close detail", camera: "Push-in" }) } })).rejects.toThrow(/scene plan repeats itself.*both use the composition "Close detail".*both use the camera move "Push-in"/);
+    await expect(call("flow_submit", { productionId: id, taskId: "t-scenes", output: { scenes: sc({ motif: "a ticking clock" }) } })).rejects.toThrow(/isn't one of the direction's motifs \(melting note\)/);
 
     // Two scenes: the plan grows to one build task per scene.
-    next = await call("flow_submit", {
-      productionId: id,
-      taskId: "t-scenes",
-      output: { scenes: [
-        { title: "The hundred pounds", line: "تخيّل إن معاك مية جنيه", startSec: 0, endSec: 4, visual: "A banknote shrinking", onScreen: "١٠٠ جنيه", motion: "shrink" },
-        { title: "Value changed", line: "اللي اتغيّر هو قيمتها", startSec: 4, endSec: 9, visual: "Scale tipping", onScreen: "القيمة", motion: "tip" },
-      ] },
-    });
+    next = await call("flow_submit", { productionId: id, taskId: "t-scenes", output: { scenes: sc({}) } });
+    // Everything the plan said about a scene is kept for whoever builds it.
+    expect(app.store.get(id)!.scenes[1]).toMatchObject({ visual: "Scale tipping", purpose: "the value changed", composition: "wide stage", camera: "pull-out", transition: "end" });
+    expect(next.brief.scenes[0]).toMatchObject({ visual: "A banknote shrinking", motif: "melting note" });
     const plan = app.store.get(id)!.plan!;
     expect(plan.tasks.filter((t) => t.kind === "build_scene").map((t) => t.id)).toEqual(["t-scene-1", "t-scene-2"]);
     expect(plan.tasks.find((t) => t.kind === "review")!.deps).toContain("t-scene-2");

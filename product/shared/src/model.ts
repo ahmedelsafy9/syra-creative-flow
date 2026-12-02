@@ -103,6 +103,38 @@ export interface VoiceChoice {
   route?: "fish" | "ai-studio" | "own";
 }
 
+/** One beat's creative intention (creative-direction skill 2.0): what it is for and how it is shown. */
+export interface BeatIntent {
+  beat: string;
+  purpose: string;
+  feel: string;
+  image: string;
+  treatment: "literal" | "metaphor" | "symbol" | "abstract" | "data";
+  shot: string;
+  transition: string;
+}
+
+/**
+ * The creative concept of a production (creative-direction skill 2.0): the idea, how it is told and shown inside the
+ * chosen SYRA Studio look, and an intention for every beat. Directions chosen before 2.0 have none.
+ */
+export interface DirectionConcept {
+  idea: string;
+  interpretation: string;
+  journey: string[];
+  motifs: { name: string; meaning: string; inStyle: string }[];
+  styleGrammar: string;
+  camera: string;
+  motion: string;
+  hook: string;
+  peaks?: string[];
+  payoff: string;
+  variety: string;
+  beats: BeatIntent[];
+  rejected: { idea: string; why: string }[];
+  production?: string;
+}
+
 export interface CreativeDirection {
   summary: string;
   tone: string;
@@ -113,6 +145,8 @@ export interface CreativeDirection {
   durationTargetSec: number;
   sceneCount: number;
   why: string;
+  /** The creative concept (creative-direction 2.0); absent in directions chosen before it. */
+  concept?: DirectionConcept;
 }
 
 export interface Stage {
@@ -215,6 +249,18 @@ export interface SceneSummary {
   startSec: number;
   endSec: number;
   frameAssetId?: string;
+  /** The plan for the scene, kept for whoever builds it (scene plans from before 2.0 kept only the fields above). */
+  visual?: string;
+  onScreen?: string;
+  motion?: string;
+  media?: "motion" | "image" | "clip";
+  /** Creative-direction 2.0: what the scene is for, and its variety tags. */
+  purpose?: string;
+  composition?: string;
+  camera?: string;
+  transition?: string;
+  metaphor?: string;
+  motif?: string;
 }
 
 export type StudioConnection = "unknown" | "connected" | "not_running" | "needs_update" | "busy";

@@ -39,7 +39,47 @@ export function DirectorPanel({ p, notify }: { p: Production; notify: (m: string
           {thumb && <img src={thumb.url} alt={`${d.look.name} look`} />}
           <div>
             <div className="name">{d.look.name}, {d.tone.toLowerCase()}</div>
+            {d.concept && (
+              <p className="concept-idea" dir="auto">
+                {d.concept.idea}
+              </p>
+            )}
             <p className="why">{d.why}</p>
+            {d.concept && (
+              <>
+                {d.concept.motifs.length > 0 && (
+                  <div className="chips" aria-label="Motifs">
+                    {d.concept.motifs.map((m) => (
+                      <span className="chip" key={m.name} title={`${m.meaning} · ${m.inStyle}`}>
+                        {m.name}
+                      </span>
+                    ))}
+                  </div>
+                )}
+                <details className="concept-more">
+                  <summary>The film, beat by beat</summary>
+                  <dl>
+                    <dt>Opening</dt>
+                    <dd dir="auto">{d.concept.hook}</dd>
+                    {(d.concept.peaks ?? []).length > 0 && (
+                      <>
+                        <dt>Peaks</dt>
+                        <dd dir="auto">{d.concept.peaks!.join(" · ")}</dd>
+                      </>
+                    )}
+                    <dt>Ending</dt>
+                    <dd dir="auto">{d.concept.payoff}</dd>
+                  </dl>
+                  <ol className="beats">
+                    {d.concept.beats.map((b, i) => (
+                      <li key={i} dir="auto">
+                        <b>{b.purpose}</b> {b.image} <span className="m">· {b.treatment} · {b.shot}</span>
+                      </li>
+                    ))}
+                  </ol>
+                </details>
+              </>
+            )}
             <dl>
               <dt>For</dt>
               <dd>{d.audience}</dd>
