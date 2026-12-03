@@ -16,13 +16,14 @@ import { CourseEngine, WorkError, type EngineDeps } from "./courses/engine.ts";
 import { scanFolders, scanVoiceFolders, scanVoices } from "./courses/intake.ts";
 import { CourseStore } from "./courses/store.ts";
 import { WorkerManager, type WorkerDeps } from "./courses/workers.ts";
-import { download } from "./engine/tracker.ts";
+import { download, FlowError } from "./engine/tracker.ts";
 import { StudioWriter } from "./studio/writer.ts";
 import { Tracker } from "./engine/tracker.ts";
 import { SAMPLE_SCRIPTS } from "./samples.ts";
 import { SkillCatalog } from "./skills/catalog.ts";
 import { installLibrary, type LibraryResult } from "./skills/library.ts";
 import { findClaude, setupClaude, type ClaudeSetupResult } from "./setup/claude.ts";
+import { agentConnections, connectAntigravity, connectCodex, type AgentId } from "./setup/agents.ts";
 import { SKILL_USES, SkillManager, UseList, useKeys } from "./skills/manage.ts";
 import { StudioClient } from "./studio/client.ts";
 import { ProductionStore } from "./store/productionStore.ts";
@@ -54,6 +55,8 @@ export interface AppOptions {
    * (this app, and Google Flow started this way). Absent in development runs and tests.
    */
   setup?: { googleFlow?: { command: string; args: string[]; env?: Record<string, string> } };
+  /** Where Codex's and Antigravity's config folders are (tests: a temporary folder; else the user's home). */
+  homeDir?: string;
   /** Tests replace the engine's file work (joining voice, probing, downloading). */
   engine?: Partial<Pick<EngineDeps, "joinVoice" | "probe" | "download" | "logoFile">>;
   /** Tests replace starting real Claude workers. */
@@ -91,12 +94,14 @@ export class App {
   /** A media file's length in seconds (SYRA Studio's ffprobe). */
   private readonly probe: (file: string) => Promise<number>;
   private mcpToken = "";
+  private readonly homeDir: string | undefined;
 
   constructor(o: AppOptions) {
     this.paths = o.paths;
     this.pickFolders = o.pickFolders;
     this.updates = o.updates;
     this.setupOptions = o.setup;
+    this.homeDir = o.homeDir;
     this.settings = new SettingsStore(o.paths.dataDir);
     this.store = new ProductionStore(() => this.settings.get().productionsFolder);
     this.courses = new CourseStore(() => this.settings.get().coursesFolder);
@@ -200,6 +205,16 @@ export class App {
     return `claude mcp add --scope user --transport http syra-creative-flow http://127.0.0.1:${this.settings.get().port}/mcp --header "Authorization: Bearer ${this.mcpToken}"`;
   }
 
+  /** Codex and Antigravity, connected with one click in Settings (owner, 2026-12-03). */
+  async connectAgent(agent: AgentId) {
+    const o = { url: `http://127.0.0.1:${this.settings.get().port}/mcp`, token: this.mcpToken, home: this.homeDir };
+    try {
+      return await (agent === "codex" ? connectCodex(o) : connectAntigravity(o));
+    } catch (e) {
+      throw new FlowError((e as Error).message);
+    }
+  }
+
   async status() {
     if (this.studio.state !== "connected") await this.studio.connect();
     const seen = this.tracker.directorSeenAt();
@@ -262,6 +277,7 @@ export class App {
     return {
       settings: this.settings.get(),
       connectCommand: this.connectCommand(),
+      agents: await agentConnections({ url: `http://127.0.0.1:${this.settings.get().port}/mcp`, token: this.mcpToken, home: this.homeDir }),
       directorSeenAt: this.tracker.directorSeenAt() ? new Date(this.tracker.directorSeenAt()!).toISOString() : null,
       skills: this.skillList(),
       skillProblems: this.skills.problems,

@@ -5,7 +5,13 @@ here was checked when written; verify anything marked *unverified* before relyin
 
 ---
 
-## NEWEST (2026-12-03) — one chat leads all the courses (docs/04 §10)
+## NEWEST (2026-12-03) — Connect Codex / Connect Antigravity buttons (docs/04 §7)
+
+Settings → "Connect Codex or Antigravity": one click writes SYRA Creative Flow (this PC's address and token) into
+Codex's `config.toml` or Antigravity's `mcp_config.json`, keeping everything else. `server/src/setup/agents.ts`,
+`test/agents.test.ts`.
+
+## Same day — one chat leads all the courses (docs/04 §10)
 
 After Start, the Courses screen shows the one sentence "Make my SYRA Creative Flow courses" at once. The agent chat
 that gets it (Claude, Antigravity, Codex…) is the lead: `flow_courses` tells it to start one sub-session per course with

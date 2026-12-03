@@ -99,7 +99,14 @@ session manager does:
 ## 7. Any agent, not only Claude (owner, 2026-12-01)
 
 - **Connecting.** Settings shows the one Claude Code command (owner's choice, 2026-12-02: the multi-agent command
-  and other connection forms were tried and taken out).
+  and other connection forms were tried and taken out). Since 2026-12-03 Settings also has **Connect Codex** and
+  **Connect Antigravity** buttons (`server/src/setup/agents.ts`, `POST /api/connect/codex|antigravity`). The app writes
+  only its own entry: in `~/.codex/config.toml` a `[mcp_servers.syra-creative-flow]` table with `url` and
+  `http_headers`, and in `~/.gemini/config/mcp_config.json` (and `~/.gemini/antigravity/mcp_config.json` if it
+  exists) an `mcpServers` entry with `serverUrl` and `headers`. The rest of each file is kept; Antigravity JSON it
+  can't read is left alone with the reason. Clicking again after a new token or port updates the entry. Checked with
+  the real Codex CLI 0.163 (`codex mcp get` reads it as streamable HTTP with the Bearer header); not yet with a live
+  Codex or Antigravity chat.
 - **Course sentences.** Like a single video's "Copy the sentence", every course has one sentence per session: the master
   and each lesson ("Give it to your own agents" on the Courses screen and the course page). Pasting one into any
   connected agent makes that agent that session. While an outside agent works on a session (any call in the last

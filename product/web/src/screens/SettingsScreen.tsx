@@ -6,6 +6,8 @@ import { timeAgo, useMeta, useSource } from "../data/hooks.ts";
 interface SettingsView {
   settings: { productionsFolder: string; approvals: "guided" | "autopilot"; voiceRoute: "fish" | "ai-studio" | "own"; disabledSkills: string[] };
   connectCommand: string;
+  /** Codex and Antigravity: on this PC, and connected to this app now (owner, 2026-12-03). */
+  agents?: { agent: "codex" | "antigravity"; installed: boolean; connected: boolean; files: string[] }[];
   directorSeenAt: string | null;
   skills: { id: string; title: string; description: string; category: string; version: string; on: boolean }[];
   skillProblems: { folder: string; problem: string }[];
@@ -24,6 +26,11 @@ const SAMPLE: SettingsView = {
 
 /** What the app's start-up setup did for each of the agent's connections, in plain words. */
 const CONNECT: Record<string, string> = { added: "connected", updated: "reconnected", ok: "connected", left: "connected (your own setup)", skipped: "not shipped", failed: "couldn't be connected" };
+
+const AGENTS: Record<"codex" | "antigravity", { name: string; restart: string }> = {
+  codex: { name: "Codex", restart: "Restart Codex (the app or the terminal) to use it." },
+  antigravity: { name: "Antigravity", restart: "Restart Antigravity, or refresh its MCP servers, to use it." },
+};
 
 const HELPERS = [
   { name: "SYRA Studio", what: "Builds, previews and renders the video. Its own MCP server; open SYRA Studio first." },
@@ -54,6 +61,21 @@ export function SettingsScreen() {
     if (!live) return;
     const r = await fetch("/api/settings", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(patch) });
     notify(r.ok ? "Saved." : (((await r.json().catch(() => ({}))) as { error?: string }).error ?? "That wasn't saved."));
+  }
+
+  const [connecting, setConnecting] = useState<string | null>(null);
+  async function connect(agent: "codex" | "antigravity") {
+    if (!live) return notify("This is the prototype: nothing is connected.");
+    setConnecting(agent);
+    try {
+      const r = await fetch(`/api/connect/${agent}`, { method: "POST" });
+      const j = (await r.json().catch(() => ({}))) as { error?: string; result?: string };
+      if (!r.ok) return notify(j.error ?? `${AGENTS[agent].name} wasn't connected.`);
+      notify(`${AGENTS[agent].name} ${j.result === "ok" ? "was already connected" : "is connected"}. ${AGENTS[agent].restart}`);
+      setView(await (await fetch("/api/settings")).json());
+    } finally {
+      setConnecting(null);
+    }
   }
 
   const copy = (text: string) => navigator.clipboard.writeText(text).then(() => notify("Copied."), () => notify("Couldn't copy: select the text and copy it."));
@@ -110,6 +132,29 @@ export function SettingsScreen() {
             </span>
             <span className="help">It adds SYRA Creative Flow to Claude as an MCP server on this PC (127.0.0.1 only). The token in it is a local password between Claude and this app, not an API key. Then open a new Claude chat, paste your script and say "make this video with SYRA Creative Flow".</span>
           </div>
+        </div>
+      </section>
+
+      <section>
+        <div>
+          <h2>Connect Codex or Antigravity</h2>
+          <p className="sub">One click each, once per PC. The app adds SYRA Creative Flow to the agent's own settings and changes nothing else there.</p>
+        </div>
+        <div>
+          {(view.agents ?? [{ agent: "codex" as const, installed: false, connected: false, files: [] }, { agent: "antigravity" as const, installed: false, connected: false, files: [] }]).map((a) => (
+            <div className="status-row" key={a.agent}>
+              <span className="k">
+                <b style={{ fontWeight: 500 }}>{AGENTS[a.agent].name}</b>
+                <span className="help" style={{ display: "block", fontSize: 12.5, color: "var(--mute)" }}>
+                  {a.connected ? "Connected to this app" : a.installed ? "Not connected yet" : "Not found on this PC (you can still connect it before installing)"}
+                </span>
+              </span>
+              <button type="button" className={`btn small${a.connected ? " quiet" : ""}`} disabled={connecting === a.agent} onClick={() => void connect(a.agent)}>
+                {connecting === a.agent ? "Connecting…" : a.connected ? "Connect again" : `Connect ${AGENTS[a.agent].name}`}
+              </button>
+            </div>
+          ))}
+          <p className="help" style={{ margin: "10px 0 0", fontSize: 12.5, color: "var(--mute)" }}>Then open a chat in it and say "make this video with SYRA Creative Flow", or "Make my SYRA Creative Flow courses" for courses.</p>
         </div>
       </section>
 

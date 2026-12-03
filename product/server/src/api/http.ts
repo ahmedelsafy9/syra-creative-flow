@@ -129,6 +129,10 @@ async function handle(app: App, req: IncomingMessage, res: ServerResponse) {
   }
   if (method === "GET" && a === "settings") return json(res, await app.settingsView());
   if (method === "POST" && a === "settings") return json(res, await app.updateSettings(await body(req)));
+  if (method === "POST" && a === "connect" && id) {
+    if (id !== "codex" && id !== "antigravity") throw new HttpError(404, "The app connects Codex and Antigravity here; Claude is connected by itself.");
+    return json(res, await app.connectAgent(id));
+  }
   if (method === "POST" && a === "uploads") return json(res, await app.upload(req.headers["x-file-name"]?.toString() ?? "file", req.headers["content-type"]?.toString() ?? "", await raw(req, UPLOAD_LIMIT)));
   if (method === "GET" && a === "events" && !id) return streamList(app, req, res);
   if (a === "skills") {
