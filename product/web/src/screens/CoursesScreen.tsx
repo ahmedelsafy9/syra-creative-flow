@@ -6,7 +6,6 @@ import { ArrowDown, ArrowUp, Check, ChevronDown, ChevronRight, CopyCheck, Folder
 import type { CourseLanguage, CourseScan, CourseSource, CourseSummary, LessonState, NewBatchRequest, SavedTheme } from "@syra-flow/shared";
 import { useToast } from "../components/bits.tsx";
 import { CourseAgentCard } from "../components/CourseAgentCard.tsx";
-import { CheckpointBox } from "../components/CheckpointBox.tsx";
 import { ListenBox } from "../components/ListenBox.tsx";
 import { EMPTY_PICKS, PicksEditor, picksProblems, type PicksDraft } from "../components/PicksEditor.tsx";
 import { bulk, type BulkOptions, type CoursesView } from "../data/bulk.ts";
@@ -55,6 +54,11 @@ export function CoursesScreen() {
   const [made, setMade] = useState<CoursesView>({ batches: [], courses: [] });
   const [toast, notify] = useToast();
   const keySeq = useRef(0);
+  /** The one sentence's card: brought into view as soon as courses are started (owner, 2026-12-03). */
+  const agentCard = useRef<HTMLElement>(null);
+  const [justStarted, setJustStarted] = useState(false);
+  /** A finished lesson playing inside its course's row. */
+  const [playing, setPlaying] = useState<{ courseId: string; n: number } | null>(null);
 
   const live = source.kind === "live";
   const refresh = useCallback(async () => {
@@ -170,12 +174,21 @@ export function CoursesScreen() {
       setDrafts([]);
       setBatchTitle("");
       await refresh();
+      setJustStarted(true);
     } catch (e) {
       notify((e as Error).message);
     } finally {
       setBusy(null);
     }
   }
+
+  // After Start: the sentence for the agent is the next thing to do, so it comes into view.
+  useEffect(() => {
+    if (!justStarted || !agentCard.current) return;
+    agentCard.current.scrollIntoView({ behavior: "smooth", block: "center" });
+    const t = setTimeout(() => setJustStarted(false), 2_500);
+    return () => clearTimeout(t);
+  }, [justStarted, made]);
 
   const pickerProps = {
     // The start screen's own choices: looks from SYRA Studio's library, its voice options and the skills.
@@ -391,8 +404,10 @@ export function CoursesScreen() {
       {made.courses.length > 0 && (
         <section className="recent made-courses" aria-labelledby="made-h">
           <h2 id="made-h">Courses</h2>
-          {made.workers && (
+          {made.workers && anyRunning && (
             <CourseAgentCard
+              ref={agentCard}
+              flash={justStarted}
               waiting={(made.workers.sessions ?? []).filter((s) => s.state === "queued").length}
               running={(made.workers.sessions ?? []).filter((s) => s.state === "running").length}
               appSessions={made.workers.max}
@@ -406,13 +421,13 @@ export function CoursesScreen() {
                 {made.workers.waiting > 0 && ` · ${made.workers.waiting} waiting for a free place`}
                 {made.studio === "waiting" && " · waiting for SYRA Studio: open it"}
               </span>
-              <label className="max-workers" title="Every course has a master session and one session per lesson. This many run at the same time; the others wait their turn and continue where they stopped.">
-                Sessions at once
+              <label className="max-workers" title="Sessions the app starts by itself with Claude Code, besides your agent chat. 0: only your agent chat runs the courses, from the one sentence.">
+                The app's own sessions
                 <select value={made.workers.auto ? "auto" : String(made.workers.max)} onChange={(e) => void bulk.setWorkers(e.target.value === "auto" ? "auto" : Number(e.target.value)).then(() => refresh()).catch((x: Error) => notify(x.message))}>
                   <option value="auto">{made.workers.auto ? `Automatic (${made.workers.max}, from this PC's memory)` : "Automatic (from this PC's memory)"}</option>
                   {[0, 2, 4, 6, 8, 10, 13, 16, 20, 26, 32, 40, 52, 65].map((n) => (
                     <option key={n} value={n}>
-                      {n === 0 ? "0 (only my own agents)" : n === 65 ? "65 (5 courses × 13, all at once)" : n}
+                      {n === 0 ? "None (my agent chat leads)" : n === 65 ? "65 (5 courses × 13, all at once)" : n}
                     </option>
                   ))}
                 </select>
@@ -472,7 +487,14 @@ export function CoursesScreen() {
                       <span className="tiles" aria-label="Lessons">
                         {c.lessons.map((l) =>
                           l.state === "done" ? (
-                            <a key={l.n} className="tile done" href={bulk.videoUrl(c.id, l.n)} target="_blank" rel="noreferrer" title={`${l.code} ${l.title}: done, play the video`} />
+                            <button
+                              key={l.n}
+                              type="button"
+                              className={`tile done${playing?.courseId === c.id && playing.n === l.n ? " on" : ""}`}
+                              title={`${l.code} ${l.title}: done, play the video here`}
+                              aria-label={`Play ${l.code} ${l.title}`}
+                              onClick={() => setPlaying(playing?.courseId === c.id && playing.n === l.n ? null : { courseId: c.id, n: l.n })}
+                            />
                           ) : (
                             <i key={l.n} className={`tile ${l.state}`} title={`${l.code} ${l.title}: ${STATE_LABEL[l.state]}${l.note ? ` · ${l.note}` : ""}`} />
                           ),
@@ -483,7 +505,20 @@ export function CoursesScreen() {
                           </span>
                         )}
                       </span>
-                      <CheckpointBox courseId={c.id} title={c.title} checkpoints={c.checkpoints} onDone={refresh} notify={notify} />
+                      {playing?.courseId === c.id && c.lessons.some((l) => l.n === playing.n && l.state === "done") && (
+                        <span className="course-play">
+                          <video key={playing.n} src={bulk.videoUrl(c.id, playing.n)} controls autoPlay preload="metadata" className={c.picks.aspect === "9:16" ? "tall" : c.picks.aspect === "1:1" ? "square" : ""} />
+                          <span className="now" dir="auto">
+                            {(() => {
+                              const l = c.lessons.find((x) => x.n === playing.n)!;
+                              return `${l.code} ${l.title}`;
+                            })()}
+                            <button type="button" className="btn quiet small" onClick={() => setPlaying(null)}>
+                              Close
+                            </button>
+                          </span>
+                        </span>
+                      )}
                       <ListenBox course={c} onDone={refresh} notify={notify} />
                       {c.lessons
                         .filter((l) => l.state === "needs_you" || l.note)
@@ -498,7 +533,7 @@ export function CoursesScreen() {
               </div>
             );
           })}
-          <p className="hint">Courses start as soon as they are saved. Each course has its own agent sessions: a master session (plan, voice, frame, sample, final check) and one session per lesson. They run while they have work and continue their own conversation when they start again. Every course's frame and 3-second sample are made first, before any lesson: approve them all here in one go, and the lessons are then made course by course without you. SYRA Studio uses one window per course and renders one video at a time. A green square plays the finished lesson.</p>
+          <p className="hint">Courses start as soon as they are saved. Give the one sentence to one agent chat: it leads every course, starting a session per course (plan, voice, frame, final check), and each course session starts a session per lesson. The courses are made one after another, without you. SYRA Studio uses one window per course and renders one video at a time. A green square plays the finished lesson here.</p>
         </section>
       )}
       {toast}

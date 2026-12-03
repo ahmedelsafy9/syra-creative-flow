@@ -82,7 +82,7 @@ export function sessionBrief(name: string): string {
   if (!p) return `You are a SYRA Creative Flow worker: bulk production of whole courses. ${COMMON}`.replaceAll("{NAME}", name);
   const role =
     p.role === "master"
-      ? `You are the master session of one course in SYRA Creative Flow's bulk production (worker "${name}"). You keep the course one series: you plan it from every script, choose its voice, design its frame, make a 3-second sample the team approves, and at the end compare every lesson side by side and send fixes back to the lessons that don't match. Twelve or so lesson sessions make the lessons at the same time from what you set.`
+      ? `You are the master session of one course in SYRA Creative Flow's bulk production (worker "${name}"). You keep the course one series: you plan it from every script, choose its voice, design its frame, and at the end compare every lesson side by side and send fixes back to the lessons that don't match. Twelve or so lesson sessions make the lessons at the same time from what you set.`
       : `You are the session of lesson ${p.lesson} of one course in SYRA Creative Flow's bulk production (worker "${name}"). You make this lesson, and only it, from start to finish: its narration, its scene plan, every one of its scenes, and its review, in the course's approved look, plan and style. The other lessons have sessions of their own, and the course's master session may send you fixes.`;
   return `${role}\n${COMMON}`.replaceAll("{NAME}", name);
 }
@@ -124,7 +124,7 @@ export class WorkerManager {
     const live = new Set([...this.workers.keys(), ...this.d.engine.activeNames()]);
     return {
       max: sessionsAtOnce(this.d.settings()),
-      auto: this.d.settings().workers.sessions === undefined,
+      auto: this.d.settings().workers.sessions === undefined && !!this.d.settings().workers.auto,
       waiting: d.ready.filter((r) => !live.has(r.name)).length,
       waitingForBrowser: d.browserReady,
       sessions: this.d.engine.sessionList(live),
@@ -197,7 +197,7 @@ export class WorkerManager {
     const live = new Set([...this.workers.keys(), ...this.d.engine.activeNames()]);
     // A task held by a session that isn't running (the app restarted, the process stopped): that session first.
     const orphans = [...new Set(d.leased.map((l) => l.worker))].filter((n) => parseSession(n) && !live.has(n));
-    // Then the sessions with work: masters first (they bring every course's frame and sample to the team), then the
+    // Then the sessions with work: masters first (each course's plan, voice and frame), then the
     // lessons course by course, the course in production first (courses are made one at a time, docs/04 §5).
     const ready = d.ready
       .filter((r) => !live.has(r.name) && !orphans.includes(r.name))

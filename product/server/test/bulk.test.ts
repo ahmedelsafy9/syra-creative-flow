@@ -169,7 +169,6 @@ describe("a whole course, the way a worker makes it", () => {
     const heard: string[] = [];
     let answering = false;
     const post = (path: string, b: unknown) => fetch(`${base}${path}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(b) });
-    const looked: string[] = [];
     // One answer at a time: the team marks itself busy before anything it awaits, so two ticks never overlap (on a
     // slower machine a tick can outlast the 20 ms between them: GitHub's build, 2026-12-01).
     const team = setInterval(async () => {
@@ -182,35 +181,8 @@ describe("a whole course, the way a worker makes it", () => {
       }
     }, 20);
     const answerOnce = async () => {
-      // The master session's checkpoints, on the course page: the frame is sent back once with a note, then approved;
-      // the sample is played and approved.
-      const cps = (((await (await fetch(`${base}/api/courses`)).json()) as any).courses[0].checkpoints ?? []) as any[];
+      // No frame approval and no sample (owner, 2026-12-03): the team only listens to the narrations.
       const c = app.courses.all()[0]!;
-      const frame = cps.find((x) => x.kind === "frame" && x.state === "ready");
-      const sample = cps.find((x) => x.kind === "sample" && x.state === "ready");
-      if (frame || sample) {
-        // The frame and the sample are made without stopping and come to the team together (owner, 2026-12-02).
-        expect(frame && sample).toBeTruthy();
-        expect(frame.stills).toBe(2);
-        const still = await fetch(`${base}/api/courses/${c.id}/frame/1`);
-        expect(still.headers.get("content-type")).toBe("image/png");
-        await still.arrayBuffer();
-        expect(sample.video).toBe(true);
-        const v = await fetch(`${base}/api/courses/${c.id}/sample`);
-        expect(v.headers.get("content-type")).toBe("video/mp4");
-        await v.arrayBuffer();
-        // Nothing of any lesson was designed before the team's yes.
-        expect(c.tasks!.some((t) => t.kind === "lesson_scenes" && t.status !== "waiting")).toBe(false);
-        if (!looked.includes("preview")) {
-          // Notes go to the frame, which remakes the sample too.
-          looked.push("preview");
-          expect((await post(`/api/courses/${c.id}/checkpoint/course`, { redo: "Make the logo corner quieter" })).status).toBe(200);
-        } else {
-          looked.push("preview-ok");
-          expect((await post(`/api/courses/${c.id}/checkpoint/course`, { ok: true })).status).toBe(200);
-        }
-        return;
-      }
       const ready = c.lessons.filter((l) => l.state === "listen");
       if (!ready.length) return;
       {
@@ -241,12 +213,29 @@ describe("a whole course, the way a worker makes it", () => {
     const courseId = app.courses.all()[0]!.id;
     const sessions = [`${courseId}.master`, `${courseId}.L01`, `${courseId}.L02`];
     const ran: string[] = [];
+    let probed = false;
     for (let round = 0; round < 600 && app.courses.all()[0]!.status !== "done"; round++) {
       const ready = new Set(app.engine.demand().ready.map((r) => r.name));
       const worker = sessions.find((n) => ready.has(n));
       if (!worker) {
         await new Promise((r) => setTimeout(r, 15));
         continue;
+      }
+      if (worker !== sessions[0] && !probed && app.courses.all()[0]!.tasks!.find((t) => t.kind === "course_frame")?.status === "done") {
+        // The lead (owner, 2026-12-03): one chat given "Make my SYRA Creative Flow courses" starts a sub-session per
+        // course with its sentence; the course session starts its lessons' sub-sessions.
+        probed = true;
+        const lead = JSON.parse((await tool("flow_courses", {})).text);
+        expect(lead.howTo).toMatch(/^You lead all these courses/);
+        const mine = lead.courses.find((c: any) => c.courseId === courseId);
+        expect(mine.courseSession.sentence).toBe(`Direct my SYRA Creative Flow course “Speaking”: you are its course session (the master of its lesson sessions), worker "${courseId}.master".`);
+        expect(mine.freeLessonSessions.find((s: any) => s.worker === worker).sentence).toMatch(new RegExp(`^Make lesson \\d \\(“.+”\\) of my SYRA Creative Flow course “Speaking”: you are its lesson session, worker "${worker}"\\.$`));
+        expect(JSON.parse((await tool("flow_courses", { course: "Speaking" })).text).howTo).toMatch(/^You are the course session of “Speaking” \(worker "[^"]+\.master"\)/);
+        // The course session with nothing of its own to do is given its free lessons' sentences.
+        const idle = (await tool("flow_work", { worker: sessions[0] })).text;
+        expect(idle).not.toMatch(/taskId:/);
+        expect(idle).toMatch(/^Nothing for the course session right now\. Start one sub-session of your own per free lesson session/);
+        expect(idle).toContain(`worker \\"${worker}\\"`);
       }
       ran.push(worker);
       let card = (await tool("flow_work", { worker })).text;
@@ -314,16 +303,6 @@ describe("a whole course, the way a worker makes it", () => {
         reviews++;
         // The first review of lesson 1 sends scene 1 back once; every other review passes.
         output = kind === "L01-review" && reviews === 1 ? { passed: false, redo: [{ scene: 1, why: "Make the title bigger" }] } : { passed: true, redo: [] };
-      } else if (kind === "sample") {
-        // The master's 3-second sample: a real moment of lesson 1, inside its narration (10 s here).
-        expect(worker).toBe(`${courseId}.master`);
-        expect(card).toMatch(/0@0\.00 Welcome/);
-        const late = await tool("flow_work_submit", { taskId, lease, worker, output: { start: 8, html: scene("sample-scene") } });
-        expect(late.text).toMatch(/must start by 7\.00 s/);
-        const wrongId = await tool("flow_work_submit", { taskId, lease, worker, output: { start: 2.1, html: scene("L01-s01") } });
-        expect(wrongId.text).toMatch(/must be the composition "sample-scene"/);
-        expect((await tool("flow_work_try", { taskId, lease, output: { start: 2.1, html: scene("sample-scene") } })).images).toBe(1);
-        output = { start: 2.1, html: scene("sample-scene") };
       } else if (kind === "check") {
         // The master's final check: one contact sheet per lesson; one round of fixes for lesson 2.
         expect(worker).toBe(`${courseId}.master`);
@@ -358,6 +337,7 @@ describe("a whole course, the way a worker makes it", () => {
     for (const f of ["Voices/L01 Stand still.wav", "Voices/L02 Breathe.wav", "L01 Stand still.mp4", "L02 Breathe.mp4"]) expect(existsSync(join(dir, "Team share", "Speaking", f)), f).toBe(true);
     expect(course.lessons[0]!.videoFile).toMatch(/output[\\/]L01 Stand still\.mp4$/);
     expect(course.tasks!.every((t) => t.status === "done")).toBe(true);
+    expect(probed).toBe(true);
     // The order a worker gets: the plan and frame first, voices before scenes, lesson 1 before lesson 2.
     expect(seen[0]).toBe("plan");
     expect(seen.indexOf("frame")).toBeLessThan(seen.indexOf("L01-scenes"));
@@ -376,11 +356,9 @@ describe("a whole course, the way a worker makes it", () => {
     expect(studio.overlaps).toEqual([]);
     // Each lesson rendered alone as its own page, with the narration after the intro.
     // (Either may render first: lesson 1 is checked twice, so lesson 2 can be ready before it.)
-    // The sample rendered first, and again after the team's notes remade the frame and the sample; lesson 2 rendered
-    // again after the master's final check sent it a fix.
+    // Only lessons render (no sample); lesson 2 rendered again after the master's final check sent it a fix.
     const renders = studio.calls.filter((c) => c.name === "render").map((c) => c.args.composition);
-    expect(renders.slice(0, 2)).toEqual(["sample.html", "sample.html"]);
-    expect(renders.slice(2).sort()).toEqual(["lesson-01.html", "lesson-02.html", "lesson-02.html"]);
+    expect(renders.sort()).toEqual(["lesson-01.html", "lesson-02.html", "lesson-02.html"]);
     const page = studio.files.get("lesson-02.html")!;
     expect(page).toMatch(/id="L02-voice" src="media\/L02-voice\.wav" data-start="4"/);
     expect(page).toMatch(/data-composition-src="compositions\/L02-s02\.html"/);
@@ -390,18 +368,10 @@ describe("a whole course, the way a worker makes it", () => {
     expect(studio.files.get("compositions/L02-s01.html")).toMatch(/@font-face \{ font-family: "Readex Pro"; src: url\("\.\.\/fonts\/readex\.woff2"\)/);
     expect(studio.files.get("compositions/L02-outro.html")).toMatch(/Course complete: Speaking/);
 
-    // The master session's preview: the frame and sample went back once with the team's note (both were made again),
-    // then both were approved together.
-    expect(looked).toEqual(["preview", "preview-ok"]);
-    expect(cards.get("frame")).toHaveLength(2);
-    expect(cards.get("frame")![1]).toMatch(/asked: "Make the logo corner quieter"/);
-    expect(cards.get("sample")).toHaveLength(2);
-    expect(course.frame!.stills).toHaveLength(2);
-    // The sample: lesson 1's narration from 2.1 s, between the course background and the logo overlay.
-    expect(course.sample).toMatchObject({ lesson: 1, start: 2.1, duration: 3, page: "sample.html" });
-    expect(studio.files.get("sample.html")).toMatch(/id="sample-voice" src="media\/L01-voice\.wav" data-start="0" data-duration="3" data-media-start="2\.1"/);
-    expect(seen.indexOf("sample")).toBeLessThan(seen.indexOf("L01-scenes"));
-    expect(seen.indexOf("sample")).toBeLessThan(seen.indexOf("L02-scenes"));
+    // No frame approval and no sample (owner, 2026-12-03): the frame is designed once and the lessons follow it.
+    expect(cards.get("frame")).toHaveLength(1);
+    expect(seen.includes("sample")).toBe(false);
+    expect(course.tasks!.some((t) => ["frame_approve", "course_sample", "sample_render", "sample_approve"].includes(t.kind))).toBe(false);
     // The final check came last, once; its fix rebuilt lesson 2's scene 2 and lesson 2 was checked and rendered again.
     expect(seen.filter((k) => k === "check")).toHaveLength(1);
     expect(seen.filter((k) => k === "L02-s02")).toHaveLength(2);
@@ -425,8 +395,6 @@ describe("a whole course, the way a worker makes it", () => {
     expect(lines.some((t) => /^Done: L02: render the video$/.test(t))).toBe(true);
     expect(lines.some((t) => /^The master session started: Check the whole course$/.test(t))).toBe(true);
     expect(lines.some((t) => /^L02's session started: L02: plan the scenes$/.test(t))).toBe(true);
-    expect(lines.some((t) => /^You sent the course frame back: “Make the logo corner quieter”$/.test(t))).toBe(true);
-    expect(lines.some((t) => /^You approved the sample: the lessons are designed now\.$/.test(t))).toBe(true);
     // Newest first.
     expect(Date.parse(a.activity[0].at)).toBeGreaterThanOrEqual(Date.parse(a.activity.at(-1).at));
     expect((await fetch(`${base}/api/courses/nope/activity`)).status).toBe(404);

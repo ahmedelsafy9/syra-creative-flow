@@ -708,6 +708,15 @@ body::before {
 .course-status.paused { background: var(--wait-wash); color: var(--wait); }
 a.tile.done { display: inline-block; cursor: pointer; }
 a.tile.done:hover { box-shadow: 0 0 0 2px var(--done-wash); }
+button.tile.done { display: inline-block; cursor: pointer; padding: 0; }
+button.tile.done:hover, button.tile.done.on { box-shadow: 0 0 0 2px var(--done-wash); }
+.course-play { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+.course-play video { width: 100%; max-width: 640px; aspect-ratio: 16 / 9; background: #000; border-radius: 10px; }
+.course-play video.tall { max-width: 270px; aspect-ratio: 9 / 16; }
+.course-play video.square { max-width: 420px; aspect-ratio: 1; }
+.course-play .now { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--ink-2, inherit); }
+.needs.flash { animation: cardflash 1.2s ease-in-out 2; }
+@keyframes cardflash { 50% { box-shadow: 0 0 0 3px var(--violet-wash); border-color: var(--violet); } }
 
 /* Each course's own choices, and listening to the voices before SYRA Studio (bulk, 2026-11-28). */
 .cd-picks-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; margin-bottom: 10px; font-size: 13.5px; color: var(--ink-2); }
@@ -741,16 +750,6 @@ a.tile.done:hover { box-shadow: 0 0 0 2px var(--done-wash); }
 
 /* A course's own page (#/c/<id>): the production page's panels, for a whole course. */
 .course-page .listen-box { margin-bottom: 18px; }
-/* The master session's checkpoints: the course frame's stills and the 3-second sample (docs/04 §3). */
-.checkpoint-box { border-color: var(--violet); background: var(--violet-wash); }
-.checkpoint-box .lb-head > svg { color: var(--violet); }
-.checkpoint-box .cp { display: grid; gap: 10px; }
-.checkpoint-box .cp + .cp { padding-top: 10px; border-top: 1px solid var(--line); }
-.cp-stills { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
-.cp-stills a, .recent li .cp-stills a { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; padding: 0; border: 0; color: inherit; text-decoration: none; }
-.cp-stills img { width: 100%; aspect-ratio: 16 / 9; object-fit: contain; background: #000; border-radius: var(--r-m); border: 1px solid var(--line); }
-.cp-stills .d { font-size: 12.5px; color: var(--mute); }
-.cp-video { width: min(100%, 640px); aspect-ratio: 16 / 9; background: #000; border-radius: var(--r-m); }
 .session-list { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
 .session-list li { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface-solid); font-size: 12.5px; color: var(--ink-2); }
 .session-list li i { width: 7px; height: 7px; border-radius: 50%; background: var(--line); flex: none; }

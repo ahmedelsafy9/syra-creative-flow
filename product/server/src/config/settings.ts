@@ -27,14 +27,15 @@ export const SettingsSchema = z.object({
   themes: z.array(z.object({ name: z.string(), primary: z.string(), secondary: z.string() })).default([]),
   /**
    * The Claude sessions of bulk production (docs/04-course-sessions.md): a master session per course and a session per
-   * lesson, at most `sessions` running at once (unset: as many as this PC's memory holds, `defaultSessions()`; 0: none,
-   * the team starts sessions by hand). `max` is the old worker count, no longer used. `claudePath` when the Claude CLI
+   * lesson, at most `sessions` running at once (`auto`: as many as this PC's memory holds, `defaultSessions()`; unset or
+   * 0: none, the team's own agents run them from the one sentence, owner 2026-12-03). `max` is the old worker count, no longer used. `claudePath` when the Claude CLI
    * isn't found by itself; `model` to choose one (empty: Claude's default).
    */
   workers: z
     .object({
       max: z.number().int().min(0).max(12).default(4),
       sessions: z.number().int().min(0).max(MAX_SESSIONS).optional(),
+      auto: z.boolean().optional(),
       model: z.string().max(60).optional(),
       claudePath: z.string().max(400).optional(),
     })
@@ -51,9 +52,12 @@ export function defaultSessions(totalBytes = totalmem()): number {
   return Math.max(2, Math.min(MAX_SESSIONS, Math.floor((gb - 12) / 0.5)));
 }
 
-/** The sessions allowed at once now: the team's number, or this PC's default. */
+/**
+ * The app's own sessions allowed at once: the team's number, this PC's default when the team chose Automatic, else none
+ * (owner, 2026-12-03: the agent chat given the one sentence leads the courses and starts their sessions).
+ */
 export function sessionsAtOnce(s: Settings): number {
-  return s.workers.sessions ?? defaultSessions();
+  return s.workers.sessions ?? (s.workers.auto ? defaultSessions() : 0);
 }
 
 export class SettingsStore {

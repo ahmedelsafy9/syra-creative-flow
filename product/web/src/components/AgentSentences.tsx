@@ -13,7 +13,7 @@ export function AgentSentences({ courseId, title, lessons, notify }: { courseId:
       () => notify(`Copied ${who}'s sentence. Paste it in your agent.`),
       () => notify("Couldn't copy: select the line and copy it."),
     );
-  const rows = [{ who: "The master session", line: agentSentence(courseId, title) }, ...lessons.map((l) => ({ who: `L${String(l.n).padStart(2, "0")}`, line: agentSentence(courseId, title, l) }))];
+  const rows = [{ who: "The course session", line: agentSentence(courseId, title) }, ...lessons.map((l) => ({ who: `L${String(l.n).padStart(2, "0")}`, line: agentSentence(courseId, title, l) }))];
   return (
     <div className="agent-lines">
       <button type="button" className="btn quiet small" aria-expanded={open} onClick={() => setOpen(!open)}>
@@ -21,7 +21,7 @@ export function AgentSentences({ courseId, title, lessons, notify }: { courseId:
       </button>
       {open && (
         <>
-          <p className="help">Paste a line into any agent connected to SYRA Creative Flow (Settings shows how to connect one). Start with the master session; each lesson can go to its own agent. The app starts no session of its own for one an agent is working on.</p>
+          <p className="help">Paste a line into any agent connected to SYRA Creative Flow (Settings shows how to connect one). Start with the course session; each lesson can go to its own agent. (The one sentence above does all this for you.) The app starts no session of its own for one an agent is working on.</p>
           <ul>
             {rows.map((r) => (
               <li key={r.who}>
@@ -29,7 +29,7 @@ export function AgentSentences({ courseId, title, lessons, notify }: { courseId:
                 <span className="line" dir="auto">
                   {r.line}
                 </span>
-                <button type="button" className="btn small" onClick={() => void copy(r.line, r.who === "The master session" ? "the master session" : r.who)}>
+                <button type="button" className="btn small" onClick={() => void copy(r.line, r.who === "The course session" ? "the course session" : r.who)}>
                   <Copy /> Copy
                 </button>
               </li>

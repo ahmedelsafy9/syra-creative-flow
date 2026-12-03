@@ -12,8 +12,8 @@ import { PassThrough } from "node:stream";
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { App } from "../src/app.ts";
-import { defaultSessions } from "../src/config/settings.ts";
-import { previewMade, settle, stuckOnFailures } from "../src/courses/engine.ts";
+import { defaultSessions, sessionsAtOnce, SettingsSchema } from "../src/config/settings.ts";
+import { settle } from "../src/courses/engine.ts";
 import { limitIn, limitMessage, sessionBrief, summarize } from "../src/courses/workers.ts";
 import type { Course } from "@syra-flow/shared";
 import { StudioClient, type StudioState } from "../src/studio/client.ts";
@@ -151,9 +151,12 @@ describe("Claude sessions started by the app", () => {
   it("allows as many sessions at once as the PC's memory holds, unless the team chose a number", async () => {
     const GB = 1024 ** 3;
     expect([8, 16, 24, 32, 64].map((g) => defaultSessions(g * GB))).toEqual([2, 8, 24, 40, 65]);
+    // Unset: none (owner, 2026-12-03: the agent chat given the one sentence leads the courses).
+    expect(sessionsAtOnce(SettingsSchema.parse({}))).toBe(0);
     expect((await app.setWorkers({ auto: true })).auto).toBe(true);
     expect(app.settings.get().workers.sessions).toBeUndefined();
-    await app.setWorkers({ max: 0 });
+    expect(sessionsAtOnce(app.settings.get())).toBe(defaultSessions());
+    expect((await app.setWorkers({ max: 0 })).auto).toBe(false);
   });
 
   it("briefs each session on its role", () => {
@@ -210,33 +213,22 @@ describe("courses made one at a time (owner, 2026-12-01)", () => {
     expect(c.tasks![1]!.status).toBe("ready");
   });
 
-  it("makes every course's frame and sample before any lesson (owner, 2026-12-02)", async () => {
-    // A course whose sample isn't rendered yet holds every course's lessons, its own and the others'.
-    const t = (id: string, kind: string, status: string, deps: string[] = [], lesson?: number) => ({ id: `c:${id}`, kind, by: "claude", title: id, ...(lesson ? { lesson } : {}), deps: deps.map((d) => `c:${d}`), status, attempts: 0 });
-    const c = {
-      id: "c",
-      status: "running",
-      lessons: [{ n: 1, code: "L01", title: "One", state: "waiting" }],
-      previewsFirst: { id: "b", title: "Course B" },
-      tasks: [t("sample-render", "sample_render", "done"), t("L01-transcribe", "lesson_transcribe", "done", [], 1), t("L01-scenes", "lesson_scenes", "waiting", ["L01-transcribe"], 1)],
-    } as unknown as Course;
-    expect(previewMade(c)).toBe(true);
-    settle(c);
-    expect(c.tasks![2]!.status).toBe("waiting");
-    expect(c.lessons[0]).toMatchObject({ state: "waiting", note: "Waiting for “Course B”'s frame and sample: every course's preview is made before any lesson" });
-    delete c.previewsFirst;
-    settle(c);
-    expect(c.tasks![2]!.status).toBe("ready");
-    // The engine names the first course in line whose preview isn't made: here every course's sample still waits.
-    const look = () => {
-      const all = courseIds.map((id) => app.courses.get(id)!).filter((x) => x.status === "running" || x.status === "queued");
-      return { all, unmade: all.find((x) => !stuckOnFailures(x) && !previewMade(x)) };
-    };
-    // (The engine's own tick may be held up here by the stand-in Studio: its ordering step runs directly.)
-    await (app.engine as unknown as { orderCourses(): Promise<void> }).orderCourses();
-    const { all, unmade } = look();
-    expect(unmade).toBeDefined();
-    for (const x of all) expect(x.previewsFirst?.id).toBe(unmade!.id);
+  it("has no frame approval or sample, and a course started with them skips them (owner, 2026-12-03)", async () => {
+    const gone = ["frame_approve", "course_sample", "sample_render", "sample_approve"];
+    expect(app.courses.get(courseIds[2]!)!.tasks!.some((t) => gone.includes(t.kind))).toBe(false);
+    // A course from 0.2.20: its frame approval and its sample, still open.
+    const id = courseIds[2]!;
+    await app.courses.update(id, "test.old_course", (c) => {
+      const x = structuredClone(c);
+      const old = (n: string, kind: string, by: "claude" | "server" | "team", status: "waiting" | "ready" | "leased") => ({ id: `${id}:${n}`, kind, by, title: n, deps: [], status, attempts: 0 }) as never;
+      x.tasks!.push(old("frame-ok", "frame_approve", "team", "ready"), old("sample", "course_sample", "claude", "leased"), old("sample-render", "sample_render", "server", "waiting"), old("sample-ok", "sample_approve", "team", "waiting"));
+      (x as { previewsFirst?: unknown }).previewsFirst = { id, title: "Course C" };
+      return x;
+    });
+    await (app.engine as unknown as { skipPreviews(): Promise<void> }).skipPreviews();
+    const c = app.courses.get(id)!;
+    expect(c.tasks!.filter((t) => gone.includes(t.kind)).map((t) => [t.status, t.lease])).toEqual(gone.map(() => ["done", undefined]));
+    expect((c as { previewsFirst?: unknown }).previewsFirst).toBeUndefined();
   });
 });
 

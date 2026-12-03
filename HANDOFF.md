@@ -5,7 +5,25 @@ here was checked when written; verify anything marked *unverified* before relyin
 
 ---
 
-## NEWEST (2026-12-01) — course sessions (docs/04-course-sessions.md)
+## NEWEST (2026-12-03) — one chat leads all the courses (docs/04 §10)
+
+After Start, the Courses screen shows the one sentence "Make my SYRA Creative Flow courses" at once. The agent chat
+that gets it (Claude, Antigravity, Codex…) is the lead: `flow_courses` tells it to start one sub-session per course with
+that course's sentence; each course session (`<id>.master`) starts its lessons' sub-sessions when `flow_work` has nothing
+for it. The app's own Claude Code sessions are now off unless the team picks a number or Automatic. Finished lessons
+play inline in each course's row. **Not run live yet** with real sub-sessions.
+
+## Same day — no frame approval, no 3-second sample
+
+The owner removed the course frame stills and their approval, and the 3-second sample with its render and approval
+(docs/04 §3, §9). The master still designs the frame (lessons are built on it); nobody approves it. Courses started
+with those tasks have them marked done ("Skipped") and go on. Nothing else changed: one sentence for all courses,
+courses one at a time, sessions, the usage limit and the final check are as before. The two paragraphs below that
+mention approving the frame and the sample are history.
+
+---
+
+## 2026-12-01 — course sessions (docs/04-course-sessions.md)
 
 The owner chose to make bulk production work like the course-animate skill. Each course now has **one master session**
 (plan, voice, frame, 3-second sample, final check) and **one Claude session per lesson**, and these replace the shared

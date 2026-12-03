@@ -208,12 +208,13 @@ export type CourseTaskKind =
   | "lesson_assemble"
   | "lesson_review"
   | "lesson_render"
-  /** The team looks at the course frame (stills) in the app: "Looks right", or notes for the master session. */
+  /**
+   * The frame's approval and the 3-second sample (2026-12-01 to 12-03): no longer made (owner, 2026-12-03). Kept so a
+   * course started with them still reads; the engine marks what is left of them done.
+   */
   | "frame_approve"
-  /** The master session makes a real 3-second moment of lesson 1, the way every lesson will be made. */
   | "course_sample"
   | "sample_render"
-  /** The team plays the sample in the app: "This is the course", or notes for the master session. */
   | "sample_approve"
   /** The master session compares every rendered lesson and sends fixes back to the lessons that don't match. */
   | "course_check";
@@ -229,6 +230,23 @@ const MASTER_KINDS: ReadonlySet<CourseTaskKind> = new Set(["course_plan", "cours
 /** The session a Claude task belongs to: "<courseId>.master" or "<courseId>.L03". */
 export function sessionFor(courseId: string, task: Pick<CourseTask, "kind" | "lesson">): string {
   return MASTER_KINDS.has(task.kind) || !task.lesson ? `${courseId}.master` : `${courseId}.L${String(task.lesson).padStart(2, "0")}`;
+}
+
+/**
+ * The one sentence for every course (owner, 2026-12-03): pasted into one chat of any agent (Claude, Antigravity,
+ * Codex…), which becomes the lead of all the courses. It starts one sub-session per course; each course session starts
+ * its lessons' sub-sessions.
+ */
+export const COURSES_SENTENCE = "Make my SYRA Creative Flow courses";
+
+/**
+ * The sentence that makes an agent one course session: a course's session (its master, worker "<courseId>.master"),
+ * or one lesson's. The lead gives these to the sub-sessions it starts; the team can also paste one by hand.
+ */
+export function agentSentence(courseId: string, title: string, lesson?: { n: number; title: string }): string {
+  return lesson
+    ? `Make lesson ${lesson.n} (“${lesson.title}”) of my SYRA Creative Flow course “${title}”: you are its lesson session, worker "${courseId}.L${String(lesson.n).padStart(2, "0")}".`
+    : `Direct my SYRA Creative Flow course “${title}”: you are its course session (the master of its lesson sessions), worker "${courseId}.master".`;
 }
 
 /** A session name read back: its course, its role and its lesson. Undefined for any other worker name. */
@@ -275,34 +293,6 @@ export interface CourseFrame {
   soundMap?: string;
   /** Course-relative paths of the frame templates (intro/outro carry {{fields}}). */
   files: { background: string; intro: string; outro: string; overlay: string };
-  /** Stills of lesson 1's intro and outro (course-relative PNGs) for the team to approve. */
-  stills?: string[];
-}
-
-/** The 3-second sample the master session makes for the team's approval (a real moment of lesson 1). */
-export interface CourseSample {
-  lesson: number;
-  /** Where the moment starts in the lesson's narration (seconds) and how long it is. */
-  start: number;
-  duration: number;
-  /** sample.html in the Studio project, and the rendered MP4 (course-relative) once made. */
-  page?: string;
-  video?: string;
-}
-
-/** A checkpoint the team answers in the app before the lessons are designed. */
-export interface CourseCheckpoint {
-  kind: "frame" | "sample";
-  /** "waiting": the master session is still making it; "ready": the team's turn; "done": approved. */
-  state: "waiting" | "ready" | "done";
-  /** How many stills (frame) there are to show: GET /api/courses/:id/frame/:i. */
-  stills?: number;
-  /** The sample's video is ready to play: GET /api/courses/:id/sample. */
-  video?: boolean;
-  /** The team's last note, while the master session works on it. */
-  note?: string;
-  /** When the stills or the video were last made (a new version plays instead of the old one). */
-  at?: string;
 }
 
 export interface Course {
@@ -331,22 +321,13 @@ export interface Course {
   fontFamilies?: string[];
   plan?: CoursePlan;
   frame?: CourseFrame;
-  sample?: CourseSample;
-  /** The team's notes on the frame / the sample, while the master session works on them. */
-  notes?: { frame?: string; sample?: string };
   /** Rounds of fixes the master session's final check sent to the lessons (one at most). */
   checkRounds?: number;
   /**
    * Courses are produced one at a time (owner, 2026-12-01): this course's lessons wait to be designed until this
-   * earlier course is finished. Its master's frame and sample, and its voices, are made meanwhile.
+   * earlier course is finished. Its master's plan, voice and frame, and its voices, are made meanwhile.
    */
   queuedBehind?: { id: string; title: string };
-  /**
-   * Previews first (owner, 2026-12-02): no lesson of any course is designed while a course in production still has its
-   * frame and 3-second sample to make, so the team reviews every course's preview in one sitting and then leaves the
-   * PC to make them all. This is a course whose preview isn't made yet.
-   */
-  previewsFirst?: { id: string; title: string };
   /** Google Flow credits booked so far for realistic scenes (picks.realScenes.budget is the limit). */
   flowCredits?: { spent: number };
   tasks?: CourseTask[];
@@ -387,8 +368,6 @@ export interface CourseSummary {
   voice?: CourseVoice;
   /** Tasks done / all, for an honest progress count. */
   progress?: { done: number; total: number };
-  /** The frame and sample approvals (courses started before them have none). */
-  checkpoints?: CourseCheckpoint[];
   updatedAt: string;
 }
 
@@ -431,9 +410,8 @@ export interface CourseActivity {
   activity: { at: string; text: string; lesson?: number }[];
   /** The creative choices the workers recorded (flow_work_decide), newest first. */
   decisions: { at: string; topic: string; choice: string; reason: string; lesson?: number }[];
-  /** The course's sessions (its master and one per lesson) and the frame and sample approvals. */
+  /** The course's sessions (its master and one per lesson). */
   sessions?: SessionView[];
-  checkpoints?: CourseCheckpoint[];
 }
 
 /**

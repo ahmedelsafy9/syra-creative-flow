@@ -381,12 +381,7 @@ export class App {
   }
 
   coursesView() {
-    const courses = this.courses.summaries().map((s) => {
-      const c = this.courses.get(s.id);
-      const checkpoints = c ? this.engine.checkpoints(c) : [];
-      return checkpoints.length ? { ...s, checkpoints } : s;
-    });
-    return { batches: this.courses.allBatches(), courses, workers: this.workers.view(), studio: this.engine.studioMissing ? "waiting" : "ok" };
+    return { batches: this.courses.allBatches(), courses: this.courses.summaries(), workers: this.workers.view(), studio: this.engine.studioMissing ? "waiting" : "ok" };
   }
 
   /** The course page's live side: who works on the course now, what happened (plain words) and the choices made. */
@@ -430,7 +425,6 @@ export class App {
       activity: activity.reverse().slice(0, 60),
       decisions: decisions.reverse(),
       sessions: this.workers.view().sessions.filter((s) => s.courseId === id),
-      checkpoints: this.engine.checkpoints(c),
     };
   }
 
@@ -447,29 +441,10 @@ export class App {
    */
   async setWorkers(body: unknown) {
     const b = z.union([z.object({ auto: z.literal(true) }), z.object({ max: z.number().int().min(0, "At least 0.").max(MAX_SESSIONS, `At most ${MAX_SESSIONS} sessions at once.`) })]).parse(body);
-    const { sessions: _old, ...rest } = this.settings.get().workers;
-    await this.settings.update({ workers: "auto" in b ? rest : { ...rest, sessions: b.max } });
+    const { sessions: _old, auto: _auto, ...rest } = this.settings.get().workers;
+    await this.settings.update({ workers: "auto" in b ? { ...rest, auto: true } : { ...rest, sessions: b.max } });
     void this.workers.check();
     return this.workers.view();
-  }
-
-  /** The team's answer to the course frame or the sample: approved, or notes for the master session. */
-  async answerCheckpoint(id: string, which: string, body: unknown): Promise<void> {
-    const w = z.enum(["frame", "sample", "course"]).parse(which);
-    const a = z.union([z.object({ ok: z.literal(true) }), z.object({ redo: z.string().trim().min(1, "Say what to change.").max(1500) })]).parse(body);
-    // "course": the frame and the sample, reviewed together (owner, 2026-12-02). Approving approves whichever of them
-    // waits; notes go to the frame while it waits (it remakes the sample too), else to the sample.
-    if (w === "course") {
-      const c = this.courses.get(id);
-      if (!c) throw new WorkError(`There is no course ${id}.`);
-      const ready = this.engine.checkpoints(c).filter((x) => x.state === "ready").map((x) => x.kind);
-      if (!ready.length) throw new WorkError("The course's frame and sample aren't waiting for your approval.");
-      if ("ok" in a) for (const k of ready) await this.engine.approveCheckpoint(id, k);
-      else await this.engine.reviseCheckpoint(id, ready.includes("frame") ? "frame" : "sample", a.redo);
-      return;
-    }
-    if ("ok" in a) await this.engine.approveCheckpoint(id, w);
-    else await this.engine.reviseCheckpoint(id, w, a.redo);
   }
 
   /** The Courses screen's extras: saved themes and the folder picker (look, voice and skills come with /api/options, as on the start screen). */

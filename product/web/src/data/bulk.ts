@@ -39,27 +39,13 @@ export interface CoursesView {
 
 const command = (id: string, what: "pause" | "resume" | "retry") => post<{ ok?: true; retried?: number }>(`/api/courses/${encodeURIComponent(id)}/${what}`, {});
 
-/**
- * The sentence the team pastes into any agent connected to SYRA Creative Flow, so that agent works as one of a course's
- * sessions (like a single video's "Make my SYRA Creative Flow production …"). The app then starts no session of its own
- * under that name.
- */
-export function agentSentence(courseId: string, title: string, lesson?: { n: number; title: string }): string {
-  const code = lesson ? `L${String(lesson.n).padStart(2, "0")}` : "";
-  return lesson
-    ? `Make lesson ${lesson.n} (“${lesson.title}”) of my SYRA Creative Flow course “${title}”: you are its lesson session, worker "${courseId}.${code}".`
-    : `Direct my SYRA Creative Flow course “${title}”: you are its master session, worker "${courseId}.master".`;
-}
+/** The sentence that makes an agent one of a course's sessions (in shared: the server gives the same ones to agents). */
+export { agentSentence } from "@syra-flow/shared";
 
 export const bulk = {
   command,
   /** How many sessions may run at once; "auto": as many as this PC's memory holds. */
   setWorkers: (max: number | "auto") => post<WorkersView>("/api/workers", max === "auto" ? { auto: true } : { max }),
-  /** The course frame's stills and the sample's video, for the team's approval. */
-  frameStillUrl: (courseId: string, i: number, version?: string) => `/api/courses/${encodeURIComponent(courseId)}/frame/${i}${version ? `?v=${encodeURIComponent(version)}` : ""}`,
-  sampleUrl: (courseId: string, version?: string) => `/api/courses/${encodeURIComponent(courseId)}/sample${version ? `?v=${encodeURIComponent(version)}` : ""}`,
-  /** "Looks right" / "This is the course", or notes for the master session. */
-  answerCheckpoint: (courseId: string, which: "frame" | "sample" | "course",answer: { ok: true } | { redo: string }) => post<{ ok: true }>(`/api/courses/${encodeURIComponent(courseId)}/checkpoint/${which}`, answer),
   videoUrl: (courseId: string, n: number) => `/api/courses/${encodeURIComponent(courseId)}/video/${n}`,
   /** A lesson's narration; `version` (when it was made) makes a new recording play instead of the old one. */
   voiceUrl: (courseId: string, n: number, version?: string) => `/api/courses/${encodeURIComponent(courseId)}/voice/${n}${version ? `?v=${encodeURIComponent(version)}` : ""}`,

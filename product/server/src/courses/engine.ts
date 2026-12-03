@@ -7,14 +7,14 @@ import { createHash, randomUUID } from "node:crypto";
 import { copyFile, mkdir, open, readdir, readFile, stat, writeFile } from "node:fs/promises";
 import { extname, isAbsolute, join } from "node:path";
 import { homedir } from "node:os";
-import { AI_STUDIO_VOICES, aspectSize, parseSession, sessionFor, type Course, type CourseCheckpoint, type CourseLesson, type CourseTask, type CourseTaskKind, type LessonState, type SessionView, type TaskKind } from "@syra-flow/shared";
+import { AI_STUDIO_VOICES, aspectSize, parseSession, sessionFor, type Course, type CourseLesson, type CourseTask, type CourseTaskKind, type LessonState, type SessionView, type TaskKind } from "@syra-flow/shared";
 import type { Paths } from "../config/paths.ts";
 import type { Settings } from "../config/settings.ts";
 import type { SkillCatalog } from "../skills/catalog.ts";
 import { StudioError, type StudioClient, type StudioResult } from "../studio/client.ts";
 import type { StudioWriter } from "../studio/writer.ts";
-import { fillFrame, lessonFields, lessonPage, lessonTimes, safeFileName, samplePage, SAMPLE_SEC } from "./assemble.ts";
-import { CheckOutput, ClipOutput, CourseVoiceOutput, courseCard, FrameOutput, PlanOutput, ReviewOutput, SampleOutput, SAMPLE_ID, SceneOutput, sceneId, ScenesOutput, VoiceOutput, type CardSkill } from "./cards.ts";
+import { fillFrame, lessonFields, lessonPage, lessonTimes, safeFileName } from "./assemble.ts";
+import { CheckOutput, ClipOutput, CourseVoiceOutput, courseCard, FrameOutput, PlanOutput, ReviewOutput, SceneOutput, sceneId, ScenesOutput, VoiceOutput, type CardSkill } from "./cards.ts";
 import { countWords, courseLanguage, detectLanguage } from "./intake.ts";
 import type { CourseStore } from "./store.ts";
 
@@ -64,12 +64,10 @@ const SERVER_RETRIES = 2;
 const CLAUDE_RETRIES = 3;
 const TICK_MS = 3_000;
 
-const RANK: Partial<Record<CourseTaskKind, number>> = { course_plan: 0, course_voice: 0, course_frame: 1, course_sample: 1, course_check: 1, lesson_voice: 2, lesson_review: 3, scene_clip: 3, scene_build: 4, lesson_scenes: 5 };
+const RANK: Partial<Record<CourseTaskKind, number>> = { course_plan: 0, course_voice: 0, course_frame: 1, course_check: 1, lesson_voice: 2, lesson_review: 3, scene_clip: 3, scene_build: 4, lesson_scenes: 5 };
 /** Credits a realistic-scene clip is planned at (Omni Flash takes about 7-15): how many clips a budget allows. */
 const CREDITS_PER_CLIP = 12;
-const SKILL_KIND: Partial<Record<CourseTaskKind, TaskKind>> = { course_plan: "analyze_script", course_frame: "creative_direction", course_sample: "build_scene", lesson_scenes: "plan_scenes", scene_build: "build_scene", lesson_review: "review", course_check: "review" };
-/** Team checkpoints: their task id, the Claude task their notes go back to, and the course's note key. */
-const CHECKPOINTS = { frame: { ok: "frame-ok", redo: "frame" }, sample: { ok: "sample-ok", redo: "sample" } } as const;
+const SKILL_KIND: Partial<Record<CourseTaskKind, TaskKind>> = { course_plan: "analyze_script", course_frame: "creative_direction", lesson_scenes: "plan_scenes", scene_build: "build_scene", lesson_review: "review", course_check: "review" };
 
 const code = (n: number) => `L${String(n).padStart(2, "0")}`;
 
@@ -135,19 +133,6 @@ export class CourseEngine {
       ...(own ? [] : [t("voice", "course_voice", "claude", "Choose the course's voice", [])]),
       t("frame", "course_frame", "claude", "Design the course frame", ["setup", "plan"]),
     ];
-    const first = c.lessons[0];
-    // The master session's checkpoints with the team, before any lesson is designed (docs/04 §3). The frame and the
-    // sample are made one after the other without stopping and the team looks at both together (owner, 2026-12-02:
-    // the team approves every course's preview in one sitting, then leaves the PC to make them all overnight).
-    tasks.push(t("frame-ok", "frame_approve", "team", "Approve the course frame", ["frame", ...(first ? ["sample-render"] : [])]));
-    if (first) {
-      const F = code(first.n);
-      tasks.push(
-        t("sample", "course_sample", "claude", "Make the 3-second sample", ["frame", `${F}-transcribe`], { lesson: first.n }),
-        t("sample-render", "sample_render", "server", "Render the sample", ["sample"]),
-        t("sample-ok", "sample_approve", "team", "Approve the sample", ["sample-render"]),
-      );
-    }
     // The team listens to each narration before anything of the lesson goes into SYRA Studio (unless they turned it off).
     const listen = c.picks.listenFirst !== false;
     for (const l of c.lessons) {
@@ -157,7 +142,7 @@ export class CourseEngine {
         t(`${L}-join`, "voice_join", "server", own ? `${L}: prepare your voice-over` : `${L}: join the narration`, own ? [] : [`${L}-voice`], { lesson: l.n }),
         ...(listen ? [t(`${L}-listen`, "voice_listen", "team", `${L}: listen to the narration`, [`${L}-join`], { lesson: l.n })] : []),
         t(`${L}-transcribe`, "lesson_transcribe", "server", `${L}: time every word`, [listen ? `${L}-listen` : `${L}-join`, "setup"], { lesson: l.n }),
-        t(`${L}-scenes`, "lesson_scenes", "claude", `${L}: plan the scenes`, [`${L}-transcribe`, "frame", "frame-ok", ...(first ? ["sample-ok"] : [])], { lesson: l.n }),
+        t(`${L}-scenes`, "lesson_scenes", "claude", `${L}: plan the scenes`, [`${L}-transcribe`, "frame"], { lesson: l.n }),
         t(`${L}-assemble`, "lesson_assemble", "server", `${L}: put the lesson together`, [`${L}-scenes`], { lesson: l.n }),
         t(`${L}-review`, "lesson_review", "claude", `${L}: check the lesson`, [`${L}-assemble`], { lesson: l.n }),
         t(`${L}-render`, "lesson_render", "server", `${L}: render the video`, [`${L}-review`], { lesson: l.n }),
@@ -320,7 +305,7 @@ export class CourseEngine {
           if (!dep || dep.status === "done") return true;
           // With SYRA Studio away, its steps won't run soon (joining a narration needs no Studio).
           if (this.studioMissing && dep.kind !== "voice_join") return false;
-          return dep.by === "server" && dep.kind !== "lesson_render" && dep.kind !== "sample_render" && (dep.status === "ready" || dep.status === "running");
+          return dep.by === "server" && dep.kind !== "lesson_render" && (dep.status === "ready" || dep.status === "running");
         }),
     );
   }
@@ -443,70 +428,6 @@ export class CourseEngine {
       l.voiceSec = undefined;
       l.voiceRedo = text.slice(0, 1000);
     }, { lesson: n, note: text });
-  }
-
-  /**
-   * The team approves the course frame or the sample in the app (docs/04 §3): "Looks right" / "This is the course".
-   * The lessons are designed only after both.
-   */
-  async approveCheckpoint(courseId: string, which: keyof typeof CHECKPOINTS): Promise<void> {
-    const id = `${courseId}:${CHECKPOINTS[which].ok}`;
-    const t = this.course(courseId).tasks?.find((x) => x.id === id);
-    if (t?.status !== "ready") throw new WorkError(which === "frame" ? "The course frame isn't waiting for your approval." : "The sample isn't waiting for your approval.");
-    await this.mutate(courseId, "checkpoint.approved", (c) => {
-      Object.assign(c.tasks!.find((x) => x.id === id)!, { status: "done", doneAt: new Date().toISOString() });
-      if (c.notes) c.notes[which] = undefined;
-    }, { which });
-  }
-
-  /** The team's notes on the frame or the sample: the master session works them in, and the team looks again. */
-  async reviseCheckpoint(courseId: string, which: keyof typeof CHECKPOINTS, note: string): Promise<void> {
-    const c0 = this.course(courseId);
-    const okId = `${courseId}:${CHECKPOINTS[which].ok}`;
-    if (c0.tasks?.find((x) => x.id === okId)?.status !== "ready") throw new WorkError(which === "frame" ? "The course frame isn't waiting for your approval." : "The sample isn't waiting for your approval.");
-    const text = note.trim().slice(0, 1500);
-    if (!text) throw new WorkError("Say what to change.");
-    const redoId = `${courseId}:${CHECKPOINTS[which].redo}`;
-    await this.mutate(courseId, "checkpoint.revised", (c) => {
-      for (const t of c.tasks ?? []) {
-        if (t.id === redoId) {
-          Object.assign(t, {
-            status: "ready",
-            attempts: 0,
-            lease: undefined,
-            error: undefined,
-            doneAt: undefined,
-            note: `The team looked at the ${which === "frame" ? "course frame (stills of lesson 1's intro and outro) and the 3-second sample made in it" : "3-second sample"} in the app and asked: "${text}". Work that in, keep everything they didn't mention, and hand it in again: they look once more.`,
-          });
-        }
-        // Everything after it waits again: the frame's notes also remake the sample, if one was made.
-        const after = which === "frame" ? ["frame-ok", "sample", "sample-render", "sample-ok"] : ["sample-render", "sample-ok"];
-        if (after.some((a) => t.id === `${courseId}:${a}`)) Object.assign(t, { status: "waiting", attempts: 0, error: undefined, doneAt: undefined, lease: undefined });
-      }
-      c.notes = { ...c.notes, [which]: text };
-    }, { which, note: text });
-  }
-
-  /** The checkpoints as the app shows them (a course started before they existed has none). */
-  checkpoints(c: Course): CourseCheckpoint[] {
-    const out: CourseCheckpoint[] = [];
-    for (const which of ["frame", "sample"] as const) {
-      const t = c.tasks?.find((x) => x.id === `${c.id}:${CHECKPOINTS[which].ok}`);
-      if (!t) continue;
-      const state = t.status === "done" ? "done" : t.status === "ready" ? "ready" : "waiting";
-      out.push({
-        kind: which,
-        state,
-        ...(which === "frame" && c.frame?.stills?.length ? { stills: c.frame.stills.length } : {}),
-        ...(which === "sample" && c.sample?.video ? { video: true } : {}),
-        ...(c.notes?.[which] && state === "waiting" ? { note: c.notes[which] } : {}),
-        ...(() => {
-          const made = c.tasks?.find((x) => x.id === `${c.id}:${which === "frame" ? "frame" : "sample-render"}`)?.doneAt;
-          return made ? { at: made } : {};
-        })(),
-      });
-    }
-    return out;
   }
 
   /**
@@ -636,7 +557,7 @@ export class CourseEngine {
     const scripts = await this.scripts(course, task.kind === "course_plan" ? undefined : task.lesson);
     const overview = task.kind === "course_plan" && course.overview ? await readFile(join(this.d.courses.dir(course.id), course.overview.textFile), "utf8").catch(() => undefined) : undefined;
     const lookDesign = task.kind === "course_frame" && course.lookFile ? await readFile(join(this.d.courses.dir(course.id), course.lookFile), "utf8").catch(() => undefined) : undefined;
-    const words = lesson?.wordsFile && (task.kind === "lesson_scenes" || task.kind === "scene_build" || task.kind === "course_sample") ? (JSON.parse(await readFile(join(this.d.courses.dir(course.id), lesson.wordsFile), "utf8")) as [number, number, number, string][]) : undefined;
+    const words = lesson?.wordsFile && (task.kind === "lesson_scenes" || task.kind === "scene_build") ? (JSON.parse(await readFile(join(this.d.courses.dir(course.id), lesson.wordsFile), "utf8")) as [number, number, number, string][]) : undefined;
     const looks = task.kind === "course_plan" && course.picks.lookId === "auto" ? await this.lookCards() : undefined;
     const clips = course.picks.realScenes && (task.kind === "lesson_scenes" || task.kind === "scene_clip") ? { allowed: lesson && task.kind === "lesson_scenes" ? this.clipAllowance(course, lesson.n) : 0, left: course.picks.realScenes.budget - (course.flowCredits?.spent ?? 0), budget: course.picks.realScenes.budget, dir: join(this.d.courses.dir(course.id), "clips") } : undefined;
     // In a session's own process, the skills come in full on its first card of a kind; after that they were given.
@@ -731,7 +652,7 @@ export class CourseEngine {
    */
   async preview(taskId: string, lease: string, output: unknown): Promise<{ checked: string; images: Image[] }> {
     const { course, task } = await this.hold(taskId, lease);
-    if (task.kind !== "scene_build" && task.kind !== "course_frame" && task.kind !== "course_sample") throw new WorkError("Only a scene, the course frame or the sample can be tried before handing it in.");
+    if (task.kind !== "scene_build" && task.kind !== "course_frame") throw new WorkError("Only a scene or the course frame can be tried before handing it in.");
     const r = await this.accept(course, task, output);
     return { checked: "Written into SYRA Studio and checked: no errors. Look at the frame; submit when it is right (submitting writes it again as it is then).", images: r.images ?? [] };
   }
@@ -792,9 +713,7 @@ export class CourseEngine {
         ? `compositions/${sceneId(lesson, { n: task.scene! })}.html`
         : task.kind === "course_frame"
           ? `compositions/${lesson.code}-intro.html`
-          : task.kind === "course_sample"
-            ? course.sample?.page
-            : (lesson.page ?? undefined);
+          : (lesson.page ?? undefined);
     if (!composition) throw new WorkError("There is nothing to look at for this task yet.");
     return this.renderFrame(pid, composition, time);
   }
@@ -883,20 +802,11 @@ export class CourseEngine {
         await writeFile(join(dir, "style", "style.md"), o.styleMd);
         const img = await this.renderFrame(pid, `compositions/${first.code}-intro.html`, Math.max(0.5, o.introSec * 0.7)).catch(() => undefined);
         const outro = await this.renderFrame(pid, `compositions/${first.code}-outro.html`, Math.max(0.5, o.outroSec * 0.6)).catch(() => undefined);
-        // Stills for the team's approval in the app (docs/04 §3): lesson 1's intro and outro.
-        const stills: string[] = [];
-        for (const [i, im] of [img, outro].entries()) {
-          if (!im) continue;
-          const rel = `style/frame-still-${i + 1}.${im.mimeType.includes("jpeg") ? "jpg" : "png"}`;
-          await writeFile(join(dir, rel), Buffer.from(im.data, "base64"));
-          stills.push(rel);
-        }
         return {
           message: "Course frame saved and checked in SYRA Studio. Frames of lesson 1's intro and outro are attached.",
           images: [img, outro].filter((x): x is Image => !!x),
           apply: (c) => {
-            c.frame = { introSec: o.introSec, outroSec: o.outroSec, styleMd: o.styleMd, soundMap: o.soundMap, files, stills };
-            if (c.notes) c.notes.frame = undefined;
+            c.frame = { introSec: o.introSec, outroSec: o.outroSec, styleMd: o.styleMd, soundMap: o.soundMap, files };
           },
         };
       }
@@ -1095,35 +1005,6 @@ export class CourseEngine {
         };
       }
 
-      case "course_sample": {
-        // A real 3-second moment of lesson 1, made the way every lesson will be: the team plays it before any lesson
-        // is designed (docs/04 §3).
-        const raw = parse(SampleOutput, output);
-        const lesson = this.lesson(course, task.lesson);
-        if (!lesson.voiceSec || !lesson.voiceMedia) throw new WorkError("Lesson 1's narration isn't in SYRA Studio yet.");
-        const start = r3(raw.start);
-        if (start + SAMPLE_SEC > lesson.voiceSec + 0.01) throw new WorkError(`The narration is ${lesson.voiceSec.toFixed(2)} s long: the moment must start by ${(lesson.voiceSec - SAMPLE_SEC).toFixed(2)} s.`);
-        const html = this.withFonts(course, raw.html);
-        if (!html.includes(`data-composition-id="${SAMPLE_ID}"`)) throw new WorkError(`The sample's scene must be the composition "${SAMPLE_ID}" (data-composition-id="${SAMPLE_ID}").`);
-        if (!/<template[\s>]/.test(html)) throw new WorkError(`Wrap the scene in <template id="${SAMPLE_ID}-template">.`);
-        const pid = this.projectOf(course);
-        const page = "sample.html";
-        await this.d.writer.edit(pid, "Course sample", async (s) => {
-          await writeChecked(s, `compositions/${SAMPLE_ID}.html`, html, "Sample scene");
-          await writeChecked(s, page, samplePage(lesson, start, course.picks.aspect), "Sample");
-        });
-        const img = await this.renderFrame(pid, page, SAMPLE_SEC / 2).catch(() => undefined);
-        return {
-          message: `The sample is in SYRA Studio (${lesson.code} at ${start.toFixed(2)} s); its middle frame is attached. Once handed in it renders, and the team plays it in the app.`,
-          images: img ? [img] : [],
-          apply: (c) => {
-            c.sample = { lesson: lesson.n, start, duration: SAMPLE_SEC, page };
-            if (raw.styleMd && c.frame) c.frame.styleMd = raw.styleMd;
-            if (c.notes) c.notes.sample = undefined;
-          },
-        };
-      }
-
       case "course_check": {
         // The master compares every lesson; one round of fixes goes back to the lessons that don't match.
         const o = parse(CheckOutput, output);
@@ -1192,6 +1073,7 @@ export class CourseEngine {
         }
       }
       await this.expireLeases();
+      await this.skipPreviews();
       await this.orderCourses();
       const ready: { course: Course; task: CourseTask }[] = [];
       for (const course of this.d.courses.all()) {
@@ -1199,8 +1081,6 @@ export class CourseEngine {
         for (const task of course.tasks ?? []) if (task.by === "server" && task.status === "ready" && !this.running.has(task.id)) ready.push({ course, task });
       }
       if (!ready.length) return;
-      // A sample renders before any lesson: the team waits for it, and a whole course's lessons wait for the team.
-      ready.sort((a, b) => Number(b.task.kind === "sample_render") - Number(a.task.kind === "sample_render"));
       if (ready.some((r) => r.task.kind !== "voice_join")) {
         const st = await this.d.studio.connect();
         this.studioMissing = st !== "connected";
@@ -1211,7 +1091,7 @@ export class CourseEngine {
           if (this.busy.transcribe) continue;
           this.busy.transcribe = true;
         }
-        const renders = r.task.kind === "lesson_render" || r.task.kind === "sample_render";
+        const renders = r.task.kind === "lesson_render";
         if (renders) {
           if (this.busy.render) continue;
           this.busy.render = true;
@@ -1233,8 +1113,7 @@ export class CourseEngine {
 
   /**
    * One course at a time (owner, 2026-12-01; docs/04 §5): the oldest course still in production designs its lessons;
-   * every later one waits behind it (its master's frame and sample, and its voices, go on meanwhile, so the team
-   * approves every course while at the PC). Finished, paused or stopped courses don't hold the line, nor one whose
+   * every later one waits behind it (its master's plan, voice and frame, and its voices, go on meanwhile). Finished, paused or stopped courses don't hold the line, nor one whose
    * only open work is failed steps waiting for the team's Try again.
    */
   /** Every course in the order the team started them: older batches first, then each batch's own order. */
@@ -1243,31 +1122,33 @@ export class CourseEngine {
     return [...this.d.courses.all()].sort((a, b) => a.createdAt.localeCompare(b.createdAt) || place(a) - place(b));
   }
 
+  /**
+   * No frame approval and no 3-second sample any more (owner, 2026-12-03): a course started with them skips what is
+   * left of them, so its lessons go on without waiting for the team.
+   */
+  private async skipPreviews(): Promise<void> {
+    const gone = new Set<CourseTaskKind>(["frame_approve", "course_sample", "sample_render", "sample_approve"]);
+    for (const c of this.d.courses.all()) {
+      if (c.status === "done" || !c.tasks?.some((t) => gone.has(t.kind) && t.status !== "done")) continue;
+      await this.mutate(c.id, "course.previews_skipped", (x) => {
+        for (const t of x.tasks ?? []) if (gone.has(t.kind) && t.status !== "done") Object.assign(t, { status: "done", doneAt: new Date().toISOString(), lease: undefined, error: undefined, note: "Skipped: courses have no frame approval or sample any more." });
+        delete (x as { previewsFirst?: unknown }).previewsFirst;
+      });
+    }
+  }
+
   private async orderCourses(): Promise<void> {
     const inLine = this.inLine().filter((c) => c.status === "running" || c.status === "queued");
     const at = inLine.findIndex((c) => !stuckOnFailures(c));
     const producing = at >= 0 ? inLine[at] : undefined;
-    // Previews first: the first course in line whose frame and sample aren't made yet holds every course's lessons.
-    const unmade = inLine.find((c) => !stuckOnFailures(c) && !previewMade(c));
-    const first = unmade ? { id: unmade.id, title: unmade.title } : undefined;
     for (const [i, c] of inLine.entries()) {
       const behind = producing && i > at && !stuckOnFailures(c) ? { id: producing.id, title: producing.title } : undefined;
-      if (behind?.id !== c.queuedBehind?.id) {
-        await this.mutate(c.id, behind ? "course.queued_behind" : "course.its_turn", (x) => {
-          if (behind) x.queuedBehind = behind;
-          else delete x.queuedBehind;
-        }, behind ? { behind: behind.title } : undefined);
-      }
-      if (first?.id !== c.previewsFirst?.id) {
-        await this.mutate(c.id, first ? "course.previews_first" : "course.previews_made", (x) => {
-          if (first) x.previewsFirst = first;
-          else delete x.previewsFirst;
-        }, first ? { waitsFor: first.title } : undefined);
-      }
+      if (behind?.id === c.queuedBehind?.id) continue;
+      await this.mutate(c.id, behind ? "course.queued_behind" : "course.its_turn", (x) => {
+        if (behind) x.queuedBehind = behind;
+        else delete x.queuedBehind;
+      }, behind ? { behind: behind.title } : undefined);
     }
-    // A course out of line (paused, finished, stopped) holds nothing.
-    const ids = new Set(inLine.map((c) => c.id));
-    for (const c of this.d.courses.all()) if (c.previewsFirst && !ids.has(c.id)) await this.mutate(c.id, "course.previews_made", (x) => void delete x.previewsFirst);
   }
 
   private async runServerTask(courseId: string, taskId: string): Promise<void> {
@@ -1439,25 +1320,6 @@ export class CourseEngine {
         return (c) => void (this.lesson(c, lesson.n).videoFile = to);
       }
 
-      case "sample_render": {
-        const pid = this.projectOf(course);
-        const page = course.sample?.page;
-        if (!page) throw new WorkError("The sample isn't made yet.");
-        await this.d.writer.ensureOpen(pid);
-        const s = this.d.writer.session(pid);
-        const r = await s.call("render", { preset: "high", composition: page }, 120_000);
-        if (r.json?.status === "refused_lint_errors") throw new WorkError(`SYRA Studio's check refused the sample's render: ${(r.json.errors ?? []).map((e: any) => e.message).slice(0, 3).join(" | ")}`);
-        if (!r.json?.job) throw new WorkError(`SYRA Studio didn't start the sample's render: ${r.text.slice(0, 200)}`);
-        const done = await s.followJob(String(r.json.job), () => {}, undefined, 3_000);
-        if (done.status !== "complete" || !done.file?.path) throw new WorkError(`The sample's render failed: ${done.error ?? done.status}`);
-        const from = isAbsolute(done.file.path) ? done.file.path : join(course.studio!.dir!, done.file.path);
-        await mkdir(join(dir, "output"), { recursive: true });
-        // A new name for every version, so the app plays the new one.
-        const rel = `output/_sample ${new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-")}.mp4`;
-        await copyFile(from, join(dir, rel));
-        return (c) => void (c.sample = { ...c.sample!, video: rel });
-      }
-
       default:
         throw new WorkError(`${task.kind} is the agent's task.`);
     }
@@ -1519,20 +1381,11 @@ export function stuckOnFailures(c: Course): boolean {
   return tasks.some((t) => t.status === "failed") && !tasks.some((t) => t.status === "ready" || t.status === "leased" || t.status === "running");
 }
 
-/**
- * A course's preview is made: its frame, and its 3-second sample rendered (a course without them, from before they
- * existed or with no lessons, has nothing to make).
- */
-export function previewMade(c: Course): boolean {
-  const t = (c.tasks ?? []).find((x) => x.id === `${c.id}:sample-render`) ?? (c.tasks ?? []).find((x) => x.id === `${c.id}:frame`);
-  return !t || t.status === "done";
-}
-
 export function settle(c: Course): void {
   const tasks = c.tasks ?? [];
   const byId = new Map(tasks.map((t) => [t.id, t]));
-  // Its lessons wait: an earlier course is still being made (docs/04 §5), or a course still has its preview to make.
-  const hold = !!c.queuedBehind || !!c.previewsFirst;
+  // Its lessons wait while an earlier course is still being made (docs/04 §5).
+  const hold = !!c.queuedBehind;
   for (const t of tasks) {
     if (t.status !== "waiting" || !t.deps.every((d) => byId.get(d)?.status === "done")) continue;
     if (t.kind === "lesson_scenes" && hold) continue;
@@ -1551,8 +1404,6 @@ export function settle(c: Course): void {
     else if (st("lesson_render") === "running" || st("lesson_render") === "ready") state = "rendering";
     else if (active(["lesson_assemble", "lesson_review"])) state = "in_studio";
     else if (active(["lesson_scenes", "scene_clip", "scene_build"])) state = "designing";
-    // Narration in, ready to design, but the team hasn't approved the course's frame and sample yet.
-    else if (st("lesson_transcribe") === "done" && byId.get(`${c.id}:sample-ok`) && byId.get(`${c.id}:sample-ok`)!.status !== "done") state = "waiting";
     // Ready to design, but an earlier course is still being made.
     else if (st("lesson_transcribe") === "done" && st("lesson_scenes") === "waiting" && hold) state = "waiting";
     else if (st("voice_listen") === "ready") state = "listen";
@@ -1562,21 +1413,8 @@ export function settle(c: Course): void {
     else if (!mine.some((t) => t.kind === "lesson_voice") && st("voice_join") === "done" && !mine.some((t) => t.kind === "voice_listen")) state = "in_studio";
     else if (active(["lesson_voice", "voice_join", "lesson_transcribe"])) state = "voice";
     l.state = state;
-    const sampleOk = byId.get(`${c.id}:sample-ok`);
     const approvals =
-      state === "waiting" && st("lesson_transcribe") === "done"
-        ? sampleOk && sampleOk.status !== "done"
-          ? previewMade(c)
-            ? "Waiting for you to approve the course's frame and sample"
-            : "Waiting for the course's frame and sample (the master session makes them, then you approve them)"
-          : c.previewsFirst
-            ? c.previewsFirst.id === c.id
-              ? "Waiting for this course's frame and sample: every course's preview is made before any lesson"
-              : `Waiting for “${c.previewsFirst.title}”'s frame and sample: every course's preview is made before any lesson`
-            : c.queuedBehind
-              ? `Waiting for “${c.queuedBehind.title}” to finish: courses are made one at a time`
-              : undefined
-        : undefined;
+      state === "waiting" && st("lesson_transcribe") === "done" && c.queuedBehind ? `Waiting for “${c.queuedBehind.title}” to finish: courses are made one at a time` : undefined;
     l.note = failed ? `${failed.title}: ${failed.error ?? "failed"}` : mine.find((t) => t.error === "Waiting for SYRA Studio") ? "Waiting for SYRA Studio" : approvals;
   }
   // Done when every lesson is rendered and the master's final check is done too (courses from before it: no check).

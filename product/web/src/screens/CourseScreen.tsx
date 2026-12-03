@@ -8,7 +8,6 @@ import { parseSession, type Course, type CourseActivity, type CourseLesson, type
 import { DirectorMark, StageIcon, TaskIcon, TrackPlayer, useToast } from "../components/bits.tsx";
 import { AgentSentences } from "../components/AgentSentences.tsx";
 import { CourseAgentCard } from "../components/CourseAgentCard.tsx";
-import { CheckpointBox } from "../components/CheckpointBox.tsx";
 import { ListenBox } from "../components/ListenBox.tsx";
 import { bulk } from "../data/bulk.ts";
 import { timeAgo, useMeta, useSource } from "../data/hooks.ts";
@@ -119,7 +118,6 @@ export function CourseScreen({ id }: { id: string }) {
   const stepsDone = tasks.filter((t) => t.status === "done").length;
   const sessions = act.sessions ?? [];
   const running = sessions.filter((s) => s.state === "running");
-  const approvals = (act.checkpoints ?? []).filter((x) => x.state === "ready");
   const shown = c.lessons.find((l) => l.n === watch && l.videoFile) ?? done.at(-1);
   const skillTitles = (c.picks.skills ?? []).map((k) => options.skills.find((x) => x.id === k)?.title ?? k);
   const shape = c.picks.aspect === "9:16" ? " tall" : c.picks.aspect === "1:1" ? " square" : "";
@@ -137,8 +135,6 @@ export function CourseScreen({ id }: { id: string }) {
   const headline =
     c.status === "done" ? "The course is finished"
     : c.status === "paused" ? "Paused"
-    : approvals.length ? `The ${approvals[0]!.kind === "frame" ? "course frame" : "sample"} is waiting for you`
-    : c.previewsFirst && !running.length ? (c.previewsFirst.id === c.id ? "Waiting for its frame and sample" : `Waiting for every course's preview (next: “${c.previewsFirst.title}”)`)
     : c.queuedBehind && !running.length ? `Next in line, after “${c.queuedBehind.title}”`
     : listening.length ? `${listening.length} voice${listening.length === 1 ? "" : "s"} waiting for you`
     : running.length ? `${running.length} agent session${running.length === 1 ? "" : "s"} working on this course`
@@ -194,7 +190,6 @@ export function CourseScreen({ id }: { id: string }) {
         </section>
       )}
       {(c.status === "running" || c.status === "queued") && <CourseAgentCard waiting={sessions.filter((s) => s.state === "queued").length} running={running.length} notify={notify} />}
-      <CheckpointBox courseId={c.id} title={c.title} checkpoints={act.checkpoints} onDone={refresh} notify={notify} />
       <ListenBox course={summary} onDone={refresh} notify={notify} />
 
       <div className="prod-grid">

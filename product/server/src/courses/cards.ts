@@ -4,7 +4,7 @@
 
 import { z } from "zod";
 import { AI_STUDIO_VOICES, aspectSize, sessionFor, themeTokens, type Course, type CourseLesson, type CourseTask, type LessonScene } from "@syra-flow/shared";
-import { lessonFields, SAMPLE_SEC } from "./assemble.ts";
+import { lessonFields } from "./assemble.ts";
 
 export interface CardSkill {
   id: string;
@@ -37,7 +37,7 @@ export interface CardInput {
 /** Footage is an add-on inside the course's design, never the whole look (owner's rule). */
 const FOOTAGE_RULE = `Footage is an add-on inside the course's look, never the look itself: the clip sits in a frame, shape or window of the design, graded toward the course theme, with the course's type and motion graphics over it, and its own sound muted.`;
 
-const RULES = `How bulk work goes: every course is made by its own agent sessions, unattended: one master session (the course plan, the voice, the frame, a 3-second sample, and the final check of every lesson side by side) and one session per lesson (its narration, its scene plan, every one of its scenes and its review). You are the session named on this card and take only its work. You keep this conversation from task to task: the app stops you when you have nothing to do and starts you again with it. Never ask a question and never wait for a person: decide inside the course's choices (style, voice, theme, plan), record a real choice with flow_work_decide, and keep going. Hand in with flow_work_submit (taskId + lease from this card); a wrong output is refused with the reason: fix it and submit again. A scene or the course frame can be tried first with flow_work_try (same output): it is written into SYRA Studio, checked, and you get a frame back to judge. If a task really can't be done, flow_work_fail with the reason (forTeam: true when only the team can fix it, e.g. out of credits or signed out; don't try it again yourself). Skills below may name tools you don't have here (syra-studio, flow_submit, flow_ask…): Flow does those steps for you; follow the skills' design guidance.`;
+const RULES = `How bulk work goes: every course is made by its own agent sessions, unattended: one master session (the course plan, the voice, the frame, and the final check of every lesson side by side) and one session per lesson (its narration, its scene plan, every one of its scenes and its review). You are the session named on this card and take only its work. You keep this conversation from task to task: the app stops you when you have nothing to do and starts you again with it. Never ask a question and never wait for a person: decide inside the course's choices (style, voice, theme, plan), record a real choice with flow_work_decide, and keep going. Hand in with flow_work_submit (taskId + lease from this card); a wrong output is refused with the reason: fix it and submit again. A scene or the course frame can be tried first with flow_work_try (same output): it is written into SYRA Studio, checked, and you get a frame back to judge. If a task really can't be done, flow_work_fail with the reason (forTeam: true when only the team can fix it, e.g. out of credits or signed out; don't try it again yourself). Skills below may name tools you don't have here (syra-studio, flow_submit, flow_ask…): Flow does those steps for you; follow the skills' design guidance.`;
 
 /** The composition contract SYRA Studio accepted in the spike (§9). */
 export function compositionRules(id: string, duration: number, aspect?: Course["picks"]["aspect"]): string {
@@ -244,23 +244,6 @@ Submit: { passed, redo: [{ scene, why }] }
 
 Scenes: ${(l!.scenes ?? []).map((s) => `${s.n} (${s.start.toFixed(1)}–${s.end.toFixed(1)} s): ${s.idea}`).join(" | ")}${styleBlock(c)}${skillsBlock(i.skills, i.brief)}`;
 
-    case "course_sample": {
-      const words = i.words ?? [];
-      return `${head(i, lease)}
-
-Make the course's 3-second sample: a real moment of lesson ${l!.n} ("${l!.title}"), made exactly as every lesson's scenes will be made. The team plays it in the app before any lesson is designed and answers "This is the course" or gives notes, so it sets the bar for every lesson: give it the effort of a hero shot.
-1. Pick ${SAMPLE_SEC} seconds of the narration where something lands (a key term, a number, the start of a list, a do/don't): start = the time of the word that opens it (word timings below; the moment ends ${SAMPLE_SEC} s later, within the narration).
-2. Build that moment as one composition, id "${SAMPLE_ID}", duration ${SAMPLE_SEC}, in the course frame's language (style.md below), with the series device it uses, and at least one secondary (support) colour in it so the team sees both colours at work. The course background and logo overlay are put under and over it for you.
-3. Try it with flow_work_try (same output): it goes into SYRA Studio, is checked, and you get its middle frame with the background and logo. Fix and try until it is right, then submit. It renders, and the team watches it.
-- styleMd (optional): the course's style.md again, sharpened by what the sample taught you (real sizes, eases, how a device looks): every lesson session reads it.
-Submit: { start, html, styleMd? }${direction}
-
-${compositionRules(SAMPLE_ID, SAMPLE_SEC, c.picks.aspect)}
-
-### Lesson ${l!.n}'s narration (index@seconds)
-${wordsText(words)}${styleBlock(c)}${planBlock(c, l!.n)}${skillsBlock(i.skills, i.brief)}`;
-    }
-
     case "course_check":
       return `${head(i, lease)}
 
@@ -275,9 +258,6 @@ ${c.lessons.map((x) => `L${String(x.n).padStart(2, "0")} "${x.title}": ${(x.scen
       return `${head(i, lease)}\n\nThis is the server's own work.`;
   }
 }
-
-/** The sample's scene composition (docs/04 §3). */
-export const SAMPLE_ID = "sample-scene";
 
 export const sceneId = (l: CourseLesson, s: Pick<LessonScene, "n">) => `${l.code}-s${String(s.n).padStart(2, "0")}`;
 
@@ -338,12 +318,6 @@ export const ScenesOutput = z.object({
 export const ClipOutput = z.union([z.object({ path: z.string().trim().min(3).max(1000) }), z.object({ skipped: z.string().trim().min(3).max(500) })]);
 
 export const SceneOutput = z.object({ html });
-
-export const SampleOutput = z.object({
-  start: z.number().min(0),
-  html,
-  styleMd: z.string().trim().min(200).max(20_000).optional(),
-});
 
 export const CheckOutput = z.object({
   passed: z.boolean(),
